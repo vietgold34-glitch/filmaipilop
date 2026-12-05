@@ -11,6 +11,7 @@
     "test": "vitest run",
     "lipsync": "tsx scripts/lipsync.ts",
     "render": "tsx scripts/render.ts",
+    "film": "tsx scripts/render-film.ts",
     "remotion": "remotion studio src/remotion/index.ts"
   },
   "dependencies": {

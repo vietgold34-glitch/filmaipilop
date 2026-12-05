@@ -16,6 +16,10 @@ const PROPS: { id: PropId; label: string }[] = [
   { id: 'wrench', label: '🔧 Cờ lê' },
   { id: 'book', label: '📕 Sách' },
   { id: 'coin', label: '🪙 Đồng xu' },
+  { id: 'moneybag', label: '💰 Túi tiền' },
+  { id: 'cash', label: '💵 Cọc tiền' },
+  { id: 'teacup', label: '☕ Tách trà' },
+  { id: 'badge', label: '⭐ Phù hiệu' },
 ];
 
 export function Pickers({ q, set }: { q: QuickState; set: (p: Partial<QuickState>) => void }) {
