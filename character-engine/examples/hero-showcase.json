@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "title": "Kit – showcase hành động & biểu cảm",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 16,
+  "background": "studio",
+  "captionY": 0.2,
+  "caption": [
+    { "t": 0, "dur": 1.6, "text": "HI, I'M KIT!" },
+    { "t": 1.8, "dur": 2.2, "text": "I WALK..." },
+    { "t": 4.0, "dur": 1.5, "text": "I RUN!" },
+    { "t": 5.6, "dur": 1.4, "text": "I JUMP!" },
+    { "t": 7.2, "dur": 2.0, "text": "LOOK AT THIS" },
+    { "t": 9.4, "dur": 2.2, "text": "AN IDEA?" },
+    { "t": 11.8, "dur": 2.0, "text": "HMM..." },
+    { "t": 14.0, "dur": 2.0, "text": "LET'S GO!" }
+  ],
+  "actors": [
+    {
+      "character": "kit",
+      "instance": "kit",
+      "start": { "x": 540, "y": 1500, "scale": 1.5, "facing": 1 },
+      "track": [
+        { "t": 0, "dur": 1.7, "action": "wave" },
+        { "t": 1.7, "dur": 2.2, "action": "walk", "to": { "x": 860 } },
+        { "t": 3.9, "dur": 1.6, "action": "run", "to": { "x": 240 } },
+        { "t": 5.5, "dur": 1.3, "action": "jump", "to": { "x": 520 }, "height": 300 },
+        { "t": 7.0, "dur": 2.2, "action": "point", "target": { "x": 1000, "y": 600 } },
+        { "t": 9.2, "dur": 2.4, "action": "hold", "prop": "lightbulb" },
+        { "t": 11.6, "dur": 2.2, "action": "think" },
+        { "t": 13.8, "dur": 2.2, "action": "cheer" }
+      ],
+      "expressions": [
+        { "t": 0, "name": "happy" },
+        { "t": 1.7, "name": "neutral" },
+        { "t": 3.9, "name": "determined" },
+        { "t": 5.5, "name": "excited" },
+        { "t": 7.0, "name": "surprised" },
+        { "t": 9.2, "name": "laugh" },
+        { "t": 11.6, "name": "thinking" },
+        { "t": 13.8, "name": "excited" }
+      ]
+    }
+  ]
+}
