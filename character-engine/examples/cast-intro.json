@@ -1,0 +1,755 @@
+{
+  "version": 1,
+  "title": "Giới thiệu dàn 10 nhân vật",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 26.8,
+  "background": "studio",
+  "captionY": 0.17,
+  "caption": [
+    {
+      "t": 0.3,
+      "dur": 1.8,
+      "text": "C01 · KIT"
+    },
+    {
+      "t": 2.5999999999999996,
+      "dur": 1.8,
+      "text": "C02 · BO"
+    },
+    {
+      "t": 4.8999999999999995,
+      "dur": 1.8,
+      "text": "C03 · PROFESSOR ADA"
+    },
+    {
+      "t": 7.199999999999999,
+      "dur": 1.8,
+      "text": "C04 · KING OTTO"
+    },
+    {
+      "t": 9.5,
+      "dur": 1.8,
+      "text": "C05 · SLICK"
+    },
+    {
+      "t": 11.8,
+      "dur": 1.8,
+      "text": "C06 · MAE"
+    },
+    {
+      "t": 14.1,
+      "dur": 1.8,
+      "text": "C07 · DR. IVO"
+    },
+    {
+      "t": 16.4,
+      "dur": 1.8,
+      "text": "C08 · PIP"
+    },
+    {
+      "t": 18.7,
+      "dur": 1.8,
+      "text": "C09 · SARGE"
+    },
+    {
+      "t": 21.0,
+      "dur": 1.8,
+      "text": "C10 · NANA"
+    },
+    {
+      "t": 23.8,
+      "dur": 3,
+      "text": "MEET THE CAST"
+    }
+  ],
+  "actors": [
+    {
+      "character": "kit",
+      "instance": "kit",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0.0,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 0.7,
+          "dur": 1.1,
+          "action": "wave",
+          "facing": 1
+        },
+        {
+          "t": 1.8,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.2,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 150,
+            "y": 1180
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "cheer",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 0.5,
+          "name": "happy"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "bo",
+      "instance": "bo",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 2.3,
+          "action": "idle"
+        },
+        {
+          "t": 2.3,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 3.0,
+          "dur": 1.1,
+          "action": "shrug",
+          "facing": 1
+        },
+        {
+          "t": 4.1,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.279999999999998,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 345,
+            "y": 1180
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "wave",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 2.8,
+          "name": "confused"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "prof-ada",
+      "instance": "prof-ada",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 4.6,
+          "action": "idle"
+        },
+        {
+          "t": 4.6,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 5.3,
+          "dur": 1.1,
+          "action": "hold",
+          "facing": 1,
+          "prop": "book"
+        },
+        {
+          "t": 6.3999999999999995,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.36,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 540,
+            "y": 1180
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "cheer",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 5.1,
+          "name": "thinking"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "king-otto",
+      "instance": "king-otto",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 6.8999999999999995,
+          "action": "idle"
+        },
+        {
+          "t": 6.8999999999999995,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 7.6,
+          "dur": 1.1,
+          "action": "point",
+          "facing": 1,
+          "target": {
+            "x": 1000,
+            "y": 700
+          }
+        },
+        {
+          "t": 8.7,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.439999999999998,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 735,
+            "y": 1180
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "wave",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 7.3999999999999995,
+          "name": "angry"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "slick",
+      "instance": "slick",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 9.2,
+          "action": "idle"
+        },
+        {
+          "t": 9.2,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 9.899999999999999,
+          "dur": 1.1,
+          "action": "hold",
+          "facing": 1,
+          "prop": "coin"
+        },
+        {
+          "t": 11.0,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.52,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 930,
+            "y": 1180
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "cheer",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 9.7,
+          "name": "smug"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "mae",
+      "instance": "mae",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 11.5,
+          "action": "idle"
+        },
+        {
+          "t": 11.5,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 12.2,
+          "dur": 1.1,
+          "action": "cheer",
+          "facing": 1
+        },
+        {
+          "t": 13.3,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.2,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 150,
+            "y": 1700
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "wave",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 12.0,
+          "name": "determined"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "doc-ivo",
+      "instance": "doc-ivo",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 13.799999999999999,
+          "action": "idle"
+        },
+        {
+          "t": 13.799999999999999,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 14.499999999999998,
+          "dur": 1.1,
+          "action": "talk",
+          "facing": 1
+        },
+        {
+          "t": 15.6,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.279999999999998,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 345,
+            "y": 1700
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "cheer",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 14.299999999999999,
+          "name": "smug"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "pip",
+      "instance": "pip",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 16.099999999999998,
+          "action": "idle"
+        },
+        {
+          "t": 16.099999999999998,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 16.799999999999997,
+          "dur": 1.1,
+          "action": "jump",
+          "facing": 1,
+          "height": 260
+        },
+        {
+          "t": 17.9,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.36,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 540,
+            "y": 1700
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "wave",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 16.599999999999998,
+          "name": "excited"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "sarge",
+      "instance": "sarge",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 18.4,
+          "action": "idle"
+        },
+        {
+          "t": 18.4,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 19.099999999999998,
+          "dur": 1.1,
+          "action": "point",
+          "facing": 1,
+          "target": {
+            "x": 1000,
+            "y": 800
+          }
+        },
+        {
+          "t": 20.2,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.439999999999998,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 735,
+            "y": 1700
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "cheer",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 18.9,
+          "name": "angry"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    },
+    {
+      "character": "nana",
+      "instance": "nana",
+      "start": {
+        "x": -260,
+        "y": 1560,
+        "scale": 0.95,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 20.7,
+          "action": "idle"
+        },
+        {
+          "t": 20.7,
+          "dur": 0.7,
+          "action": "run",
+          "to": {
+            "x": 540
+          }
+        },
+        {
+          "t": 21.4,
+          "dur": 1.1,
+          "action": "wave",
+          "facing": 1
+        },
+        {
+          "t": 22.5,
+          "dur": 0.5,
+          "action": "run",
+          "to": {
+            "x": 1400
+          }
+        },
+        {
+          "t": 23.52,
+          "dur": 1.1,
+          "action": "walk",
+          "to": {
+            "x": 930,
+            "y": 1700
+          }
+        },
+        {
+          "t": 24.5,
+          "dur": 2.2,
+          "action": "wave",
+          "facing": 1
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "neutral"
+        },
+        {
+          "t": 21.2,
+          "name": "happy"
+        },
+        {
+          "t": 24.4,
+          "name": "happy"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "character-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Character Engine + Character Studio cho YouTube Shorts hoạt hình (TypeScript, React, SVG, GSAP, Remotion, FFmpeg)",
+  "scripts": {
+    "studio": "vite",
+    "build:studio": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lipsync": "tsx scripts/lipsync.ts",
+    "render": "tsx scripts/render.ts",
+    "remotion": "remotion studio src/remotion/index.ts"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "4.0.548",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "title": "Kit nói theo audio (lip-sync)",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 6.2,
+  "background": "lab",
+  "captionY": 0.16,
+  "caption": [
+    {
+      "t": 0.4,
+      "dur": 2.6,
+      "text": "THE BANK TELLER..."
+    },
+    {
+      "t": 3.0,
+      "dur": 3.2,
+      "text": "...STARTED COUNTING"
+    }
+  ],
+  "audio": {
+    "src": "audio/demo-kit.mp3",
+    "offset": 0.4
+  },
+  "actors": [
+    {
+      "character": "kit",
+      "instance": "kit",
+      "start": {
+        "x": 470,
+        "y": 1560,
+        "scale": 1.75,
+        "facing": 1
+      },
+      "track": [
+        {
+          "t": 0,
+          "dur": 3.0,
+          "action": "talk"
+        },
+        {
+          "t": 3.0,
+          "dur": 1.6,
+          "action": "point",
+          "target": {
+            "x": 1000,
+            "y": 700
+          }
+        },
+        {
+          "t": 4.6,
+          "dur": 1.6,
+          "action": "talk"
+        }
+      ],
+      "expressions": [
+        {
+          "t": 0,
+          "name": "happy"
+        },
+        {
+          "t": 2.2,
+          "name": "smug"
+        },
+        {
+          "t": 3.0,
+          "name": "surprised"
+        },
+        {
+          "t": 4.6,
+          "name": "excited"
+        }
+      ],
+      "lipsync": {
+        "offset": 0.4,
+        "cues": [
+          {
+            "start": 0,
+            "end": 0.267,
+            "value": "X"
+          },
+          {
+            "start": 0.267,
+            "end": 0.333,
+            "value": "E"
+          },
+          {
+            "start": 0.333,
+            "end": 0.467,
+            "value": "F"
+          },
+          {
+            "start": 0.467,
+            "end": 0.567,
+            "value": "E"
+          },
+          {
+            "start": 0.567,
+            "end": 0.733,
+            "value": "D"
+          },
+          {
+            "start": 0.733,
+            "end": 0.8,
+            "value": "B"
+          },
+          {
+            "start": 0.8,
+            "end": 1.1,
+            "value": "F"
+          },
+          {
+            "start": 1.1,
+            "end": 1.3,
+            "value": "A"
+          },
+          {
+            "start": 1.3,
+            "end": 1.467,
+            "value": "D"
+          },
+          {
+            "start": 1.467,
+            "end": 1.7,
+            "value": "E"
+          },
+          {
+            "start": 1.7,
+            "end": 1.867,
+            "value": "D"
+          },
+          {
+            "start": 1.867,
+            "end": 2,
+            "value": "E"
+          },
+          {
+            "start": 2,
+            "end": 2.133,
+            "value": "F"
+          },
+          {
+            "start": 2.133,
+            "end": 2.4,
+            "value": "B"
+          },
+          {
+            "start": 2.4,
+            "end": 2.5,
+            "value": "E"
+          },
+          {
+            "start": 2.5,
+            "end": 2.667,
+            "value": "F"
+          },
+          {
+            "start": 2.667,
+            "end": 2.733,
+            "value": "A"
+          },
+          {
+            "start": 2.733,
+            "end": 2.8,
+            "value": "B"
+          },
+          {
+            "start": 2.8,
+            "end": 2.967,
+            "value": "E"
+          },
+          {
+            "start": 2.967,
+            "end": 3.333,
+            "value": "A"
+          },
+          {
+            "start": 3.333,
+            "end": 3.467,
+            "value": "F"
+          },
+          {
+            "start": 3.467,
+            "end": 3.667,
+            "value": "B"
+          },
+          {
+            "start": 3.667,
+            "end": 3.9,
+            "value": "D"
+          },
+          {
+            "start": 3.9,
+            "end": 4.133,
+            "value": "B"
+          },
+          {
+            "start": 4.133,
+            "end": 4.267,
+            "value": "D"
+          },
+          {
+            "start": 4.267,
+            "end": 4.333,
+            "value": "B"
+          },
+          {
+            "start": 4.333,
+            "end": 4.5,
+            "value": "F"
+          },
+          {
+            "start": 4.5,
+            "end": 4.667,
+            "value": "A"
+          },
+          {
+            "start": 4.667,
+            "end": 4.8,
+            "value": "B"
+          },
+          {
+            "start": 4.8,
+            "end": 4.867,
+            "value": "E"
+          },
+          {
+            "start": 4.867,
+            "end": 4.967,
+            "value": "B"
+          },
+          {
+            "start": 4.967,
+            "end": 5.233,
+            "value": "A"
+          },
+          {
+            "start": 5.233,
+            "end": 5.333,
+            "value": "X"
+          }
+        ]
+      }
+    }
+  ]
+}
