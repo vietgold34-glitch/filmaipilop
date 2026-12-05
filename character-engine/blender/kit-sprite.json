@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Kit sprite cho Blender: đi tại chỗ rồi vẫy tay",
+  "width": 600,
+  "height": 1000,
+  "fps": 30,
+  "duration": 4,
+  "background": "transparent",
+  "actors": [
+    {
+      "character": "kit",
+      "start": { "x": 300, "y": 960, "scale": 1.5, "facing": 1 },
+      "track": [
+        { "t": 0, "dur": 2.6, "action": "walk" },
+        { "t": 2.6, "dur": 1.4, "action": "wave" }
+      ],
+      "expressions": [{ "t": 0, "name": "happy" }, { "t": 2.6, "name": "excited" }]
+    }
+  ]
+}
