@@ -19,7 +19,7 @@ const segment = z
     dur: z.number().positive(),
     action: z.enum(ACTION_IDS as [string, ...string[]]),
     arms: z.enum(['none', 'point', 'hold', 'wave']).optional(),
-    prop: z.enum(['none', 'lightbulb', 'scroll', 'magnifier', 'wrench', 'book', 'coin']).optional(),
+    prop: z.enum(['none', 'lightbulb', 'scroll', 'magnifier', 'wrench', 'book', 'coin', 'moneybag', 'cash', 'teacup', 'badge']).optional(),
     to: z.object({ x: z.number().optional(), y: z.number().optional() }).strict().optional(),
     target: vec.optional(),
     facing: facing.optional(),
@@ -28,7 +28,7 @@ const segment = z
   })
   .strict();
 
-const actor = z
+export const actorSchema = z
   .object({
     character: z.string().refine(hasCharacter, (id) => ({ message: `Nhân vật "${id}" không có trong thư viện` })),
     instance: z.string().optional(),
@@ -67,7 +67,7 @@ export const sceneSchema = z
     caption: z.array(z.object({ t: z.number(), dur: z.number(), text: z.string() }).strict()).optional(),
     captionY: z.number().min(0).max(1).optional(),
     audio: z.object({ src: z.string(), offset: z.number().optional(), volume: z.number().optional() }).strict().optional(),
-    actors: z.array(actor),
+    actors: z.array(actorSchema),
   })
   .strict();
 

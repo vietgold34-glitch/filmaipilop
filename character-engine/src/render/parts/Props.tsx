@@ -54,6 +54,44 @@ export function Prop({ id, ink }: { id: PropId; ink: string }) {
           <circle cx={0} cy={-34} r={19} fill="none" stroke="#c99520" strokeWidth={5} />
         </g>
       );
+    case 'moneybag':
+      // túi vải buộc dây, cầm ở cổ túi; thân túi treo bên dưới tay
+      return (
+        <g id="prop-moneybag">
+          <path d="M -16 6 Q -70 40 -66 104 Q -60 150 0 152 Q 60 150 66 104 Q 70 40 16 6 Z" {...sp('#c9a46a')} />
+          <path d="M -40 70 Q -46 110 -20 136" fill="none" stroke="#a7834c" strokeWidth={6} strokeLinecap="round" />
+          <rect x={-22} y={-2} width={44} height={16} rx={8} {...sp('#8a5a36', 5)} />
+          <path d="M -12 -2 L -22 -22 M 12 -2 L 22 -22" stroke={ink} strokeWidth={6} strokeLinecap="round" />
+          <text x={0} y={118} textAnchor="middle" fontFamily="'Arial Black', Arial, sans-serif" fontWeight={900} fontSize={54} fill="#2f7d3a" stroke={ink} strokeWidth={4} paintOrder="stroke">$</text>
+        </g>
+      );
+    case 'cash':
+      return (
+        <g id="prop-cash">
+          <rect x={-40} y={-56} width={80} height={44} rx={5} {...sp('#8fd18b')} />
+          <rect x={-40} y={-44} width={80} height={44} rx={5} {...sp('#a5dea0')} />
+          <rect x={-10} y={-46} width={20} height={48} fill="#f2e4b8" stroke={ink} strokeWidth={4} />
+          <circle cx={-26} cy={-22} r={8} fill="none" stroke="#4f9a4b" strokeWidth={4} />
+          <circle cx={26} cy={-22} r={8} fill="none" stroke="#4f9a4b" strokeWidth={4} />
+        </g>
+      );
+    case 'teacup':
+      return (
+        <g id="prop-teacup">
+          <path d="M -30 -50 L 30 -50 Q 28 -8 0 -6 Q -28 -8 -30 -50 Z" {...sp('#fdf6ec')} />
+          <path d="M 28 -42 Q 48 -40 42 -24 Q 38 -16 24 -18" fill="none" stroke={ink} strokeWidth={6} />
+          <ellipse cx={0} cy={-4} rx={40} ry={8} {...sp('#fdf6ec', 5)} />
+          <path d="M -24 -46 L 24 -46" stroke="#e98aa6" strokeWidth={6} />
+          <path d="M -8 -62 Q -16 -76 -6 -88 M 8 -62 Q 0 -78 10 -92" fill="none" stroke="#c9c2b8" strokeWidth={4} strokeLinecap="round" />
+        </g>
+      );
+    case 'badge':
+      return (
+        <g id="prop-badge">
+          <path d="M 0 -84 L 12 -60 L 38 -58 L 18 -40 L 24 -14 L 0 -28 L -24 -14 L -18 -40 L -38 -58 L -12 -60 Z" {...sp('#f2c14e')} />
+          <circle cx={0} cy={-46} r={10} fill="#c99520" />
+        </g>
+      );
     default:
       return null;
   }

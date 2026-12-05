@@ -153,7 +153,7 @@ export interface CharacterDef {
 
 export type ActionId = 'idle' | 'walk' | 'run' | 'jump' | 'talk' | 'point' | 'hold' | 'wave' | 'cheer' | 'think' | 'shrug';
 export type ArmsOverlay = 'none' | 'point' | 'hold' | 'wave';
-export type PropId = 'none' | 'lightbulb' | 'scroll' | 'magnifier' | 'wrench' | 'book' | 'coin';
+export type PropId = 'none' | 'lightbulb' | 'scroll' | 'magnifier' | 'wrench' | 'book' | 'coin' | 'moneybag' | 'cash' | 'teacup' | 'badge';
 
 export interface Vec2 {
   x: number;

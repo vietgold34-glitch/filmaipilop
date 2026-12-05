@@ -2,3 +2,6 @@ node_modules/
 dist/
 out/
 *.log
+
+# âm thanh sinh ra khi dựng
+shorts/**/*.wav
