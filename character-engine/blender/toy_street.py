@@ -24,6 +24,7 @@ ap.add_argument("--scale", type=float, default=1.0, help="1 = 1080x1920; 0.5 = 5
 ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--engine", default="CYCLES")
 ap.add_argument("--still", type=int, default=-1, help="chỉ render 1 khung (số khung)")
+ap.add_argument("--range", default="", help="vd 42-120: chỉ render đoạn khung này (bỏ qua khung đã có)")
 ap.add_argument("--video", action="store_true", help="xuất thẳng MP4 bằng FFmpeg có sẵn trong Blender")
 args = ap.parse_args(argv)
 
@@ -296,6 +297,10 @@ if args.still >= 0:
     scn.render.filepath = os.path.join(args.out, f"still_{args.still:04d}.png")
     bpy.ops.render.render(write_still=True)
 else:
+    if args.range:
+        a, b = map(int, args.range.split("-"))
+        scn.frame_start, scn.frame_end = a, b
+    scn.render.use_overwrite = False
     bpy.ops.render.render(animation=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, "toy_street.blend"))
 print("XONG ->", args.out)
