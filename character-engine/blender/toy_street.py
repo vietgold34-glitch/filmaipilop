@@ -24,6 +24,7 @@ ap.add_argument("--scale", type=float, default=1.0, help="1 = 1080x1920; 0.5 = 5
 ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--engine", default="CYCLES")
 ap.add_argument("--still", type=int, default=-1, help="chỉ render 1 khung (số khung)")
+ap.add_argument("--video", action="store_true", help="xuất thẳng MP4 bằng FFmpeg có sẵn trong Blender")
 args = ap.parse_args(argv)
 
 FPS = 30
@@ -280,6 +281,16 @@ else:
 os.makedirs(args.out, exist_ok=True)
 scn.render.image_settings.file_format = "PNG"
 scn.render.filepath = os.path.join(args.out, "frame_")
+if args.video and args.still < 0:
+    try:
+        scn.render.image_settings.media_type = "VIDEO"  # Blender 5.x
+    except (AttributeError, TypeError):
+        pass
+    scn.render.image_settings.file_format = "FFMPEG"
+    scn.render.ffmpeg.format = "MPEG4"
+    scn.render.ffmpeg.codec = "H264"
+    scn.render.ffmpeg.constant_rate_factor = "HIGH"
+    scn.render.filepath = os.path.join(args.out, "toy_street.mp4")
 if args.still >= 0:
     scn.frame_set(args.still)
     scn.render.filepath = os.path.join(args.out, f"still_{args.still:04d}.png")
