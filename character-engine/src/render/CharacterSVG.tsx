@@ -3,7 +3,7 @@ import { solveLocal } from '../engine/skeleton';
 import { clamp } from '../engine/math';
 import { InJoint } from './primitives';
 import { Arm, Leg } from './parts/Limbs';
-import { Torso, ScarfTail, ScarfWrap } from './parts/Torso';
+import { Torso, ScarfTail, ScarfWrap, NeckPiece } from './parts/Torso';
 import { Head } from './parts/Head';
 
 /**
@@ -38,6 +38,7 @@ export function CharacterSVG({ state }: { state: ActorState }) {
       </InJoint>
       <InJoint joint="chest" local={local}>
         {def.look.neckwear === 'scarf' && <ScarfWrap def={def} prefix={prefix} />}
+        <NeckPiece def={def} prefix={prefix} />
       </InJoint>
       <InJoint joint="head" local={local}>
         <Head def={def} prefix={prefix} expr={state.expression} viseme={state.viseme} t={state.time} motion={motion} />

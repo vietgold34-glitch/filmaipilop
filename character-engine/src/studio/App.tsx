@@ -12,8 +12,9 @@ import { exportPNG, exportSVG } from './exporters';
 import { buildQuickScene, type LoadedAudio, type QuickState } from './quickScene';
 import showcase from '../../examples/hero-showcase.json';
 import talkDemo from '../../examples/hero-talk.json';
+import castIntro from '../../examples/cast-intro.json';
 
-const EXAMPLES: Record<string, unknown> = { 'Showcase Kit (16s)': showcase, 'Kit nói theo audio': talkDemo };
+const EXAMPLES: Record<string, unknown> = { 'Showcase Kit (16s)': showcase, 'Kit nói theo audio': talkDemo, 'Dàn 10 nhân vật': castIntro };
 
 type RenderState = { status: 'idle' } | { status: 'running'; progress: number } | { status: 'done'; url: string } | { status: 'error'; msg: string };
 

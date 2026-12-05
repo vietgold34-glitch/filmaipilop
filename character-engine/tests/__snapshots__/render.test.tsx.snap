@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`dàn 10 nhân vật > dấu vân tay nhận diện cố định 1`] = `
+{
+  "C01": "kit@1#bc5bcabb",
+  "C02": "bo@1#747c0a67",
+  "C03": "prof-ada@1#7a461e0e",
+  "C04": "king-otto@1#f9d649dc",
+  "C05": "slick@1#e6e50c3c",
+  "C06": "mae@1#3c2247af",
+  "C07": "doc-ivo@1#d67fc139",
+  "C08": "pip@1#97c2703d",
+  "C09": "sarge@1#a91709b5",
+  "C10": "nana@1#fafcb322",
+}
+`;

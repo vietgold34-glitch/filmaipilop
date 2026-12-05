@@ -3,8 +3,27 @@
 Engine nhân vật hoạt hình 2D bằng code cho YouTube Shorts (lịch sử, phát minh, sự thật kỳ lạ).
 TypeScript · React · SVG · GSAP · Remotion · FFmpeg. Video 1080×1920, 30 FPS.
 
-**Giai đoạn 1 (bản này):** kiến trúc, project, Hero **C01 · Kit** hoàn chỉnh, Character Studio.
-**Giai đoạn 2:** 9 nhân vật còn lại (đã đặt chỗ trong `src/characters/roster.ts`), sau khi duyệt Kit.
+**Giai đoạn 1:** kiến trúc, project, Hero **C01 · Kit**, Character Studio.
+**Giai đoạn 2:** thư viện bộ phận mở rộng + 9 nhân vật còn lại → đủ dàn 10 nhân vật.
+
+## Dàn nhân vật
+
+| Mã | ID | Tên | Vai | Nhận diện cố định |
+|---|---|---|---|---|
+| C01 | `kit` | Kit | Hero, người dẫn chuyện | chỏm tóc tia chớp, kính phi công đồng, khăn vàng, áo khoác xanh mòng két, giày đỏ |
+| C02 | `bo` | Bo | Bạn đồng hành, hỏi câu của khán giả | mũ len cam có bông, áo sọc xanh, người tròn thấp |
+| C03 | `prof-ada` | Giáo sư Ada | Nhà khoa học / phát minh | búi tóc bạc, kính tròn, blouse trắng, nơ đỏ |
+| C04 | `king-otto` | Vua Otto | Vua, người quyền lực | vương miện, râu trắng dài, áo choàng đỏ viền lông |
+| C05 | `slick` | Slick | Kẻ lừa đảo / thương nhân | mũ chóp cao, ria mảnh, mũi dài, vest sọc tím |
+| C06 | `mae` | Mae | Người lao động | khăn đỏ chấm bi, bím tóc, quần yếm xanh |
+| C07 | `doc-ivo` | Bác sĩ Ivo | Chuyên gia hay chế giễu | hói, ria rậm, kính một mắt, vest nâu, cà vạt xanh |
+| C08 | `pip` | Pip | Đứa trẻ | nhỏ con, tóc vàng dựng, áo xanh lá, quần đùi |
+| C09 | `sarge` | Sarge | Lính gác / cảnh sát | mũ kê-pi, ria đen, đồng phục xanh có sao |
+| C10 | `nana` | Bà Nana | Người già, nhân chứng | tóc bob bạc, kính tròn, khăn choàng hồng, váy nâu, lưng khom |
+
+Thêm nhân vật mới: tạo `src/characters/cast/<id>.ts` (tỉ lệ + bảng màu + `look`), đăng ký trong `src/characters/index.ts` và `roster.ts`, chạy `npm test -- -u` một lần để ghi dấu vân tay.
+
+`look` hỗ trợ: tóc `tuft bun bob bald spiky side braid short`, mũ `goggles beanie crown tophat bandana cap`, kính `round monocle`, râu `mustache beard thin`, cổ `scarf tie bowtie shawl`, áo `jacket shirt coat robe vest overalls uniform cardigan`, tay áo `rolled long short`, hoạ tiết `stripes pinstripe`, dưới `pants shorts skirt`, mũi `button long round big`, `belly`, `stoop`.
 
 ## Chạy thử
 
@@ -12,7 +31,7 @@ TypeScript · React · SVG · GSAP · Remotion · FFmpeg. Video 1080×1920, 30 F
 cd character-engine
 npm install
 npm run studio          # mở http://localhost:5173 — Character Studio
-npm test                # 16 test: khớp xương, timeline, JSON, nhận diện, lip-sync, SVG
+npm test                # 20 test: khớp xương, timeline, JSON, nhận diện 10 nhân vật, lip-sync, SVG
 npm run render -- examples/hero-showcase.json out/kit-showcase.mp4
 npm run lipsync -- voice.mp3 out/voice-lips.json 0.3   # audio → hình miệng (FFmpeg)
 npm run remotion        # (tuỳ chọn) Remotion Studio chính chủ
@@ -39,7 +58,7 @@ Nguyên tắc chính:
 
 1. **Một nguồn vẽ duy nhất.** `SceneView(scene, frame)` dùng chung cho preview, xuất PNG/SVG và render video → xem gì ra nấy.
 2. **Tất định.** Mọi thứ là hàm thuần của thời gian (kể cả chớp mắt, khăn bay, easing GSAP qua `gsap.parseEase`) nên Remotion render song song nhiều luồng không lệch.
-3. **Nhận diện bất biến.** Nhân vật chỉ được gọi bằng ID; định nghĩa bị `Object.freeze`; lược đồ JSON strict từ chối mọi khoá ngoại hình (`palette`, `color`…); dấu vân tay `kit@1#bc5bcabb` được test khoá lại — đổi ngoại hình bắt buộc tăng `version`.
+3. **Nhận diện bất biến.** Nhân vật chỉ được gọi bằng ID; định nghĩa bị `Object.freeze`; lược đồ JSON strict từ chối mọi khoá ngoại hình (`palette`, `color`…); dấu vân tay của cả 10 nhân vật được test khoá lại (`tests/__snapshots__`) — đổi ngoại hình bắt buộc tăng `version`.
 4. **Dữ liệu hoá nhân vật.** Nhân vật mới = 1 file khai báo tỉ lệ + bảng màu + `look` (kiểu tóc, mũ, khăn, áo); bộ phận vẽ dùng chung.
 
 ### Thư mục
@@ -53,12 +72,12 @@ Nguyên tắc chính:
 | `src/engine/lipsync/analyze.ts` | Audio → hình miệng chuẩn Rhubarb (A–H, X); nhập được JSON Rhubarb |
 | `src/engine/script.ts` | Lược đồ JSON + kiểm tra lỗi tiếng Việt |
 | `src/engine/timeline.ts` | Giải kịch bản tại thời điểm t, hoà trộn tư thế giữa các đoạn |
-| `src/characters/` | Thư viện nhân vật (`kit.ts`), danh sách 10 slot, dấu vân tay |
+| `src/characters/` | Thư viện nhân vật (`cast/*.ts`), danh sách 10 nhân vật, dấu vân tay |
 | `src/render/` | React SVG: `CharacterSVG`, `parts/` (Head, Face, Limbs, Torso, Props), `Stage` |
 | `src/studio/` | Character Studio (Vite) |
 | `src/remotion/` | Composition `CharacterScene` cho Remotion |
 | `scripts/` | `render.ts`, `lipsync.ts` (FFmpeg), `snapshot.tsx` (ảnh kiểm tra) |
-| `examples/` | `hero-showcase.json`, `hero-talk.json` |
+| `examples/` | `hero-showcase.json`, `hero-talk.json`, `cast-intro.json` (giới thiệu 10 nhân vật) |
 
 ### Bộ phận SVG của Kit (mỗi cái là `<g id="kit-…">`)
 
@@ -102,5 +121,5 @@ xuất PNG (1080×1920) / SVG · nút **Render video thử** (gọi Remotion tr�
 ## Lộ trình
 
 - [x] Giai đoạn 1: kiến trúc, project, Hero Kit, Studio, render thử
-- [ ] Giai đoạn 2: thêm kiểu tóc/mũ/áo vào thư viện bộ phận, dựng C02–C10, test nhận diện cho từng nhân vật
+- [x] Giai đoạn 2: thư viện bộ phận mở rộng, dựng C02–C10, test nhận diện cho từng nhân vật
 - [ ] Giai đoạn 3: nhiều nhân vật tương tác trong một cảnh, camera (zoom/pan), phông theo chủ đề, ghép vào pipeline Shorts

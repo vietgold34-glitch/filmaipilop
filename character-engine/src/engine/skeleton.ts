@@ -74,9 +74,9 @@ export function solveLocal(def: CharacterDef, p: Pose): Record<JointName, JointX
     hipFront: { tx: P.hipWidth * 0.18, ty: 0, rot: -p.thighFront },
     kneeFront: { tx: 0, ty: P.thigh, rot: p.kneeFront },
     ankleFront: { tx: 0, ty: P.shin, rot: -shinWorldFront * 0.75 },
-    spine: { tx: 0, ty: 0, rot: p.lean },
+    spine: { tx: 0, ty: 0, rot: p.lean + (def.look.stoop ?? 0) },
     chest: { tx: 0, ty: -P.torso, rot: 0 },
-    neck: { tx: 4, ty: -P.neck * 0.4, rot: p.headTilt * 0.4 },
+    neck: { tx: 4, ty: -P.neck * 0.4, rot: p.headTilt * 0.4 - (def.look.stoop ?? 0) * 0.6 },
     head: { tx: 6, ty: -P.neck * 0.6 - P.headR * 0.92, rot: p.headTilt * 0.6 },
     shoulderBack: { tx: -sh * 0.55, ty: 16, rot: -p.shoulderBack },
     elbowBack: { tx: 0, ty: P.upperArm, rot: -p.elbowBack },
@@ -148,6 +148,6 @@ export function aimArm(def: CharacterDef, p: Pose, side: 'Front' | 'Back', targe
   const dx = target.x - s.x,
     dy = target.y - s.y;
   // góc từ phương thẳng xuống, dương về trước (+x); cộng độ nghiêng thân vì vai là con của spine
-  const a = deg(Math.atan2(dx, dy)) + p.lean;
+  const a = deg(Math.atan2(dx, dy)) + p.lean + (def.look.stoop ?? 0);
   return { shoulder: clamp(a, -60, 200), elbow: 6 };
 }

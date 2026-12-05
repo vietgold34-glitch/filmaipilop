@@ -1,6 +1,15 @@
 import type { CharacterDef } from '../engine/types';
 import { fnv1a, stableStringify } from '../engine/math';
-import { KIT } from './kit';
+import { KIT } from './cast/kit';
+import { BO } from './cast/bo';
+import { ADA } from './cast/ada';
+import { OTTO } from './cast/otto';
+import { SLICK } from './cast/slick';
+import { MAE } from './cast/mae';
+import { IVO } from './cast/ivo';
+import { PIP } from './cast/pip';
+import { SARGE } from './cast/sarge';
+import { NANA } from './cast/nana';
 import { ROSTER } from './roster';
 
 export { ROSTER };
@@ -15,7 +24,7 @@ function deepFreeze<T>(o: T): T {
 
 /** Thư viện nhân vật đã hoàn thiện. Định nghĩa bị đóng băng: kịch bản không thể sửa ngoại hình lúc chạy. */
 const LIBRARY: Record<string, CharacterDef> = {};
-for (const def of [KIT]) LIBRARY[def.id] = deepFreeze(def);
+for (const def of [KIT, BO, ADA, OTTO, SLICK, MAE, IVO, PIP, SARGE, NANA]) LIBRARY[def.id] = deepFreeze(def);
 
 export function getCharacter(id: string): CharacterDef {
   const d = LIBRARY[id];

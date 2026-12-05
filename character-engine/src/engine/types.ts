@@ -118,12 +118,21 @@ export interface Palette {
 
 /** Ngoại hình dựng từ thư viện bộ phận; nhân vật mới chỉ cần khai báo dữ liệu. */
 export interface Look {
-  hair: 'tuft' | 'bob' | 'bun' | 'cap' | 'bald' | 'spiky' | 'long';
-  headwear?: 'goggles' | 'none';
-  neckwear?: 'scarf' | 'tie' | 'none';
-  top: 'jacket' | 'shirt' | 'coat' | 'dress';
+  hair: 'tuft' | 'bun' | 'bob' | 'bald' | 'spiky' | 'side' | 'braid' | 'short' | 'none';
+  headwear?: 'goggles' | 'beanie' | 'crown' | 'tophat' | 'bandana' | 'cap' | 'none';
+  eyewear?: 'none' | 'round' | 'monocle';
+  facialHair?: 'none' | 'mustache' | 'beard' | 'thin';
+  neckwear?: 'scarf' | 'tie' | 'bowtie' | 'shawl' | 'none';
+  top: 'jacket' | 'shirt' | 'coat' | 'robe' | 'vest' | 'overalls' | 'uniform' | 'cardigan';
+  sleeve?: 'rolled' | 'long' | 'short';
+  pattern?: 'none' | 'stripes' | 'pinstripe';
+  bottom?: 'pants' | 'shorts' | 'skirt';
   strap?: boolean;
-  nose: 'button' | 'long' | 'round';
+  nose: 'button' | 'long' | 'round' | 'big';
+  /** độ phình bụng 0..1 */
+  belly?: number;
+  /** khom lưng (độ), cho người già */
+  stoop?: number;
 }
 
 export interface CharacterDef {

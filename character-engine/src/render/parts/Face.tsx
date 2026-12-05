@@ -110,8 +110,9 @@ export function Face({ def, prefix, expr, viseme, t }: { def: CharacterDef; pref
   );
 
   function renderMouth() {
+    const low = def.look.facialHair === 'mustache' || def.look.facialHair === 'beard' ? R * 0.06 : 0;
     const mx = R * 0.44,
-      my = R * 0.56;
+      my = R * 0.56 + low;
     const id = `${prefix}-mouth`;
     const s = expr.smile;
     const shape = viseme && viseme !== 'X' ? VISEME_SHAPES[viseme] : null;

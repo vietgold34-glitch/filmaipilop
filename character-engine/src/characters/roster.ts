@@ -1,4 +1,4 @@
-/** Kế hoạch 10 nhân vật cố định. Giai đoạn 1 chỉ hoàn thiện C01 (Hero); 9 nhân vật còn lại làm sau khi duyệt Hero. */
+/** 10 nhân vật cố định (giai đoạn 1: C01 Hero; giai đoạn 2: C02–C10). */
 export interface RosterSlot {
   id: string;
   code: string;

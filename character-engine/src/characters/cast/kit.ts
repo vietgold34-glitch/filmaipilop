@@ -1,4 +1,4 @@
-import type { CharacterDef } from '../engine/types';
+import type { CharacterDef } from '../../engine/types';
 
 /**
  * C01 · KIT — nhân vật Hero (dẫn chuyện).

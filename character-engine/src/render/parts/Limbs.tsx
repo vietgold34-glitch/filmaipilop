@@ -44,17 +44,23 @@ export function Arm(p: { def: CharacterDef; local: Record<JointName, JointXform>
   const sh = p.local[`shoulder${p.side}` as JointName];
   const el = p.local[`elbow${p.side}` as JointName];
   const wr = p.local[`wrist${p.side}` as JointName];
+  const sleeveType = p.def.look.sleeve ?? 'rolled';
+  const foreFill = sleeveType === 'long' ? sleeve : skin;
+  const upperFill = sleeveType === 'short' ? skin : sleeve;
   return (
     <g id={`${p.prefix}-arm-${s}`} transform={xformToSvg(sh)}>
       <g id={`${p.prefix}-forearm-${s}`} transform={xformToSvg(el)}>
-        <Capsule len={P.forearm} w={P.limbWidth * 0.82} fill={skin} ink={c.ink} />
+        <Capsule len={P.forearm} w={P.limbWidth * 0.82} fill={foreFill} ink={c.ink} />
+        {sleeveType === 'long' && <rect x={-P.limbWidth * 0.55} y={P.forearm - 16} width={P.limbWidth * 1.1} height={16} rx={6} {...shapeProps(back ? c.topShade : (c.extra.cuff ?? c.topShade), c.ink, 5)} />}
         <g transform={xformToSvg(wr)}>
           <Hand def={p.def} shape={p.hand} side={p.side} id={`${p.prefix}-hand-${s}`} color={skin} prop={p.prop} uprightRot={-p.worldRot} />
         </g>
       </g>
-      <Capsule id={`${p.prefix}-upperarm-${s}`} len={P.upperArm} w={P.limbWidth} fill={sleeve} ink={c.ink} />
-      {/* cổ tay áo xắn */}
-      <rect x={-P.limbWidth * 0.62} y={P.upperArm - 12} width={P.limbWidth * 1.24} height={20} rx={8} {...shapeProps(back ? c.topShade : c.top, c.ink, 5)} />
+      <Capsule id={`${p.prefix}-upperarm-${s}`} len={P.upperArm} w={P.limbWidth} fill={upperFill} ink={c.ink} />
+      {sleeveType === 'short' && <Capsule len={P.upperArm * 0.42} w={P.limbWidth * 1.18} fill={sleeve} ink={c.ink} />}
+      {sleeveType === 'rolled' && (
+        <rect x={-P.limbWidth * 0.62} y={P.upperArm - 12} width={P.limbWidth * 1.24} height={20} rx={8} {...shapeProps(back ? c.topShade : c.top, c.ink, 5)} />
+      )}
     </g>
   );
 }
@@ -63,7 +69,10 @@ export function Leg(p: { def: CharacterDef; local: Record<JointName, JointXform>
   const { palette: c, proportions: P } = p.def;
   const back = p.side === 'Back';
   const s = lower(p.side);
-  const pants = back ? c.bottomShade : c.bottom;
+  const bt = p.def.look.bottom ?? 'pants';
+  const legSkin = c.extra.legs ?? c.skin;
+  const pants = bt === 'skirt' ? (back ? shade(legSkin, 0.12) : legSkin) : back ? c.bottomShade : c.bottom;
+  const shinFill = bt === 'pants' ? pants : back ? shade(legSkin, 0.12) : legSkin;
   const hip = p.local[`hip${p.side}` as JointName];
   const knee = p.local[`knee${p.side}` as JointName];
   const ankle = p.local[`ankle${p.side}` as JointName];
@@ -71,7 +80,7 @@ export function Leg(p: { def: CharacterDef; local: Record<JointName, JointXform>
   return (
     <g id={`${p.prefix}-leg-${s}`} transform={xformToSvg(hip)}>
       <g id={`${p.prefix}-shin-${s}`} transform={xformToSvg(knee)}>
-        <Capsule len={P.shin} w={P.legWidth * 0.86} fill={pants} ink={c.ink} />
+        <Capsule len={P.shin} w={P.legWidth * (bt === 'pants' ? 0.86 : 0.7)} fill={shinFill} ink={c.ink} />
         <g id={`${p.prefix}-foot-${s}`} transform={xformToSvg(ankle)}>
           <path
             d={`M ${-16} ${-4} Q ${-18} ${-18} ${0} ${-16} L ${fl * 0.55} ${-8} Q ${fl + 8} ${-4} ${fl + 4} ${10} L ${fl} ${16} L ${-14} ${16} Q ${-22} ${10} ${-16} ${-4} Z`}
@@ -80,7 +89,7 @@ export function Leg(p: { def: CharacterDef; local: Record<JointName, JointXform>
           <path d={`M ${-16} ${12} L ${fl + 2} ${12}`} stroke={c.shoeSole} strokeWidth={6} strokeLinecap="round" />
         </g>
       </g>
-      <Capsule id={`${p.prefix}-thigh-${s}`} len={P.thigh} w={P.legWidth} fill={pants} ink={c.ink} />
+      <Capsule id={`${p.prefix}-thigh-${s}`} len={P.thigh} w={P.legWidth * (bt === 'skirt' ? 0.75 : 1)} fill={pants} ink={c.ink} />
     </g>
   );
 }

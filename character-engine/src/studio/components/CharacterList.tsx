@@ -2,13 +2,15 @@ import { ROSTER, hasCharacter, getCharacter, identityFingerprint } from '../../c
 import { CharacterSVG } from '../../render/CharacterSVG';
 import { ACTIONS } from '../../engine/actions';
 import { getExpression } from '../../engine/expressions';
+import { forwardKinematics } from '../../engine/skeleton';
 
 function Avatar({ id }: { id: string }) {
   const def = getCharacter(id);
   const pose = ACTIONS.idle.fn({ def, t: 0, dur: 1, dist: 0, moving: false, seed: 0 });
+  const head = forwardKinematics(def, pose).head;
   const state = { key: `avatar-${id}`, def, x: 0, y: 0, scale: 1, facing: 1 as const, pose, expression: getExpression('happy'), viseme: null, prop: 'none' as const, time: 1 };
   return (
-    <svg viewBox="-130 -640 260 260" className="avatar">
+    <svg viewBox={`${head.x - 130} ${head.y - 140} 260 260`} className="avatar">
       <CharacterSVG state={state} />
     </svg>
   );
