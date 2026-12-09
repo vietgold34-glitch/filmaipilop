@@ -66,3 +66,27 @@ describe("llm json", () => {
     expect(extractJson<{ hook: string }>('Đây: {"hook":"x"} xong')).toEqual({ hook: "x" });
   });
 });
+
+import { falRun } from "../src/video/aiScene.js";
+import { shopTypeLabel } from "../src/jobs/products.js";
+
+describe("ai scene + trust", () => {
+  it("falRun submits, polls and returns the result", async () => {
+    process.env.FAL_KEY = "k";
+    const seen: string[] = [];
+    const fake = (async (url: string, init?: any) => {
+      seen.push(`${init?.method ?? "GET"} ${url}`);
+      if (init?.method === "POST") return new Response(JSON.stringify({ status_url: "s", response_url: "r" }));
+      if (url === "s") return new Response(JSON.stringify({ status: seen.filter((x) => x.endsWith(" s")).length > 1 ? "COMPLETED" : "IN_QUEUE" }));
+      return new Response(JSON.stringify({ images: [{ url: "img" }] }));
+    }) as typeof fetch;
+    const out = await falRun<{ images: { url: string }[] }>("m/x", { prompt: "p" }, fake, 1);
+    expect(out.images[0].url).toBe("img");
+    expect(seen[0]).toBe("POST https://queue.fal.run/m/x");
+  });
+  it("maps shop types", () => {
+    expect(shopTypeLabel([1, 4])).toBe("MALL");
+    expect(shopTypeLabel([4])).toBe("PREFERRED_PLUS");
+    expect(shopTypeLabel([])).toBeNull();
+  });
+});

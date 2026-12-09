@@ -12,12 +12,14 @@ export interface ProductOffer {
   commissionRate: string; // "0.05" = 5%
   sales: number;
   ratingStar: string;
+  shopName?: string;
+  shopType?: number[];
 }
 
 const PRODUCT_OFFERS = `
 query ($keyword: String, $sortType: Int, $page: Int, $limit: Int) {
   productOfferV2(keyword: $keyword, sortType: $sortType, page: $page, limit: $limit) {
-    nodes { itemId shopId productName imageUrl productLink offerLink priceMin priceMax commissionRate sales ratingStar }
+    nodes { itemId shopId productName imageUrl productLink offerLink priceMin priceMax commissionRate sales ratingStar shopName shopType }
     pageInfo { page limit hasNextPage }
   }
 }`;

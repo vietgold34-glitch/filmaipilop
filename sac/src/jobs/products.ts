@@ -3,6 +3,14 @@ import { db, log } from "../db.js";
 import { productOffers, type ProductOffer } from "../shopee/api.js";
 import { passesFilters, score } from "../scoring.js";
 
+export function shopTypeLabel(t?: number[]): string | null {
+  if (!t?.length) return null;
+  if (t.includes(1)) return "MALL";
+  if (t.includes(4)) return "PREFERRED_PLUS";
+  if (t.includes(2)) return "PREFERRED";
+  return null;
+}
+
 export function offerToProduct(o: ProductOffer) {
   const priceVnd = Math.round(Number(o.priceMin));
   return {
@@ -16,6 +24,8 @@ export function offerToProduct(o: ProductOffer) {
     isXtra: false,
     rating: o.ratingStar ? Number(o.ratingStar) : null,
     sales: o.sales ?? null,
+    shopType: shopTypeLabel(o.shopType),
+    shopName: o.shopName ?? null,
   };
 }
 
@@ -34,7 +44,7 @@ export async function discover(pagesPerKeyword = 1) {
           const row = await db.product.upsert({
             where: { shopeeShopId_shopeeItemId: { shopeeShopId: p.shopeeShopId, shopeeItemId: p.shopeeItemId } },
             create: { ...p, source: "SHOPEE_API", nicheId: niche.id },
-            update: { priceVnd: p.priceVnd, commissionRate: p.commissionRate, rating: p.rating, sales: p.sales },
+            update: { priceVnd: p.priceVnd, commissionRate: p.commissionRate, rating: p.rating, sales: p.sales, shopType: p.shopType },
           });
           await db.productSnapshot.create({
             data: { productId: row.id, priceVnd: p.priceVnd, commissionRate: p.commissionRate, sales: p.sales },

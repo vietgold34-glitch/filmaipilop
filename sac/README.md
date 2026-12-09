@@ -47,6 +47,8 @@ Số trên dashboard chỉ lấy từ đơn thật (`SHOPEE_API`, `MANUAL`); d�
 
 Sau khi duyệt, `npm run sac -- run video.render` tạo cho mỗi kịch bản: `output/videos/<id>.mp4` (1080×1920, ảnh sản phẩm, hook 3 giây đầu, giá/sao/lượt bán, phụ đề, nút kêu gọi) và `<id>.txt` (caption, hashtag, link, tên sản phẩm cần gắn giỏ). Video không có watermark nên đăng được Shopee Video.
 
+**Cảnh AI người cầm sản phẩm (trả phí):** điền `FAL_KEY` (fal.ai, cần nạp credit) thì mỗi video mở đầu bằng 5 giây một người cầm đúng sản phẩm (ghép từ ảnh Shopee bằng nano-banana, chuyển động bằng Kling 2.5). Giá ngày 09/12/2026 khoảng 0,39 USD (~10.000đ)/video, tự ghi vào Chi phí. Cảnh này luôn có nhãn "Hình minh họa bằng AI"; khi đăng hãy bật nhãn nội dung AI của nền tảng. Kịch bản không được nói "tôi đã dùng": dẫn chứng bằng số sao, lượt bán, loại shop. Cuối video có thẻ uy tín (sao, đã bán, Shopee Mall/Yêu thích, giao và đổi trả qua Shopee), không ghi thời gian giao cụ thể.
+
 Giọng đọc miễn phí bằng Piper (Kokoro không có tiếng Việt):
 
 ```bat

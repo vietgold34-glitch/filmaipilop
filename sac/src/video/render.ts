@@ -6,6 +6,7 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { buildCues } from "./captions.js";
 import type { ProductShortProps } from "./ProductShort.js";
+import { aiConfigured, makePresenterClip } from "./aiScene.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const PUBLIC_DIR = join(ROOT, "output", "public");
@@ -62,6 +63,9 @@ export interface RenderInput {
   rating?: string;
   sold?: string;
   cta?: string;
+  productName?: string;
+  trust?: string[];
+  ai?: boolean; // default: on when FAL_KEY is set
 }
 
 export async function renderProductShort(input: RenderInput) {
@@ -71,6 +75,8 @@ export async function renderProductShort(input: RenderInput) {
   const wavName = `${input.id}.wav`;
   const hasVoice = tts(input.script, join(PUBLIC_DIR, wavName));
   const voiceSec = hasVoice ? mediaSeconds(join(PUBLIC_DIR, wavName)) : Math.max(12, input.script.split(" ").length / 2.6);
+  const useAi = (input.ai ?? aiConfigured()) && /^https?:/.test(input.image);
+  const ai = useAi ? await makePresenterClip(input.id, input.productName ?? input.hook, input.image, PUBLIC_DIR) : null;
   const image = await fetchImage(input.image, `${input.id}.jpg`);
   const props: ProductShortProps = {
     hook: input.hook,
@@ -81,7 +87,10 @@ export async function renderProductShort(input: RenderInput) {
     rating: input.rating,
     sold: input.sold,
     cta: input.cta ?? "Bấm giỏ hàng để xem giá",
-    durationSec: voiceSec + 2.5,
+    durationSec: Math.max(voiceSec + 2.5, ai ? 9 : 0),
+    aiClip: ai?.file,
+    aiSec: 5,
+    trust: input.trust,
   };
   bundled ??= bundle({ entryPoint: join(ROOT, "src/video/Root.tsx"), publicDir: PUBLIC_DIR });
   const serveUrl = await bundled;
@@ -99,5 +108,5 @@ export async function renderProductShort(input: RenderInput) {
     crf: 20,
     concurrency: Number(process.env.RENDER_CONCURRENCY ?? 4),
   });
-  return { file, durationSec: props.durationSec, renderMs: Date.now() - t0, voice: hasVoice };
+  return { file, durationSec: props.durationSec, renderMs: Date.now() - t0, voice: hasVoice, aiUsd: ai?.usd ?? 0 };
 }

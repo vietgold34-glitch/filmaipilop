@@ -173,6 +173,8 @@ model Product {
   priceVnd       Int
   commissionRate Float // 0.05 = 5%
   isXtra         Boolean           @default(false)
+  shopType       String? // MALL, PREFERRED, PREFERRED_PLUS
+  shopName       String?
   rating         Float?
   sales          Int?
   score          Float? // set by product.score
