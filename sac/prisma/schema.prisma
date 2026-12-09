@@ -1,0 +1,408 @@
+// SAC — Shopee Affiliate Corporation · database schema (Phase 1)
+// Every business record carries `source` so simulated data never mixes into real totals.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum DataSource {
+  SHOPEE_API
+  MANUAL
+  SIMULATED
+}
+
+enum AgentStatus {
+  ONLINE
+  PAUSED
+  OFFLINE
+  ERROR
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  WAITING_APPROVAL
+  DONE
+  FAILED
+  CANCELLED
+}
+
+enum ContentStatus {
+  DRAFT
+  RENDERING
+  READY
+  APPROVED
+  REJECTED
+  PUBLISHED
+}
+
+enum Platform {
+  SHOPEE_VIDEO
+  FACEBOOK
+  YOUTUBE
+  TIKTOK
+  THREADS
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  UNPAID
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         Role          @default(EMPLOYEE)
+  createdAt    DateTime      @default(now())
+  tasksCreated Task[]        @relation("TaskCreator")
+  approvals    Content[]     @relation("ContentApprover")
+  activity     ActivityLog[]
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  provider   String // shopee_affiliate, openai, replicate, facebook, youtube, telegram
+  label      String
+  cipherText String // AES-GCM encrypted with SAC_SECRET, never returned to the client
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+}
+
+model Department {
+  id          String       @id @default(cuid())
+  code        String       @unique // CEO, PRODUCT, MARKET, AFFILIATE, CONTENT, SOCIAL, SALES, FINANCE
+  name        String
+  description String
+  order       Int
+  employees   AiEmployee[]
+  tasksFrom   Task[]       @relation("TaskFrom")
+  tasksTo     Task[]       @relation("TaskTo")
+  kpis        Kpi[]
+}
+
+model AiEmployee {
+  id           String        @id @default(cuid())
+  name         String
+  title        String // AI Manager, AI Team Leader, AI Employee
+  rank         Int           @default(3) // 1 manager, 2 leader, 3 employee
+  avatarUrl    String?
+  description  String
+  departmentId String
+  department   Department    @relation(fields: [departmentId], references: [id])
+  managerId    String?
+  manager      AiEmployee?   @relation("Reports", fields: [managerId], references: [id])
+  reports      AiEmployee[]  @relation("Reports")
+  jobTypes     String[] // job types this employee executes, e.g. ["product.discover"]
+  systemPrompt String?
+  schedule     String? // cron expression, optional
+  status       AgentStatus   @default(PAUSED)
+  currentTask  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  tasks        Task[]
+  activity     ActivityLog[]
+}
+
+model Kpi {
+  id           String     @id @default(cuid())
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  metric       String // e.g. products_found, videos_rendered, orders, commission_vnd
+  target       Float
+  period       String // DAY, WEEK, MONTH
+  startsAt     DateTime
+}
+
+model Task {
+  id               String       @id @default(cuid())
+  title            String
+  detail           String?
+  jobType          String? // when set, the worker executes it
+  payload          Json?
+  result           Json?
+  status           TaskStatus   @default(TODO)
+  priority         Int          @default(2)
+  fromDepartmentId String?
+  fromDepartment   Department?  @relation("TaskFrom", fields: [fromDepartmentId], references: [id])
+  toDepartmentId   String
+  toDepartment     Department   @relation("TaskTo", fields: [toDepartmentId], references: [id])
+  assigneeId       String?
+  assignee         AiEmployee?  @relation(fields: [assigneeId], references: [id])
+  createdById      String?
+  createdBy        User?        @relation("TaskCreator", fields: [createdById], references: [id])
+  workflowRunId    String?
+  workflowRun      WorkflowRun? @relation(fields: [workflowRunId], references: [id])
+  dueAt            DateTime?
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  createdAt        DateTime     @default(now())
+}
+
+model Niche {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  keywords  String[]
+  active    Boolean    @default(true)
+  products  Product[]
+  campaigns Campaign[]
+}
+
+model Product {
+  id             String            @id @default(cuid())
+  source         DataSource
+  shopeeItemId   String
+  shopeeShopId   String
+  name           String
+  imageUrl       String?
+  productUrl     String
+  priceVnd       Int
+  commissionRate Float // 0.05 = 5%
+  isXtra         Boolean           @default(false)
+  shopType       String? // MALL, PREFERRED, PREFERRED_PLUS
+  shopName       String?
+  rating         Float?
+  sales          Int?
+  score          Float? // set by product.score
+  status         String            @default("NEW") // NEW, SELECTED, REJECTED, USED
+  nicheId        String?
+  niche          Niche?            @relation(fields: [nicheId], references: [id])
+  discoveredAt   DateTime          @default(now())
+  snapshots      ProductSnapshot[]
+  links          AffiliateLink[]
+  contents       Content[]
+
+  @@unique([shopeeShopId, shopeeItemId])
+}
+
+model ProductSnapshot {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  priceVnd       Int
+  commissionRate Float
+  sales          Int?
+  takenAt        DateTime @default(now())
+}
+
+model Campaign {
+  id        String          @id @default(cuid())
+  name      String
+  nicheId   String?
+  niche     Niche?          @relation(fields: [nicheId], references: [id])
+  status    String          @default("ACTIVE")
+  budgetVnd Int             @default(0)
+  startsAt  DateTime        @default(now())
+  endsAt    DateTime?
+  links     AffiliateLink[]
+  contents  Content[]
+}
+
+model AffiliateLink {
+  id         String      @id @default(cuid())
+  source     DataSource
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id])
+  campaignId String?
+  campaign   Campaign?   @relation(fields: [campaignId], references: [id])
+  shortLink  String      @unique
+  subIds     String[] // [campaign, platform, contentId, variant, free]
+  platform   Platform?
+  createdAt  DateTime    @default(now())
+  clicks     ClickStat[]
+  orders     Order[]
+}
+
+model Content {
+  id           String        @id @default(cuid())
+  productId    String
+  product      Product       @relation(fields: [productId], references: [id])
+  campaignId   String?
+  campaign     Campaign?     @relation(fields: [campaignId], references: [id])
+  variant      String        @default("A")
+  hook         String?
+  script       String
+  caption      String?
+  hashtags     String[]
+  status       ContentStatus @default(DRAFT)
+  approvedById String?
+  approvedBy   User?         @relation("ContentApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  rejectReason String?
+  shotPlan     Json? // storyboard: per scene voice, setting, camera, surroundings, action, motion, keyframe, clip
+  imagesApprovedAt DateTime? // CEO approved paid image generation
+  videosApprovedAt DateTime? // CEO approved paid video generation
+  createdAt    DateTime      @default(now())
+  videos       Video[]
+  posts        Post[]
+}
+
+model Video {
+  id            String   @id @default(cuid())
+  contentId     String
+  content       Content  @relation(fields: [contentId], references: [id])
+  filePath      String
+  thumbnailPath String?
+  durationSec   Float
+  aspect        String   @default("9:16")
+  voiceEngine   String? // kokoro, piper
+  renderMs      Int?
+  createdAt     DateTime @default(now())
+}
+
+model SocialAccount {
+  id          String   @id @default(cuid())
+  platform    Platform
+  handle      String
+  externalId  String?
+  apiKeyId    String? // reference to ApiKey holding the token
+  active      Boolean  @default(true)
+  postsPerDay Int      @default(2)
+  posts       Post[]
+}
+
+model Post {
+  id              String        @id @default(cuid())
+  contentId       String
+  content         Content       @relation(fields: [contentId], references: [id])
+  socialAccountId String
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id])
+  externalPostId  String?
+  url             String?
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  manual          Boolean       @default(false) // true for Shopee Video/TikTok uploaded by hand
+  views           Int?
+  likes           Int?
+  comments        Int?
+  statsAt         DateTime?
+}
+
+model ClickStat {
+  id              String        @id @default(cuid())
+  source          DataSource
+  affiliateLinkId String
+  affiliateLink   AffiliateLink @relation(fields: [affiliateLinkId], references: [id])
+  date            DateTime      @db.Date
+  clicks          Int
+
+  @@unique([affiliateLinkId, date, source])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  source          DataSource
+  shopeeOrderId   String
+  affiliateLinkId String?
+  affiliateLink   AffiliateLink? @relation(fields: [affiliateLinkId], references: [id])
+  subIds          String[]
+  status          OrderStatus
+  amountVnd       Int
+  purchasedAt     DateTime
+  completedAt     DateTime?
+  commission      Commission?
+
+  @@unique([shopeeOrderId, source])
+}
+
+model Commission {
+  id          String     @id @default(cuid())
+  source      DataSource
+  orderId     String     @unique
+  order       Order      @relation(fields: [orderId], references: [id])
+  amountVnd   Int
+  validated   Boolean    @default(false)
+  payoutMonth String? // YYYY-MM
+}
+
+model Expense {
+  id        String     @id @default(cuid())
+  source    DataSource @default(MANUAL)
+  category  String // api, tools, ads, hardware, other
+  note      String?
+  amountVnd Int
+  date      DateTime   @db.Date
+}
+
+model ApiUsage {
+  id           String   @id @default(cuid())
+  provider     String // freellmapi, openai, replicate
+  model        String
+  jobType      String?
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  costVnd      Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model Revenue {
+  id            String     @id @default(cuid())
+  source        DataSource
+  date          DateTime   @db.Date
+  orders        Int
+  gmvVnd        Int
+  commissionVnd Int
+  expenseVnd    Int
+  profitVnd     Int
+
+  @@unique([date, source])
+}
+
+model AutomationWorkflow {
+  id       String        @id @default(cuid())
+  name     String
+  steps    Json // ordered list of { jobType, department, requiresApproval }
+  schedule String?
+  active   Boolean       @default(false)
+  runs     WorkflowRun[]
+}
+
+model WorkflowRun {
+  id         String             @id @default(cuid())
+  workflowId String
+  workflow   AutomationWorkflow @relation(fields: [workflowId], references: [id])
+  status     String             @default("RUNNING")
+  startedAt  DateTime           @default(now())
+  finishedAt DateTime?
+  error      String?
+  tasks      Task[]
+}
+
+model ActivityLog {
+  id          String      @id @default(cuid())
+  actorUserId String?
+  actorUser   User?       @relation(fields: [actorUserId], references: [id])
+  employeeId  String?
+  employee    AiEmployee? @relation(fields: [employeeId], references: [id])
+  department  String?
+  action      String
+  detail      Json?
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+}
+
+// Reusable AI presenter (made once, used in every video for a consistent face)
+model Character {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  imageUrl    String // fal CDN URL, reused as reference image
+  localPath   String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}

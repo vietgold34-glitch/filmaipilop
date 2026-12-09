@@ -1,0 +1,98 @@
+import { db, log } from "../db.js";
+import { chat, extractJson } from "../llm.js";
+
+const SYSTEM = `Bạn là biên kịch video viral 60 giây bán hàng tiếng Việt cho Shopee Video, Facebook Reels, TikTok.
+Viết trung thực: không bịa công dụng, không hứa hẹn y tế, không nói "rẻ nhất". Chỉ dùng thông tin được cung cấp.
+KHÔNG viết ở ngôi người đã dùng ("tôi đã dùng", "mình xài thử thấy"): người dẫn là người giới thiệu, dẫn chứng bằng số sao, lượt bán, loại shop.
+KHÔNG nói thời gian giao hàng cụ thể; chỉ được nói "giao qua Shopee, đổi trả theo chính sách Shopee".
+Cấu trúc viral 60 giây, 8-10 cảnh, mỗi cảnh 5-8 giây, tổng lời đọc 140-170 từ:
+1) Hook 0-3s gây tò mò/chạm nỗi đau; 2) vấn đề quen thuộc; 3) sản phẩm xuất hiện như giải pháp; 4-6) 3 điểm nổi bật cho thấy cách dùng thật (cầm, mở, dùng); 7) bằng chứng: số sao, lượt bán, loại shop; 8) mua có yên tâm không: giao và đổi trả qua Shopee; 9) kêu gọi bấm giỏ hàng.
+BẮT BUỘC: cảnh 1 là HOOK (role "hook"): lời đọc <= 12 từ, câu hỏi/khẳng định gây tò mò, nói trong 3 giây, hình ảnh mạnh nhất.
+BẮT BUỘC: cảnh cuối là CTA (role "cta"): kêu gọi bấm giỏ hàng/link bên dưới để xem giá và đánh giá, hình người dẫn chỉ xuống dưới.
+Mỗi cảnh có hình ảnh khác nhau (đổi góc máy/bối cảnh) để giữ người xem.
+Trả về DUY NHẤT JSON:
+{"hook": string (<= 12 từ), "caption": string (<= 150 ký tự), "hashtags": string[] (3-5, không dấu #),
+ "scenes": [{"role": "hook"|"body"|"cta", "voice": string (lời đọc tiếng Việt của cảnh), "setting": string (English, nơi chốn cụ thể), "camera": string (English, cỡ cảnh + góc máy), "surroundings": string (English, 3-5 đồ vật, ánh sáng), "action": string (English, người dẫn làm gì với sản phẩm, sản phẩm thấy rõ), "motion": string (English, chuyển động máy + chủ thể trong 5 giây)}]}`;
+
+export interface SceneIn {
+  role?: "hook" | "body" | "cta";
+  voice: string;
+  setting: string;
+  camera: string;
+  surroundings: string;
+  action: string;
+  motion: string;
+}
+
+export interface Script {
+  hook: string;
+  script?: string;
+  caption: string;
+  hashtags: string[];
+  scenes?: SceneIn[];
+}
+
+export const CTA_VOICE = "Bấm vào giỏ hàng bên dưới để xem giá và đánh giá thật nhé!";
+
+/** Normalise LLM output: script = all scene voices; drop scenes without a voice line. */
+export function normaliseScript(s: Script): Required<Pick<Script, "hook" | "caption" | "hashtags">> & { script: string; scenes: SceneIn[] } {
+  const scenes = (s.scenes ?? []).filter((x) => x && typeof x.voice === "string" && x.voice.trim());
+  if (scenes.length) {
+    // Guarantee a hook opening and a CTA ending even if the LLM forgot them.
+    if (scenes[0].role !== "hook") {
+      scenes.unshift({ ...scenes[0], role: "hook", voice: s.hook || scenes[0].voice.split(/[.!?]/)[0], camera: "extreme close-up, eye level", motion: "fast push-in to the presenter holding the product" });
+    }
+    const last = scenes[scenes.length - 1];
+    if (last.role !== "cta") {
+      scenes.push({ ...last, role: "cta", voice: CTA_VOICE, action: "presenter smiles and points down toward the shopping cart button", motion: "slow push-in, presenter points down" });
+    }
+    scenes.forEach((x, i) => (x.role = i === 0 ? "hook" : i === scenes.length - 1 ? "cta" : x.role === "hook" || x.role === "cta" ? "body" : x.role ?? "body"));
+  }
+  const script = scenes.length ? scenes.map((x) => x.voice.trim()).join(" ") : (s.script ?? "");
+  if (!script) throw new Error("LLM không trả kịch bản");
+  return { hook: s.hook ?? "", caption: s.caption ?? "", hashtags: s.hashtags ?? [], script, scenes };
+}
+
+const SHOP_LABEL: Record<string, string> = { MALL: "Shopee Mall", PREFERRED: "Shop Yêu thích", PREFERRED_PLUS: "Shop Yêu thích+" };
+export const shopLabel = (t?: string | null) => (t ? SHOP_LABEL[t] ?? null : null);
+
+export function productBrief(p: { name: string; priceVnd: number; rating: number | null; sales: number | null; shopType?: string | null }) {
+  return [
+    `Sản phẩm: ${p.name}`,
+    p.priceVnd > 0 ? `Giá: ${p.priceVnd.toLocaleString("vi-VN")}đ` : "Giá: chưa rõ (không nhắc số tiền cụ thể)",
+    p.rating ? `Đánh giá: ${p.rating}/5` : "",
+    p.sales ? `Đã bán: ${p.sales}` : "",
+    shopLabel(p.shopType) ? `Shop: ${shopLabel(p.shopType)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** content.script — write a draft script for each SELECTED product without content. */
+export async function writeScripts(limit = 10, productId?: string) {
+  const products = await db.product.findMany({ where: { status: "SELECTED", contents: { none: {} }, ...(productId ? { id: productId } : {}) }, take: limit });
+  const made = [];
+  for (const p of products) {
+    const raw = await chat(SYSTEM, productBrief(p), "content.script");
+    const s = normaliseScript(extractJson<Script>(raw));
+    const c = await db.content.create({
+      data: {
+        productId: p.id, hook: s.hook, script: s.script, caption: s.caption, hashtags: s.hashtags,
+        shotPlan: s.scenes.length ? (s.scenes as object[]) : undefined,
+      },
+    });
+    made.push(c);
+  }
+  await log("content.script", { made: made.length }, "CONTENT");
+  return made;
+}
+
+/** Human approval gate: nothing is published without approvedAt. */
+export async function approve(contentId: string, approve: boolean, reason?: string) {
+  return db.content.update({
+    where: { id: contentId },
+    data: approve
+      ? { status: "APPROVED", approvedAt: new Date(), rejectReason: null }
+      : { status: "REJECTED", rejectReason: reason ?? "" },
+  });
+}

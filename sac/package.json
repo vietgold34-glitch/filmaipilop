@@ -1,0 +1,38 @@
+{
+  "name": "sac",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shopee Affiliate Corporation - core money pipeline",
+  "scripts": {
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "worker": "tsx src/worker.ts",
+    "sac": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "web": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0",
+    "@remotion/bundler": "^4.0.548",
+    "@remotion/renderer": "^4.0.548",
+    "bullmq": "^5.58.0",
+    "csv-parse": "^6.1.0",
+    "dotenv": "^17.2.0",
+    "ioredis": "^5.7.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.548",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prisma": "^6.16.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
