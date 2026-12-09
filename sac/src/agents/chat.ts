@@ -7,6 +7,8 @@ export const CHAT_JOBS = new Set(["pipeline.morning", "pipeline.evening", "produ
 
 export interface ChatTurn { role: "ceo" | "ai"; text: string }
 
+const CONTENT_VI: Record<string, string> = { DRAFT: "nháp chờ duyệt", APPROVED: "đã duyệt", REJECTED: "bị loại", RENDERING: "đang dựng video", READY: "đã có video chờ đăng", PUBLISHED: "đã đăng" };
+
 /** Live company facts the employee may talk about. Only real (non-simulated) numbers. */
 async function companyFacts() {
   const REAL = { source: { not: "SIMULATED" as const } };
@@ -20,12 +22,14 @@ async function companyFacts() {
     db.expense.aggregate({ where: { date: { gte: since } }, _sum: { amountVnd: true } }),
     db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, select: { action: true, detail: true, createdAt: true } }),
   ]);
+  const videos = await db.video.count();
   const vnd = (n: number | null | undefined) => `${(n ?? 0).toLocaleString("vi-VN")}đ`;
   return [
     `Key Shopee API: ${shopeeConfigured() ? "đã có" : "CHƯA có (chỉ thêm sản phẩm bằng link)"}`,
     `Sản phẩm thật trong kho: ${products}`,
     top.length ? `Sản phẩm đang chọn: ${top.map((p) => `${p.name} (${p.priceVnd ? vnd(p.priceVnd) : "chưa rõ giá"}, HH ${(p.commissionRate * 100).toFixed(1)}%)`).join("; ")}` : "",
-    `Nội dung theo trạng thái: ${contents.map((c) => `${c.status} ${c._count}`).join(", ") || "chưa có"}`,
+    `Kịch bản (chưa phải video): ${contents.map((c) => `${CONTENT_VI[c.status] ?? c.status} ${c._count}`).join(", ") || "chưa có"}`,
+    `Video đã dựng xong: ${videos}`,
     `30 ngày: ${orders} đơn thật, hoa hồng ${vnd(commission._sum.amountVnd)}, chi phí ${vnd(expenses._sum.amountVnd)}`,
     `Hoạt động gần đây: ${acts.map((a) => `${a.createdAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })} ${a.action}${(a.detail as any)?.job ? " " + (a.detail as any).job : ""}`).join("; ") || "chưa có"}`,
   ].filter(Boolean).join("\n");
