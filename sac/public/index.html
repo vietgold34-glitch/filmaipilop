@@ -317,7 +317,10 @@ async function go(p) {
   document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
   try { $main.innerHTML = await views[p](); } catch (e) { $main.innerHTML = head("Lỗi", esc(e.message)); }
 }
-const act = fn => async (...a) => { try { const r = await fn(...a); if (r) toast(r); go(current); } catch (e) { toast("Lỗi: " + e.message); } };
+// One action at a time: a double click must not add the product or write the script twice.
+let busy = false;
+const act = fn => async (...a) => { if (busy) return toast("Đang xử lý, chờ chút…"); busy = true; document.body.style.cursor = "progress";
+  try { const r = await fn(...a); if (r) toast(r); go(current); } catch (e) { toast("Lỗi: " + e.message); } finally { busy = false; document.body.style.cursor = ""; } };
 window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
 window.setEmp = act(async (id, status) => { await patch(`/api/employees/${id}`, { status }); });
 window.addEmp = act(async () => { await post("/api/employees", { name: eName.value, title: eTitle.value, departmentId: eDept.value, jobTypes: eJobs.value.split(",").map(s=>s.trim()).filter(Boolean) }); return "Đã tạo (đang tạm dừng)"; });

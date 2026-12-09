@@ -1,3 +1,5 @@
+import { shopeeConfigured } from "../config.js";
+import { db } from "../db.js";
 import { discover, scoreAndSelect } from "./products.js";
 import { writeScripts } from "./content.js";
 import { rollup, syncConversions } from "./reports.js";
@@ -16,8 +18,9 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "video.keyframes": async (d) => (await import("../video/director.js")).makeKeyframes(d.contentId, (await import("../video/render.js")).PUBLIC_DIR, Boolean(d.redo)),
   "finance.rollup": (d) => rollup(d?.days ?? 31),
   // Morning pipeline: discover -> score -> scripts. Links are made per platform when content is approved.
+  // Without a niche or Shopee API key the morning run still writes scripts for products added by link.
   "pipeline.morning": async () => ({
-    discovered: await discover(1),
+    discovered: shopeeConfigured() && (await db.niche.count({ where: { active: true } })) ? await discover(1) : "bỏ qua: chưa có ngách hoặc key Shopee",
     selected: (await scoreAndSelect()).length,
     scripts: (await writeScripts()).length,
   }),
