@@ -84,8 +84,8 @@ route("POST", "/api/products/from-url", async (_r, _p, b) => {
 route("GET", "/api/contents", async (req) => {
   const s = new URL(req.url!, "http://x").searchParams.get("status");
   return db.content.findMany({
-    where: s ? { status: s as any } : { status: { in: ["DRAFT", "APPROVED", "READY"] } },
-    include: { product: true, videos: true, posts: true },
+    where: s ? { status: s as any } : { OR: [{ status: { in: ["DRAFT", "APPROVED", "READY"] } }, { status: "PUBLISHED", createdAt: { gte: new Date(Date.now() - 14 * 86400_000) } }] },
+    include: { product: true, videos: true, posts: { include: { socialAccount: true } } },
     orderBy: { createdAt: "desc" },
     take: 100,
   });
@@ -101,6 +101,24 @@ route("POST", "/api/contents/:id/approve", async (_r, [id], body) => {
 });
 route("POST", "/api/contents/:id/reject", async (_r, [id], body) => approve(id, false, body?.reason));
 route("POST", "/api/contents/:id/publish/facebook", async (_r, [id]) => dispatch("social.publish", { contentId: id }));
+// CEO clicked "Đăng" for one channel. TikTok runs inline so the caption comes back for the draft.
+route("POST", "/api/contents/:id/publish/:platform", async (_r, [id, platform]) => {
+  const P = platform.toUpperCase();
+  if (!["FACEBOOK", "YOUTUBE", "TIKTOK"].includes(P)) throw Object.assign(new Error("Kênh không hỗ trợ"), { status: 400 });
+  if (P === "TIKTOK") return { ran: "social.publish", result: await (await import("./social/publish.js")).publishTikTok(id) };
+  return dispatch("social.publish", { contentId: id, platform: P });
+});
+route("POST", "/api/contents/:id/link", async (_r, [id], b) => (await import("./jobs/links.js")).setManualLink(id, String(b.url ?? "")));
+route("GET", "/api/channels", async () => {
+  const o = await import("./social/oauth.js");
+  const ch = (p: "youtube" | "tiktok") => ({ configured: o.oauthConfigured(p), redirectUri: o.redirectUri(p), ...o.connection(p) });
+  return { facebook: { configured: fbConfigured(), connected: fbConfigured(), account: process.env.FB_PAGE_ID ? `Page ${process.env.FB_PAGE_ID}` : null }, youtube: ch("youtube"), tiktok: ch("tiktok") };
+});
+route("POST", "/api/channels/:p/disconnect", async (_r, [p]) => {
+  if (p !== "youtube" && p !== "tiktok") throw Object.assign(new Error("Kênh không hỗ trợ"), { status: 400 });
+  (await import("./social/oauth.js")).disconnect(p);
+  return { ok: true };
+});
 route("POST", "/api/contents/:id/manual-post", async (_r, [id], body) => markManualPost(id, body?.platform ?? "SHOPEE_VIDEO", body?.url));
 
 route("GET", "/api/characters", async () => db.character.findMany({ orderBy: { createdAt: "desc" } }));
@@ -223,6 +241,16 @@ const server = createServer(async (req, res) => {
         if (match && m === req.method) return send(res, 200, await h(req, match.slice(1), m === "GET" ? {} : await readBody(req)));
       }
       return send(res, 404, { error: "Không có API này" });
+    }
+    const oa = url.pathname.match(/^\/oauth\/(youtube|tiktok)\/(start|callback)$/);
+    if (oa) {
+      const o = await import("./social/oauth.js");
+      const p = oa[1] as "youtube" | "tiktok";
+      if (oa[2] === "start") { res.writeHead(302, { Location: o.startUrl(p) }); return res.end(); }
+      const err = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+      const msg = err ? `Lỗi: ${err}` : `Đã kết nối ${await o.handleCallback(p, url.searchParams.get("code") ?? "", url.searchParams.get("state") ?? "") ?? ""}`;
+      res.writeHead(302, { Location: `/?msg=${encodeURIComponent(msg)}#social` });
+      return res.end();
     }
     const file = join(ROOT, "public", url.pathname === "/" ? "index.html" : url.pathname.replace(/\.\./g, ""));
     if (existsSync(file) && statSync(file).isFile()) {

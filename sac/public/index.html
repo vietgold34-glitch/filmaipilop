@@ -245,12 +245,22 @@ const views = {
         <div class="row">${c.status==="DRAFT"?`<select id="pf-${c.id}"><option>SHOPEE_VIDEO</option><option>FACEBOOK</option><option>THREADS</option><option>YOUTUBE</option><option>TIKTOK</option></select>
           <button class="btn" onclick="approveC('${c.id}')">Duyệt kịch bản</button><button class="btn ghost" onclick="rejectC('${c.id}')">Loại</button>`:""}
           ${c.status==="APPROVED"&&!isSB(c)?`<button class="btn ghost" onclick="renderC('${c.id}')">Render video</button>`:""}
-          ${c.status==="READY"?`<button class="btn blue" onclick="pubFb('${c.id}')">Đăng Facebook</button><button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>`:""}</div></div></div></div>`).join("") || `<div class="card empty">Không có nội dung chờ xử lý.</div>`);
+          ${["READY","PUBLISHED"].includes(c.status)?pubButtons(c):""}</div></div></div></div>`).join("") || `<div class="card empty">Không có nội dung chờ xử lý.</div>`);
   },
   async social() {
-    const s = await api("/api/summary");
-    return head("Social Media", "Facebook Page đăng tự động sau khi duyệt (tối đa 3 bài/ngày). Shopee Video và TikTok đăng tay bằng app, rồi bấm 'Đã đăng' trong Content Studio.") + `
-    <div class="grid k3">${kpi("Đã đăng", s.pipeline.published)}${kpi("Sẵn sàng đăng", s.pipeline.readyToPost)}${kpi("Facebook", s.integrations.facebook?"Đã kết nối":"Chưa cấu hình")}</div>`;
+    const [s, ch] = await Promise.all([api("/api/summary"), api("/api/channels")]);
+    const card = (k, name, icon, guide) => { const c = ch[k]; return `<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${icon} ${name}</b>
+      ${c.connected?`<span class="badge">Đã kết nối</span>`:c.configured?`<span class="badge warn">Chưa đăng nhập</span>`:`<span class="badge off">Chưa cấu hình</span>`}</div>
+      <div class="muted" style="font-size:13px;margin:8px 0">${c.account?`Tài khoản: <b>${esc(c.account)}</b>`:""}</div>
+      ${k==="facebook"?"":c.configured?`<div class="row"><a class="btn" href="/oauth/${k}/start" style="text-decoration:none">${c.connected?"Kết nối lại":"Kết nối"}</a>${c.connected?`<button class="btn ghost" onclick="disconnectCh('${k}')">Ngắt</button>`:""}</div>`:""}
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Cách thiết lập</summary><div style="font-size:13px;line-height:1.6">${guide(c)}</div></details></div>`; };
+    return head("Social Media", "Chỉ đăng nội dung CEO đã duyệt, tối đa 3 bài/ngày mỗi kênh, cảnh AI được gắn nhãn. Shopee Video đăng tay trong app Shopee.") + `
+    <div class="grid k3">${kpi("Đã đăng", s.pipeline.published)}${kpi("Sẵn sàng đăng", s.pipeline.readyToPost)}${kpi("Kênh đã kết nối", ["facebook","youtube","tiktok"].filter(k=>ch[k].connected).length + "/3")}</div>
+    <div class="grid k3" style="margin-top:16px">
+    ${card("youtube","YouTube Shorts","▶️", c=>`1. Vào console.cloud.google.com, tạo project, bật <b>YouTube Data API v3</b>.<br>2. OAuth consent screen: External, thêm email của anh vào Test users.<br>3. Credentials → OAuth client ID → <b>Web application</b>, Authorized redirect URI:<br><code>${esc(c.redirectUri)}</code><br>4. Dán Client ID/Secret vào <code>sac\\.env</code> (YT_CLIENT_ID, YT_CLIENT_SECRET), khởi động lại SAC, bấm Kết nối.<br><span class="muted">Link trong mô tả Shorts không bấm được; người xem vào link qua bình luận ghim/kênh.</span>`)}
+    ${card("tiktok","TikTok","🎵", c=>`1. developers.tiktok.com → Manage apps → tạo app, thêm <b>Login Kit</b> và <b>Content Posting API</b> (scope <code>video.upload</code>).<br>2. Redirect URI:<br><code>${esc(c.redirectUri)}</code><br>3. Dán Client key/secret vào <code>sac\\.env</code> (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET), khởi động lại, bấm Kết nối.<br>4. SAC gửi video vào <b>hộp thư nháp TikTok</b>; anh mở thông báo trong app, dán caption, bật nhãn "Nội dung AI" rồi đăng. App phải được TikTok duyệt scope video.upload mới gửi được.`)}
+    ${card("facebook","Facebook Page","📘", ()=>`1. developers.facebook.com → tạo app (Business), thêm quyền <code>pages_manage_posts</code>, <code>pages_read_engagement</code>.<br>2. Graph API Explorer → lấy Page access token dài hạn của Page.<br>3. Dán vào <code>sac\\.env</code>: FB_PAGE_ID, FB_PAGE_TOKEN, khởi động lại SAC.`)}
+    </div>`;
   },
   async auto() {
     const act = await api("/api/activity");
@@ -468,6 +478,7 @@ window.startMeeting = async () => {
 };
 window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
 
+
 let current = location.hash.slice(1) || "cmd";
 async function go(p) {
   if (typeof stopMeeting === "function" && meetState.on && p !== "dept") stopMeeting();
@@ -479,6 +490,23 @@ async function go(p) {
 let busy = false;
 const act = fn => async (...a) => { if (busy) return toast("Đang xử lý, chờ chút…"); busy = true; document.body.style.cursor = "progress";
   try { const r = await fn(...a); if (r) toast(r); go(current); } catch (e) { toast("Lỗi: " + e.message); } finally { busy = false; document.body.style.cursor = ""; } };
+// ---------- Publishing buttons per channel ----------
+const pubButtons = c => {
+  const on = p => c.posts?.some(x => x.socialAccount?.platform === p);
+  const b = (p, label) => on(p.toUpperCase()) ? `<span class="badge">✓ ${label}</span>` : `<button class="btn blue" onclick="pubTo('${c.id}','${p}')">${label}</button>`;
+  return `${b("facebook","Đăng Facebook")}${b("youtube","Đăng YouTube")}${b("tiktok","Gửi TikTok (nháp)")}<button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>
+    <button class="btn ghost" onclick="setLink('${c.id}')">Dán link affiliate</button>`;
+};
+window.pubTo = act(async (id, p) => {
+  if (!confirm(`Đăng video này lên ${p.toUpperCase()}? Video sẽ công khai trên kênh của anh.`)) return;
+  const r = await post(`/api/contents/${id}/publish/${p}`);
+  if (p === "tiktok" && r.result) { navigator.clipboard?.writeText(r.result.caption + "\n" + r.result.link).catch(()=>{}); return "Đã gửi vào hộp thư nháp TikTok. Caption + link đã chép, mở app TikTok để đăng."; }
+  return r.queued ? `Đang đăng lên ${p}` : `Đã đăng ${p}`;
+});
+window.setLink = act(async id => { const u = prompt("Dán link affiliate tạo ở affiliate.shopee.vn (Custom Link), dạng https://s.shopee.vn/..."); if (!u) return; await post(`/api/contents/${id}/link`, { url: u }); return "Đã lưu link affiliate cho nội dung này"; });
+window.disconnectCh = act(async k => { await post(`/api/channels/${k}/disconnect`); return "Đã ngắt " + k; });
+{ const m = new URLSearchParams(location.search).get("msg"); if (m) { setTimeout(() => toast(m), 300); history.replaceState(null, "", location.pathname + location.hash); } }
+
 window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
 window.setEmp = act(async (id, status) => { await patch(`/api/employees/${id}`, { status }); });
 window.addEmp = act(async () => { await post("/api/employees", { name: eName.value, title: eTitle.value, departmentId: eDept.value, jobTypes: eJobs.value.split(",").map(s=>s.trim()).filter(Boolean) }); return "Đã tạo (đang tạm dừng)"; });

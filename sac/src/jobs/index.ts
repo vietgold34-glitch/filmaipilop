@@ -4,7 +4,7 @@ import { discover, scoreAndSelect } from "./products.js";
 import { writeScripts } from "./content.js";
 import { rollup, syncConversions } from "./reports.js";
 import { renderApproved } from "./video.js";
-import { publishToFacebook } from "../social/facebook.js";
+import { publish } from "../social/publish.js";
 
 /** Job registry: each AI Employee's `jobTypes` point at these names. */
 export const jobs: Record<string, (data: any) => Promise<unknown>> = {
@@ -14,7 +14,7 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "report.sync": (d) => syncConversions(d?.days ?? 7),
   "video.render": (d) => renderApproved(d?.limit ?? 5, d?.contentId),
   "video.clips": async (d) => (await import("../video/director.js")).makeClips(d.contentId, (await import("../video/render.js")).PUBLIC_DIR),
-  "social.publish": (d) => publishToFacebook(d.contentId),
+  "social.publish": (d) => publish(d.contentId, d.platform),
   "video.keyframes": async (d) => (await import("../video/director.js")).makeKeyframes(d.contentId, (await import("../video/render.js")).PUBLIC_DIR, Boolean(d.redo)),
   "finance.rollup": (d) => rollup(d?.days ?? 31),
   // Morning pipeline: discover -> score -> scripts. Links are made per platform when content is approved.

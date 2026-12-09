@@ -149,3 +149,18 @@ describe("nameFromUrl", () => {
     expect(nameFromUrl("https://shopee.vn/product/123/456")).toBe("");
   });
 });
+
+import { startUrl } from "../src/social/oauth.js";
+describe("oauth", () => {
+  it("builds consent URLs with offline access (YouTube) and PKCE (TikTok)", () => {
+    process.env.YT_CLIENT_ID = "yt"; process.env.YT_CLIENT_SECRET = "s";
+    process.env.TIKTOK_CLIENT_KEY = "tk"; process.env.TIKTOK_CLIENT_SECRET = "s";
+    const y = new URL(startUrl("youtube"));
+    expect(y.searchParams.get("access_type")).toBe("offline");
+    expect(y.searchParams.get("redirect_uri")).toBe("http://localhost:3100/oauth/youtube/callback");
+    const t = new URL(startUrl("tiktok"));
+    expect(t.searchParams.get("client_key")).toBe("tk");
+    expect(t.searchParams.get("scope")).toContain("video.upload");
+    expect(t.searchParams.get("code_challenge")).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
