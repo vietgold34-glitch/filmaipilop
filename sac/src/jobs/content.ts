@@ -69,8 +69,8 @@ export function productBrief(p: { name: string; priceVnd: number; rating: number
 }
 
 /** content.script — write a draft script for each SELECTED product without content. */
-export async function writeScripts(limit = 10) {
-  const products = await db.product.findMany({ where: { status: "SELECTED", contents: { none: {} } }, take: limit });
+export async function writeScripts(limit = 10, productId?: string) {
+  const products = await db.product.findMany({ where: { status: "SELECTED", contents: { none: {} }, ...(productId ? { id: productId } : {}) }, take: limit });
   const made = [];
   for (const p of products) {
     const raw = await chat(SYSTEM, productBrief(p), "content.script");

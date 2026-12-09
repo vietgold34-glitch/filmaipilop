@@ -129,7 +129,12 @@ const views = {
   },
   async prod() {
     const ps = await api("/api/products?status=SELECTED");
-    return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + `<div class="card"><table>
+    const addBox = `<div class="card" style="margin-bottom:16px"><b>Thêm sản phẩm từ link Shopee</b>
+      <div class="row" style="margin-top:10px"><input id="pUrl" placeholder="Dán link sản phẩm Shopee (shopee.vn/...-i.123.456 hoặc s.shopee.vn/...)" style="flex:1;min-width:320px"><button class="btn" onclick="addUrl()">Thêm & viết kịch bản</button></div>
+      <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Chưa có Shopee API? Điền tay</summary><div class="row" style="margin-top:8px">
+        <input id="pName" placeholder="Tên sản phẩm" style="flex:2"><input id="pPrice" placeholder="Giá (đ)" style="width:120px"><input id="pCom" placeholder="Hoa hồng %" style="width:110px">
+        <input id="pImg" placeholder="Link ảnh sản phẩm (chuột phải ảnh > Sao chép địa chỉ hình ảnh)" style="flex:2"><input id="pRate" placeholder="Sao" style="width:70px"><input id="pSold" placeholder="Đã bán" style="width:90px"></div></details></div>`;
+    return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + addBox + `<div class="card"><table>
       <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Nguồn</th></tr>
       ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Thêm ngách bằng lệnh <code>npm run sac -- niche add</code> rồi bấm "Chạy tìm sản phẩm".</td></tr>`}</table></div>`;
   },
@@ -234,6 +239,7 @@ window.apVid = act(async id => { if (!confirm("CEO duyệt tạo video (trả ph
 window.renderC = act(async id => { const r = await post(`/api/contents/${id}/render`); return r.queued ? "Đang ghép video, tải lại sau 1-2 phút" : "Đã ghép video"; });
 window.upClip = act(async (id,n,file) => { if(!file) return; const r = await fetch(`/api/contents/${id}/scenes/${n}/clip`, { method:"PUT", headers:{ "x-sac-token": token }, body:file }); if(!r.ok) throw new Error((await r.json()).error); return `Đã tải clip cảnh ${n}`; });
 window.keyC = act(async id => { const r = await post(`/api/contents/${id}/keyframes`); return r.queued ? "Đang tạo khung hình, tải lại trang sau 1 phút" : "Đã tạo khung hình"; });
+window.addUrl = act(async () => { const r = await post("/api/products/from-url", { url: pUrl.value, name: pName.value, priceVnd: pPrice.value, commissionPct: pCom.value, imageUrl: pImg.value, rating: pRate.value, sales: pSold.value }); toast("Đã thêm " + r.product.name); if (r.contentId) setTimeout(()=>go("studio"), 800); return r.contentId ? "Đã thêm và viết kịch bản, mở Content Studio để duyệt" : "Đã thêm sản phẩm"; });
 window.manual = act(async id => { await post(`/api/contents/${id}/manual-post`, { platform: "SHOPEE_VIDEO" }); return "Đã ghi nhận đăng Shopee Video"; });
 go(current);
 </script>

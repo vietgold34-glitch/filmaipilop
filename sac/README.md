@@ -19,6 +19,10 @@ start-sac.bat         :: bật Docker (Postgres, Redis, n8n), tạo bảng, 8 ph
 
 Kiểm tra `SHOPEE_ENDPOINT` trong `.env` khớp với địa chỉ ghi trên trang Open API của bạn.
 
+## Thêm sản phẩm bằng link Shopee
+
+Trang **Product Database** có ô dán link (shopee.vn/...-i.123.456, shopee.vn/product/123/456, hoặc link rút gọn s.shopee.vn). Có Shopee API: tự lấy tên, giá, ảnh, hoa hồng, sao, lượt bán, loại shop. Chưa có API hoặc sản phẩm không có hoa hồng: mở "Điền tay" (tên, giá, hoa hồng %, link ảnh, sao, đã bán). Bấm **Thêm & viết kịch bản** là có kịch bản 60s chờ duyệt ở Content Studio. CLI: `npm run sac -- add-url <link>`.
+
 ## Dùng hằng ngày (mở cửa sổ khác, trong thư mục sac)
 
 ```bat

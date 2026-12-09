@@ -8,7 +8,7 @@ import { publishToFacebook } from "../social/facebook.js";
 export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "product.discover": (d) => discover(d?.pages ?? 1),
   "product.score": (d) => scoreAndSelect(d?.limit),
-  "content.script": (d) => writeScripts(d?.limit ?? 10),
+  "content.script": (d) => writeScripts(d?.limit ?? 10, d?.productId),
   "report.sync": (d) => syncConversions(d?.days ?? 7),
   "video.render": (d) => renderApproved(d?.limit ?? 5, d?.contentId),
   "video.clips": async (d) => (await import("../video/director.js")).makeClips(d.contentId, (await import("../video/render.js")).PUBLIC_DIR),

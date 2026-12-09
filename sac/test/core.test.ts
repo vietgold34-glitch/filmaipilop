@@ -124,3 +124,20 @@ describe("viral script structure", () => {
     expect(r.scenes).toHaveLength(4);
   });
 });
+
+import { parseShopeeUrl, resolveShopeeUrl } from "../src/jobs/products.js";
+
+describe("shopee links", () => {
+  it("parses common product URL shapes", () => {
+    expect(parseShopeeUrl("https://shopee.vn/Binh-giu-nhiet-500ml-i.123456.987654321?sp_atk=x")).toEqual({ shopId: "123456", itemId: "987654321" });
+    expect(parseShopeeUrl("https://shopee.vn/product/123/456")).toEqual({ shopId: "123", itemId: "456" });
+    expect(parseShopeeUrl("https://shopee.vn/shopname/123/456?x=1")).toEqual({ shopId: "123", itemId: "456" });
+    expect(parseShopeeUrl("https://shopee.vn/x?shopid=1&itemid=2")).toEqual({ shopId: "1", itemId: "2" });
+    expect(parseShopeeUrl("https://example.com/a")).toBeNull();
+  });
+  it("follows short links via redirect headers only", async () => {
+    const fake = (async (u: string) =>
+      new Response(null, { status: 302, headers: { location: u.includes("s.shopee.vn") ? "https://shopee.vn/A-i.11.22" : "" } })) as typeof fetch;
+    expect(await resolveShopeeUrl("https://s.shopee.vn/abc", fake)).toBe("https://shopee.vn/A-i.11.22");
+  });
+});

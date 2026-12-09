@@ -33,6 +33,18 @@ export async function productOffers(keyword: string, page = 1, limit = 50, sortT
   return data.productOfferV2;
 }
 
+const PRODUCT_BY_ID = `
+query ($shopId: Int64, $itemId: Int64) {
+  productOfferV2(shopId: $shopId, itemId: $itemId, limit: 1) {
+    nodes { itemId shopId productName imageUrl productLink offerLink priceMin priceMax commissionRate sales ratingStar shopName shopType }
+  }
+}`;
+
+export async function productById(shopId: string, itemId: string): Promise<ProductOffer | null> {
+  const data = await gql<{ productOfferV2: { nodes: ProductOffer[] } }>(PRODUCT_BY_ID, { shopId: Number(shopId), itemId: Number(itemId) });
+  return data.productOfferV2.nodes[0] ?? null;
+}
+
 const SHORT_LINK = `
 mutation ($originUrl: String!, $subIds: [String]) {
   generateShortLink(input: { originUrl: $originUrl, subIds: $subIds }) { shortLink }

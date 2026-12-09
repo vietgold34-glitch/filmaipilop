@@ -71,6 +71,16 @@ route("GET", "/api/products", async (req) => {
   return db.product.findMany({ where: { status }, orderBy: { score: "desc" }, take: 100 });
 });
 
+route("POST", "/api/products/from-url", async (_r, _p, b) => {
+  const { addProductFromUrl } = await import("./jobs/products.js");
+  // VND and counts use "." as thousands separator; percentages and stars may use "," or "." as decimal point.
+  const int = (v: unknown) => (v === "" || v == null ? undefined : Number(String(v).replace(/\D/g, "")) || undefined);
+  const dec = (v: unknown) => (v === "" || v == null ? undefined : Number(String(v).replace(",", ".").replace(/[^\d.]/g, "")) || undefined);
+  return addProductFromUrl(String(b.url ?? ""), {
+    name: b.name || undefined, imageUrl: b.imageUrl || undefined, priceVnd: int(b.priceVnd), commissionPct: dec(b.commissionPct), rating: dec(b.rating), sales: int(b.sales),
+  });
+});
+
 route("GET", "/api/contents", async (req) => {
   const s = new URL(req.url!, "http://x").searchParams.get("status");
   return db.content.findMany({

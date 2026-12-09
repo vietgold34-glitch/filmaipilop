@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { db, log } from "../db.js";
-import { productOffers, type ProductOffer } from "../shopee/api.js";
+import { productById, productOffers, type ProductOffer } from "../shopee/api.js";
+import { shopeeConfigured } from "../config.js";
 import { passesFilters, score } from "../scoring.js";
 
 export function shopTypeLabel(t?: number[]): string | null {
@@ -67,4 +68,94 @@ export async function scoreAndSelect(limit = config.filters.dailyPicks) {
   await db.product.updateMany({ where: { id: { in: top.map((t) => t.id) } }, data: { status: "SELECTED" } });
   await log("product.score", { scored: fresh.length, selected: top.length }, "PRODUCT");
   return top;
+}
+
+/** Shop + item ids from any Shopee product URL: /Name-i.SHOP.ITEM, /product/SHOP/ITEM, /SHOP/ITEM, or ?shopid=&itemid=. */
+export function parseShopeeUrl(url: string): { shopId: string; itemId: string } | null {
+  const u = url.trim();
+  const m =
+    u.match(/-i\.(\d+)\.(\d+)/) ??
+    u.match(/shopee\.vn\/(?:product|universal-link\/product)\/(\d+)\/(\d+)/) ??
+    u.match(/shopee\.vn\/[^/?#]+\/(\d+)\/(\d+)/) ??
+    (() => {
+      const q = u.match(/[?&]shopid=(\d+)/i), i = u.match(/[?&]itemid=(\d+)/i);
+      return q && i ? ([u, q[1], i[1]] as unknown as RegExpMatchArray) : null;
+    })();
+  return m ? { shopId: m[1], itemId: m[2] } : null;
+}
+
+/** Follow a short link (s.shopee.vn / shp.ee) one redirect at a time, without loading the page. */
+export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+  let cur = url.trim();
+  for (let i = 0; i < 5 && !parseShopeeUrl(cur); i++) {
+    if (!/^https?:\/\/(s\.shopee\.vn|shp\.ee|shope\.ee|vn\.shp\.ee)\//.test(cur)) break;
+    const res = await fetchImpl(cur, { redirect: "manual" });
+    const next = res.headers.get("location");
+    if (!next) break;
+    cur = new URL(next, cur).toString();
+  }
+  return cur;
+}
+
+export interface ManualProduct {
+  name?: string;
+  priceVnd?: number;
+  imageUrl?: string;
+  commissionPct?: number;
+  rating?: number;
+  sales?: number;
+}
+
+/** CEO pastes a Shopee link: fetch details + commission from the Open API, or use the fields typed by hand. Then queue a script. */
+export async function addProductFromUrl(url: string, manual: ManualProduct = {}, opts: { script?: boolean } = {}) {
+  const full = await resolveShopeeUrl(url);
+  const ids = parseShopeeUrl(full);
+  if (!ids) throw new Error("Không đọc được mã sản phẩm từ link. Dán link trang sản phẩm Shopee (có dạng ...-i.123.456).");
+  type ProductData = Omit<ReturnType<typeof offerToProduct>, "sales" | "rating"> & { sales: number | null; rating: number | null };
+  let data: ProductData | null = null;
+  let source: "SHOPEE_API" | "MANUAL" = "MANUAL";
+  if (shopeeConfigured()) {
+    const offer = await productById(ids.shopId, ids.itemId);
+    if (offer) {
+      data = offerToProduct(offer);
+      source = "SHOPEE_API";
+    }
+  }
+  if (!data) {
+    if (!manual.name || !manual.priceVnd || !manual.imageUrl) {
+      throw new Error(
+        shopeeConfigured()
+          ? "Shopee API không trả sản phẩm này (có thể không có hoa hồng). Điền tay tên, giá, link ảnh để tiếp tục."
+          : "Chưa có Shopee API: điền tay tên, giá và link ảnh sản phẩm.",
+      );
+    }
+    data = {
+      shopeeItemId: ids.itemId,
+      shopeeShopId: ids.shopId,
+      name: manual.name,
+      imageUrl: manual.imageUrl,
+      productUrl: `https://shopee.vn/product/${ids.shopId}/${ids.itemId}`,
+      priceVnd: Math.round(manual.priceVnd),
+      commissionRate: (manual.commissionPct ?? 0) / 100,
+      isXtra: false,
+      rating: manual.rating ?? null,
+      sales: manual.sales ?? null,
+      shopType: null,
+      shopName: null,
+    };
+  }
+  const d: ProductData = data;
+  const product = await db.product.upsert({
+    where: { shopeeShopId_shopeeItemId: { shopeeShopId: d.shopeeShopId, shopeeItemId: d.shopeeItemId } },
+    create: { ...d, source, status: "SELECTED", score: score(d) },
+    update: { ...d, status: "SELECTED", score: score(d) },
+  });
+  await log("product.add_url", { productId: product.id, source }, "PRODUCT");
+  let contentId: string | undefined;
+  if (opts.script !== false) {
+    const { writeScripts } = await import("./content.js");
+    contentId = (await writeScripts(1, product.id))[0]?.id;
+    contentId ??= (await db.content.findFirst({ where: { productId: product.id }, orderBy: { createdAt: "desc" } }))?.id;
+  }
+  return { product, contentId };
 }

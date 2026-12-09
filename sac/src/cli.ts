@@ -15,6 +15,7 @@ const help = `Lệnh SAC:
                                jobs: (${Object.keys(jobs).join(", ")})
   niche add <tên> <kw1,kw2>    thêm ngách và từ khóa
   niche list
+  add-url <link Shopee>        thêm 1 sản phẩm từ link và viết kịch bản
   products [n]                 xem sản phẩm đã chọn
   queue                        nội dung chờ duyệt
   approve <contentId> <platform>   duyệt + tạo link (SHOPEE_VIDEO, FACEBOOK, YOUTUBE, TIKTOK, THREADS)
@@ -56,6 +57,12 @@ async function main() {
     case "plan": {
       const { planShots } = await import("./video/director.js");
       console.log(JSON.stringify(await planShots(args[0]), null, 2));
+      break;
+    }
+    case "add-url": {
+      const { addProductFromUrl } = await import("./jobs/products.js");
+      const r = await addProductFromUrl(args[0]);
+      console.log("Đã thêm:", r.product.name, "· kịch bản:", r.contentId ?? "chưa");
       break;
     }
     case "niche":
