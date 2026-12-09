@@ -71,6 +71,7 @@ async function main() {
       await approve(args[0], true);
       const link = await linkForContent(args[0], (args[1] ?? "SHOPEE_VIDEO") as Platform);
       console.log("Đã duyệt. Link:", link.shortLink);
+      console.log("Render video: npm run sac -- run video.render (hoặc worker tự làm khi nhận job video.render)");
       break;
     }
     case "reject":
@@ -97,4 +98,10 @@ async function main() {
   }
 }
 
-main().finally(() => db.$disconnect().then(() => process.exit(0)));
+main()
+  .then(() => db.$disconnect().then(() => process.exit(0)))
+  .catch(async (e) => {
+    console.error("Lỗi:", e instanceof Error ? e.message : e);
+    await db.$disconnect();
+    process.exit(1);
+  });

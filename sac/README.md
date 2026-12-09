@@ -33,6 +33,20 @@ npm run sac -- report                    :: 30 ngày: đơn, hoa hồng, chi ph�
 
 Chưa có Open API: tải báo cáo đơn CSV ở affiliate.shopee.vn rồi `npm run sac -- import-csv bao-cao.csv`. Nếu báo lỗi thiếu cột, gửi dòng tiêu đề để sửa ánh xạ.
 
+## Video 9:16 (phase 6)
+
+Sau khi duyệt, `npm run sac -- run video.render` tạo cho mỗi kịch bản: `output/videos/<id>.mp4` (1080×1920, ảnh sản phẩm, hook 3 giây đầu, giá/sao/lượt bán, phụ đề, nút kêu gọi) và `<id>.txt` (caption, hashtag, link, tên sản phẩm cần gắn giỏ). Video không có watermark nên đăng được Shopee Video.
+
+Giọng đọc miễn phí bằng Piper (Kokoro không có tiếng Việt):
+
+```bat
+pip install piper-tts
+mkdir voices
+:: tải vi_VN-vais1000-medium.onnx và .onnx.json từ huggingface.co/rhasspy/piper-voices (thư mục vi/vi_VN/vais1000/medium) vào sac\voices
+```
+
+Dùng giọng khác: đặt `TTS_CMD` trong `.env`, lệnh nhận chữ qua stdin và ghi WAV vào `{out}`. `TTS_CMD=none` để render không giọng.
+
 ## Lịch tự động (worker)
 
 | Giờ (VN) | Job | Phòng ban |

@@ -1,6 +1,7 @@
 import { discover, scoreAndSelect } from "./products.js";
 import { writeScripts } from "./content.js";
 import { rollup, syncConversions } from "./reports.js";
+import { renderApproved } from "./video.js";
 
 /** Job registry: each AI Employee's `jobTypes` point at these names. */
 export const jobs: Record<string, (data: any) => Promise<unknown>> = {
@@ -8,6 +9,7 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "product.score": (d) => scoreAndSelect(d?.limit),
   "content.script": (d) => writeScripts(d?.limit ?? 10),
   "report.sync": (d) => syncConversions(d?.days ?? 7),
+  "video.render": (d) => renderApproved(d?.limit ?? 5),
   "finance.rollup": (d) => rollup(d?.days ?? 31),
   // Morning pipeline: discover -> score -> scripts. Links are made per platform when content is approved.
   "pipeline.morning": async () => ({
