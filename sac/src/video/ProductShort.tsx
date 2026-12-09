@@ -11,7 +11,7 @@ export interface ProductShortProps {
   sold?: string;
   cta: string;
   durationSec: number;
-  aiClip?: string; // AI presenter clip shown first, always labelled
+  aiClips?: string[]; // Video Director shots shown first, always labelled
   aiSec?: number;
   trust?: string[]; // factual trust lines for the end card
   [key: string]: unknown;
@@ -20,7 +20,7 @@ export interface ProductShortProps {
 const ORANGE = "#ee4d2d";
 const src = (s: string) => (/^(https?:|data:)/.test(s) ? s : staticFile(s));
 
-export function ProductShort({ hook, cues, image, audio, price, rating, sold, cta, aiClip, aiSec = 5, trust = [] }: ProductShortProps) {
+export function ProductShort({ hook, cues, image, audio, price, rating, sold, cta, aiClips = [], aiSec = 5, trust = [] }: ProductShortProps) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
@@ -30,19 +30,20 @@ export function ProductShort({ hook, cues, image, audio, price, rating, sold, ct
   const cue = cues.find((c) => t >= c.t && t < c.t + c.dur);
   const ctaStart = durationInFrames - fps * 3;
   const ctaIn = spring({ frame: frame - ctaStart, fps, config: { damping: 10 } });
-  const aiFrames = aiClip ? Math.round(aiSec * fps) : 0;
+  const shotFrames = Math.round(aiSec * fps);
+  const aiFrames = aiClips.length * shotFrames;
   const inAi = frame < aiFrames;
 
   return (
     <AbsoluteFill style={{ background: "linear-gradient(180deg,#0b1736 0%,#111d44 55%,#1a0f2e 100%)", fontFamily: "Be Vietnam Pro, Arial, sans-serif" }}>
-      {aiClip && (
-        <Sequence durationInFrames={aiFrames}>
+      {aiClips.map((clip, i) => (
+        <Sequence key={clip} from={i * shotFrames} durationInFrames={shotFrames}>
           <AbsoluteFill>
-            <OffthreadVideo src={src(aiClip)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <OffthreadVideo src={src(clip)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </AbsoluteFill>
         </Sequence>
-      )}
-      {aiClip && inAi && (
+      ))}
+      {inAi && (
         <div style={{ position: "absolute", top: 40, right: 40, background: "#000a", color: "#fff", fontSize: 30, fontWeight: 700, padding: "8px 16px", borderRadius: 12 }}>
           Hình minh họa bằng AI
         </div>

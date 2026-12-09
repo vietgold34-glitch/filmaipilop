@@ -243,6 +243,7 @@ model Content {
   approvedBy   User?         @relation("ContentApprover", fields: [approvedById], references: [id])
   approvedAt   DateTime?
   rejectReason String?
+  shotPlan     Json? // Video Director shot list: setting, camera, surroundings, action
   createdAt    DateTime      @default(now())
   videos       Video[]
   posts        Post[]
@@ -391,4 +392,15 @@ model ActivityLog {
   createdAt   DateTime    @default(now())
 
   @@index([createdAt])
+}
+
+// Reusable AI presenter (made once, used in every video for a consistent face)
+model Character {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  imageUrl    String // fal CDN URL, reused as reference image
+  localPath   String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
 }

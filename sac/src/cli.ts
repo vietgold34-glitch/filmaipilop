@@ -10,7 +10,7 @@ const [cmd, ...args] = process.argv.slice(2);
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 
 const help = `Lệnh SAC:
-  run <job>                    chạy ngay 1 job trong cửa sổ này
+  run <job> [contentId]        chạy ngay 1 job trong cửa sổ này
   enqueue <job>                gửi job cho worker đang chạy
                                jobs: (${Object.keys(jobs).join(", ")})
   niche add <tên> <kw1,kw2>    thêm ngách và từ khóa
@@ -20,6 +20,9 @@ const help = `Lệnh SAC:
   approve <contentId> <platform>   duyệt + tạo link (SHOPEE_VIDEO, FACEBOOK, YOUTUBE, TIKTOK, THREADS)
   reject <contentId> <lý do>
   import-csv <file.csv>        nhập báo cáo đơn tải từ affiliate.shopee.vn
+  character create <tên> <mô tả>  tạo nhân vật AI dẫn video (trả phí ~1.000đ)
+  character list
+  plan <contentId>             xem/tạo kịch bản cảnh quay (bối cảnh, góc máy)
   report                       tổng kết 30 ngày (chỉ số thật)
   check                        kiểm tra cấu hình`;
 
@@ -28,15 +31,31 @@ async function main() {
     case "run": {
       const fn = jobs[args[0]];
       if (!fn) return console.log(help);
-      console.log(JSON.stringify(await fn({}), null, 2));
+      console.log(JSON.stringify(await fn(args[1] ? { contentId: args[1] } : {}), null, 2));
       break;
     }
     case "enqueue": {
       const { enqueue, queue, connection } = await import("./queue.js");
-      const j = await enqueue(args[0]);
+      const j = await Promise.race([
+        enqueue(args[0], args[1] ? { contentId: args[1] } : {}),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("Không kết nối được Redis (docker compose up -d?)")), 5000)),
+      ]);
       console.log("Đã gửi cho worker:", args[0], j.id);
       await queue.close();
       connection.disconnect();
+      break;
+    }
+    case "character": {
+      const { createCharacter } = await import("./video/director.js");
+      if (args[0] === "create") {
+        const c = await createCharacter(args[1] ?? "host", args.slice(2).join(" ") || (await import("./video/director.js")).DEFAULT_CHARACTER);
+        console.log("Đã tạo nhân vật", c.name, c.localPath);
+      } else console.table(await db.character.findMany({ select: { name: true, active: true, description: true, localPath: true } }));
+      break;
+    }
+    case "plan": {
+      const { planShots } = await import("./video/director.js");
+      console.log(JSON.stringify(await planShots(args[0]), null, 2));
       break;
     }
     case "niche":

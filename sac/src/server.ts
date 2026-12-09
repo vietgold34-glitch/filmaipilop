@@ -90,6 +90,14 @@ route("POST", "/api/contents/:id/reject", async (_r, [id], body) => approve(id, 
 route("POST", "/api/contents/:id/publish/facebook", async (_r, [id]) => dispatch("social.publish", { contentId: id }));
 route("POST", "/api/contents/:id/manual-post", async (_r, [id], body) => markManualPost(id, body?.platform ?? "SHOPEE_VIDEO", body?.url));
 
+route("GET", "/api/characters", async () => db.character.findMany({ orderBy: { createdAt: "desc" } }));
+route("POST", "/api/characters", async (_r, _p, b) => {
+  const { createCharacter } = await import("./video/director.js");
+  return createCharacter(b.name || "host", b.description || (await import("./video/director.js")).DEFAULT_CHARACTER);
+});
+route("POST", "/api/contents/:id/keyframes", async (_r, [id], b) => dispatch("video.keyframes", { contentId: id, redo: Boolean(b?.redo) }));
+route("POST", "/api/contents/:id/plan", async (_r, [id]) => (await import("./video/director.js")).planShots(id));
+
 route("GET", "/api/departments", async () =>
   db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } }));
 
@@ -136,6 +144,20 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith("/api/")) {
       if (TOKEN && req.headers["x-sac-token"] !== TOKEN && url.searchParams.get("token") !== TOKEN) return send(res, 401, { error: "Sai token" });
+      const ch = url.pathname.match(/^\/api\/characters\/([^/]+)\/image$/);
+      if (ch) {
+        const c = await db.character.findUnique({ where: { id: ch[1] } });
+        if (!c?.localPath || !existsSync(c.localPath)) return send(res, 404, { error: "Không có ảnh" });
+        res.writeHead(200, { "Content-Type": "image/jpeg" });
+        return createReadStream(c.localPath).pipe(res);
+      }
+      const kf = url.pathname.match(/^\/api\/keyframes\/([\w-]+\.jpg)$/);
+      if (kf) {
+        const f = join(ROOT, "output", "public", kf[1]);
+        if (!existsSync(f)) return send(res, 404, { error: "Không có ảnh" });
+        res.writeHead(200, { "Content-Type": "image/jpeg" });
+        return createReadStream(f).pipe(res);
+      }
       const vid = url.pathname.match(/^\/api\/videos\/([^/]+)\/file$/);
       if (vid) {
         const v = await db.video.findUnique({ where: { id: vid[1] } });

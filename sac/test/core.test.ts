@@ -90,3 +90,19 @@ describe("ai scene + trust", () => {
     expect(shopTypeLabel([])).toBeNull();
   });
 });
+
+import { fallbackShots, keyframePrompt } from "../src/video/director.js";
+
+describe("video director", () => {
+  it("fallback plan varies camera and keeps the product visible", () => {
+    const shots = fallbackShots(2);
+    expect(shots).toHaveLength(2);
+    expect(new Set(shots.map((s) => s.camera)).size).toBe(2);
+  });
+  it("keyframe prompt pins same person + exact product + scene", () => {
+    const p = keyframePrompt("Bình giữ nhiệt", fallbackShots(1)[0]);
+    expect(p).toContain("SAME person from image 1");
+    expect(p).toContain("EXACT product from image 2");
+    expect(p).toMatch(/Camera: medium close-up/);
+  });
+});

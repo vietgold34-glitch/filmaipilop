@@ -8,7 +8,7 @@ const departments = [
   { code: "PRODUCT", name: "Product Research", description: "Tìm và chấm điểm sản phẩm Shopee", staff: [["Product Hunter", "AI Manager", ["product.discover"]], ["Product Scorer", "AI Employee", ["product.score"]]] },
   { code: "MARKET", name: "Market Analysis", description: "Xu hướng, ngách, đối thủ", staff: [["Market Analyst", "AI Manager", ["market.niche_report"]]] },
   { code: "AFFILIATE", name: "Affiliate Marketing", description: "Chiến dịch và link có subId", staff: [["Affiliate Manager", "AI Manager", ["link.generate"]]] },
-  { code: "CONTENT", name: "Content Production", description: "Kịch bản, giọng đọc, video", staff: [["Content Director", "AI Manager", ["pipeline.morning"]], ["Script Writer", "AI Employee", ["content.script"]], ["Video Editor", "AI Employee", ["video.render"]]] },
+  { code: "CONTENT", name: "Content Production", description: "Kịch bản, giọng đọc, video", staff: [["Content Director", "AI Manager", ["pipeline.morning"]], ["Script Writer", "AI Employee", ["content.script"]], ["Video Director", "AI Team Leader", ["video.keyframes", "video.director", "video.plan"]], ["Video Editor", "AI Employee", ["video.render"]]] },
   { code: "SOCIAL", name: "Social Media", description: "Đăng và đo các kênh", staff: [["Social Manager", "AI Manager", ["social.publish"]]] },
   { code: "SALES", name: "Sales & Conversion", description: "Click → đơn, thử biến thể", staff: [["Sales Manager", "AI Manager", ["sales.ab_review"]]] },
   { code: "FINANCE", name: "Finance & Analytics", description: "Doanh thu, chi phí, ROI", staff: [["AI CFO", "AI Manager", ["pipeline.evening", "finance.rollup"]], ["Report Clerk", "AI Employee", ["report.sync"]]] },

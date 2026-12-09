@@ -12,6 +12,7 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "report.sync": (d) => syncConversions(d?.days ?? 7),
   "video.render": (d) => renderApproved(d?.limit ?? 5),
   "social.publish": (d) => publishToFacebook(d.contentId),
+  "video.keyframes": async (d) => (await import("../video/director.js")).makeKeyframes(d.contentId, (await import("../video/render.js")).PUBLIC_DIR, Boolean(d.redo)),
   "finance.rollup": (d) => rollup(d?.days ?? 31),
   // Morning pipeline: discover -> score -> scripts. Links are made per platform when content is approved.
   "pipeline.morning": async () => ({

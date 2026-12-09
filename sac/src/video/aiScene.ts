@@ -1,5 +1,4 @@
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { db } from "../db.js";
 
 /** AI scene: a person holding/showing the real product image, via fal (pay per use). Labelled as AI in the video. */
@@ -29,38 +28,19 @@ export async function falRun<T>(model: string, input: unknown, fetchImpl: Fetch 
   return (await out.json()) as T;
 }
 
-export function presenterPrompt(productName: string) {
-  return (
-    `A friendly young Vietnamese person in a bright, tidy home, holding this exact product (${productName}) ` +
-    `toward the camera at chest height, product clearly visible, label and shape unchanged, natural smartphone photo, ` +
-    `vertical 9:16, no text, no logos added.`
-  );
+export const models = { image: IMAGE_MODEL, video: VIDEO_MODEL, t2i: () => process.env.AI_CHARACTER_MODEL ?? "fal-ai/nano-banana" };
+export const costs = COST_USD;
+
+export async function recordCost(usd: number, what: string, model: string) {
+  const vnd = Math.round(usd * USD_VND());
+  await db.apiUsage.create({ data: { provider: "fal", model, jobType: "video.director", costVnd: vnd } });
+  await db.expense.create({ data: { category: "api", note: what, amountVnd: vnd, date: new Date() } });
+  return vnd;
 }
 
-/** Returns the clip file name inside publicDir and records the cost as a real expense. */
-export async function makePresenterClip(id: string, productName: string, productImageUrl: string, publicDir: string, fetchImpl: Fetch = fetch) {
-  const img = await falRun<{ images: { url: string }[] }>(
-    IMAGE_MODEL(),
-    { prompt: presenterPrompt(productName), image_urls: [productImageUrl], num_images: 1, aspect_ratio: "9:16", output_format: "jpeg" },
-    fetchImpl,
-  );
-  const still = img.images[0]?.url;
-  if (!still) throw new Error("fal không trả ảnh");
-  const vid = await falRun<{ video: { url: string } }>(
-    VIDEO_MODEL(),
-    {
-      prompt: "The person turns the product slightly to show it to the camera and smiles, gentle handheld camera, product stays the same",
-      image_url: still,
-      duration: "5",
-      negative_prompt: "product changes shape, extra hands, text, watermark, blur, distortion",
-    },
-    fetchImpl,
-  );
-  const res = await fetchImpl(vid.video.url);
-  const file = `${id}-ai.mp4`;
-  writeFileSync(join(publicDir, file), Buffer.from(await res.arrayBuffer()));
-  const usd = COST_USD.image + COST_USD.videoPerSec * 5;
-  await db.apiUsage.create({ data: { provider: "fal", model: `${IMAGE_MODEL()} + ${VIDEO_MODEL()}`, jobType: "video.ai_scene", costVnd: Math.round(usd * USD_VND()) } });
-  await db.expense.create({ data: { category: "api", note: `AI scene ${id}`, amountVnd: Math.round(usd * USD_VND()), date: new Date() } });
-  return { file, usd };
+export async function download(url: string, file: string, fetchImpl: Fetch = fetch) {
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`Tải ${url} lỗi ${res.status}`);
+  writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  return file;
 }

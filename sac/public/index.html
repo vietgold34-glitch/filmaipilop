@@ -139,15 +139,21 @@ const views = {
       <tr><th>Sản phẩm</th><th>Biến thể</th><th>Đăng</th></tr>${cs.map(c=>`<tr><td>${esc(c.product.name)}</td><td>${c.variant}</td><td>${c.posts.map(p=>p.url?`<a href="${esc(p.url)}" target="_blank">${p.manual?"tay":"tự động"}</a>`:"tay").join(", ")}</td></tr>`).join("") || `<tr><td colspan=3 class="empty">Chưa có nội dung đã đăng</td></tr>`}</table></div>`;
   },
   async studio() {
-    const cs = await api("/api/contents");
-    return head("Content Studio", "Duyệt kịch bản → hệ thống tạo link và render video. Không có gì được đăng khi chưa duyệt.") + (cs.map(c=>`
+    const [cs, chars] = await Promise.all([api("/api/contents"), api("/api/characters")]);
+    const ch = chars.find(c=>c.active);
+    const charCard = `<div class="card" style="margin-bottom:14px"><b>Video Director · Nhân vật dẫn</b><div class="row" style="margin-top:10px;align-items:flex-start">
+      ${ch?`<img src="/api/characters/${ch.id}/image?token=${encodeURIComponent(token)}" style="width:120px;border-radius:12px">`:'<div class="muted">Chưa có nhân vật. Video sẽ tự tạo 1 nhân vật mặc định ở lần render AI đầu tiên.</div>'}
+      <div style="flex:1;min-width:260px"><p class="muted">${esc(ch?.description||"")}</p>
+      <div class="row"><input id="chDesc" placeholder="Mô tả nhân vật (tuổi, giới tính, tóc, trang phục)" style="flex:1"><button class="btn" onclick="newChar()">Tạo nhân vật mới (~1.000đ)</button></div></div></div></div>`;
+    const plan = c => Array.isArray(c.shotPlan) && c.shotPlan.length ? `<div class="muted" style="font-size:13px">${c.shotPlan.map((s,i)=>`<div class="row" style="margin:6px 0">${s.keyframeFile?`<img src="/api/keyframes/${s.keyframeFile}?token=${encodeURIComponent(token)}" style="width:90px;border-radius:8px">`:""}<span>Cảnh ${i+1}: ${esc(s.setting)} · ${esc(s.camera)} · ${esc(s.action)}</span></div>`).join("")}</div>` : "";
+    return head("Content Studio", "Duyệt kịch bản → hệ thống tạo link, lên cảnh quay và render video. Không có gì được đăng khi chưa duyệt.") + charCard + (cs.map(c=>`
       <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${esc(c.product.name)}</b>${statusBadge(c.status)}</div>
       <div class="row" style="align-items:flex-start;margin-top:10px">
         ${c.videos.length?`<video controls src="/api/videos/${c.videos.at(-1).id}/file?token=${encodeURIComponent(token)}"></video>`:""}
-        <div style="flex:1;min-width:260px"><p><b>Hook:</b> ${esc(c.hook)}</p><p>${esc(c.script)}</p><p class="muted">${esc(c.caption)} ${c.hashtags.map(h=>"#"+esc(h)).join(" ")}</p>
+        <div style="flex:1;min-width:260px"><p><b>Hook:</b> ${esc(c.hook)}</p><p>${esc(c.script)}</p><p class="muted">${esc(c.caption)} ${c.hashtags.map(h=>"#"+esc(h)).join(" ")}</p>${plan(c)}
         <div class="row">${c.status==="DRAFT"?`<select id="pf-${c.id}"><option>SHOPEE_VIDEO</option><option>FACEBOOK</option><option>THREADS</option><option>YOUTUBE</option><option>TIKTOK</option></select>
           <button class="btn" onclick="approveC('${c.id}')">Duyệt + render</button><button class="btn ghost" onclick="rejectC('${c.id}')">Loại</button>`:""}
-          ${c.status==="APPROVED"?`<button class="btn ghost" onclick="runJob('video.render')">Render video</button>`:""}
+          ${c.status==="APPROVED"?`<button class="btn ghost" onclick="planC('${c.id}')">1. Lên cảnh quay</button><button class="btn ghost" onclick="keyC('${c.id}')">2. Tạo khung hình (~1.000đ/cảnh)</button><button class="btn ghost" onclick="runJob('video.render')">3. Render video</button>`:""}
           ${c.status==="READY"?`<button class="btn blue" onclick="pubFb('${c.id}')">Đăng Facebook</button><button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>`:""}</div></div></div></div>`).join("") || `<div class="card empty">Không có nội dung chờ xử lý.</div>`);
   },
   async social() {
@@ -204,6 +210,9 @@ window.addTask = act(async () => { await post("/api/tasks", { title: tTitle.valu
 window.approveC = act(async id => { const r = await post(`/api/contents/${id}/approve`, { platform: document.getElementById("pf-"+id).value }); return "Đã duyệt. Link: " + r.link; });
 window.rejectC = act(async id => { await post(`/api/contents/${id}/reject`, { reason: "" }); return "Đã loại"; });
 window.pubFb = act(async id => { const r = await post(`/api/contents/${id}/publish/facebook`); return r.queued ? "Đang đăng lên Facebook" : "Đã đăng Facebook"; });
+window.newChar = act(async () => { await post("/api/characters", { name: "host" + Date.now().toString(36), description: chDesc.value }); return "Đã tạo nhân vật mới"; });
+window.planC = act(async id => { const r = await post(`/api/contents/${id}/plan`); return `Đã lên ${r.length} cảnh`; });
+window.keyC = act(async id => { const r = await post(`/api/contents/${id}/keyframes`); return r.queued ? "Đang tạo khung hình, tải lại trang sau 1 phút" : "Đã tạo khung hình"; });
 window.manual = act(async id => { await post(`/api/contents/${id}/manual-post`, { platform: "SHOPEE_VIDEO" }); return "Đã ghi nhận đăng Shopee Video"; });
 go(current);
 </script>

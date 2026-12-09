@@ -6,7 +6,8 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { buildCues } from "./captions.js";
 import type { ProductShortProps } from "./ProductShort.js";
-import { aiConfigured, makePresenterClip } from "./aiScene.js";
+import { aiConfigured } from "./aiScene.js";
+import { makeShots } from "./director.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const PUBLIC_DIR = join(ROOT, "output", "public");
@@ -76,7 +77,7 @@ export async function renderProductShort(input: RenderInput) {
   const hasVoice = tts(input.script, join(PUBLIC_DIR, wavName));
   const voiceSec = hasVoice ? mediaSeconds(join(PUBLIC_DIR, wavName)) : Math.max(12, input.script.split(" ").length / 2.6);
   const useAi = (input.ai ?? aiConfigured()) && /^https?:/.test(input.image);
-  const ai = useAi ? await makePresenterClip(input.id, input.productName ?? input.hook, input.image, PUBLIC_DIR) : null;
+  const ai = useAi ? await makeShots(input.id, input.productName ?? input.hook, input.image, PUBLIC_DIR) : null;
   const image = await fetchImage(input.image, `${input.id}.jpg`);
   const props: ProductShortProps = {
     hook: input.hook,
@@ -87,8 +88,8 @@ export async function renderProductShort(input: RenderInput) {
     rating: input.rating,
     sold: input.sold,
     cta: input.cta ?? "Bấm giỏ hàng để xem giá",
-    durationSec: Math.max(voiceSec + 2.5, ai ? 9 : 0),
-    aiClip: ai?.file,
+    durationSec: Math.max(voiceSec + 2.5, ai ? ai.clips.length * 5 + 4 : 0),
+    aiClips: ai?.clips,
     aiSec: 5,
     trust: input.trust,
   };

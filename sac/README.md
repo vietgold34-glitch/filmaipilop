@@ -47,7 +47,14 @@ Số trên dashboard chỉ lấy từ đơn thật (`SHOPEE_API`, `MANUAL`); d�
 
 Sau khi duyệt, `npm run sac -- run video.render` tạo cho mỗi kịch bản: `output/videos/<id>.mp4` (1080×1920, ảnh sản phẩm, hook 3 giây đầu, giá/sao/lượt bán, phụ đề, nút kêu gọi) và `<id>.txt` (caption, hashtag, link, tên sản phẩm cần gắn giỏ). Video không có watermark nên đăng được Shopee Video.
 
-**Cảnh AI người cầm sản phẩm (trả phí):** điền `FAL_KEY` (fal.ai, cần nạp credit) thì mỗi video mở đầu bằng 5 giây một người cầm đúng sản phẩm (ghép từ ảnh Shopee bằng nano-banana, chuyển động bằng Kling 2.5). Giá ngày 09/12/2026 khoảng 0,39 USD (~10.000đ)/video, tự ghi vào Chi phí. Cảnh này luôn có nhãn "Hình minh họa bằng AI"; khi đăng hãy bật nhãn nội dung AI của nền tảng. Kịch bản không được nói "tôi đã dùng": dẫn chứng bằng số sao, lượt bán, loại shop. Cuối video có thẻ uy tín (sao, đã bán, Shopee Mall/Yêu thích, giao và đổi trả qua Shopee), không ghi thời gian giao cụ thể.
+**Agent Video Director (AI, trả phí qua fal.ai):** điền `FAL_KEY` (cần nạp credit) thì video mở đầu bằng các cảnh người dẫn cầm sản phẩm thật. Quy trình:
+
+1. **Nhân vật** cố định: tạo 1 lần (`npm run sac -- character create host "nữ 25 tuổi, tóc buộc, áo sơ mi trắng"` hoặc nút trong Content Studio), dùng lại cho mọi video để giữ cùng gương mặt.
+2. **Lên cảnh quay** (miễn phí, LLM): mỗi cảnh có bối cảnh, góc máy, đồ vật xung quanh, hành động, chuyển động (`AI_SHOTS`, mặc định 2).
+3. **Khung hình**: ghép ảnh nhân vật + ảnh sản phẩm Shopee vào từng cảnh (nano-banana), xem trước trên dashboard, tạo lại nếu chưa ưng.
+4. **Video**: mỗi khung hình thành clip 5 giây (Kling 2.5), ghép với giọng đọc, phụ đề, thẻ uy tín.
+
+Giá ngày 09/12/2026: nhân vật ~1.000đ (1 lần), mỗi cảnh ~1.000đ khung hình + ~9.100đ video. Video 2 cảnh ≈ 20.000đ, 1 cảnh ≈ 10.000đ. Tất cả tự ghi vào Chi phí. Các cảnh AI luôn có nhãn "Hình minh họa bằng AI"; khi đăng hãy bật nhãn nội dung AI của nền tảng. Kịch bản không được nói "tôi đã dùng": dẫn chứng bằng số sao, lượt bán, loại shop. Cuối video có thẻ uy tín (sao, đã bán, Shopee Mall/Yêu thích, giao và đổi trả qua Shopee), không ghi thời gian giao cụ thể.
 
 Giọng đọc miễn phí bằng Piper (Kokoro không có tiếng Việt):
 
