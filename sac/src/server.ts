@@ -144,6 +144,19 @@ route("PATCH", "/api/employees/:id", async (_r, [id], b) => {
   return db.aiEmployee.update({ where: { id }, data });
 });
 
+route("POST", "/api/chat", async (_r, _p, b) => {
+  const { talk } = await import("./agents/chat.js");
+  const msg = String(b.message ?? "").trim();
+  if (!b.employeeId || !msg) throw Object.assign(new Error("Thiếu nhân viên hoặc tin nhắn"), { status: 400 });
+  return talk(String(b.employeeId), msg.slice(0, 1000), Array.isArray(b.history) ? b.history : []);
+});
+
+route("POST", "/api/chat/run", async (_r, _p, b) => {
+  const { CHAT_JOBS } = await import("./agents/chat.js");
+  if (!CHAT_JOBS.has(b.job)) throw Object.assign(new Error("Việc này phải duyệt ở dashboard"), { status: 400 });
+  return dispatch(b.job);
+});
+
 route("GET", "/api/tasks", async () => db.task.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { toDepartment: true, assignee: true } }));
 route("POST", "/api/tasks", async (_r, _p, b) => {
   const task = await db.task.create({
