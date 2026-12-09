@@ -34,6 +34,41 @@
   .muted { color:var(--muted); } .empty { color:var(--muted); padding:20px; text-align:center; }
   .dept { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
   .emp { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-top:1px dashed var(--line); font-size:14px; }
+
+  /* Virtual office: animation mirrors the employee's real status (working only while a job runs). */
+  .flowbar { display:flex; align-items:center; gap:0; margin:0 0 18px; overflow:auto; padding:14px 16px; }
+  .flowbar .st { flex:0 0 auto; padding:7px 12px; border-radius:12px; background:#ffffff0d; border:1px solid var(--line); font-size:13px; white-space:nowrap; }
+  .flowbar .st.live { border-color:#22c55e88; box-shadow:0 0 16px #22c55e33; }
+  .flowbar .pipe { flex:1 0 34px; height:3px; margin:0 4px; position:relative; background:linear-gradient(90deg,#2fa8ff33,#ee4d2d33); border-radius:3px; overflow:hidden; }
+  .flowbar .pipe i { position:absolute; top:-2px; left:-20%; width:18px; height:7px; border-radius:4px; background:var(--neon); box-shadow:0 0 10px var(--neon); animation:packet 2.6s linear infinite; }
+  @keyframes packet { to { left:110%; } }
+  .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }
+  .room .rh { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,var(--c)33,transparent); }
+  .room .rh b { display:flex; gap:8px; align-items:center; } .room .rh b:before { content:""; width:10px; height:10px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); }
+  .room .floor { display:flex; flex-wrap:wrap; justify-content:center; gap:40px 10px; padding:38px 10px 10px; min-height:180px;
+    background: repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 40px), repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 40px); }
+  .room .rf { padding:8px 14px 12px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); min-height:34px; }
+  .room.busy { border-color:#22c55e77; box-shadow:0 0 30px #22c55e1f; }
+  .agent { position:relative; width:118px; text-align:center; font-size:12px; }
+  .agent svg { width:110px; height:104px; overflow:visible; }
+  .agent .nm { font-weight:700; margin-top:2px; } .agent .tt { color:var(--muted); font-size:11px; }
+  .bub { position:absolute; left:50%; top:-30px; transform:translateX(-50%); white-space:nowrap; font-size:11px; padding:4px 8px; border-radius:10px; background:#0b1533; border:1px solid var(--line); max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+  .work .bub { border-color:#22c55e88; color:#a7f3c4; animation:bob 1.6s ease-in-out infinite; }
+  .err .bub { border-color:#ef444488; color:#fca5a5; }
+  @keyframes bob { 50% { transform:translate(-50%,-3px); } }
+  .agent .body { transform-origin:55px 70px; animation:breath 3.2s ease-in-out infinite; }
+  @keyframes breath { 50% { transform:scale(1.025); } }
+  .agent .screen { fill:#16244f; } .work .screen { animation:glow 1.1s ease-in-out infinite; } @keyframes glow { 0%,100% { fill:#1d4f8f; } 50% { fill:#2fa8ff; } }
+  .work .hand { animation:type .28s ease-in-out infinite alternate; } .work .hand.r { animation-delay:.14s; } @keyframes type { to { transform:translateY(-3px); } }
+  .work .lines rect { animation:code 1.4s steps(4) infinite; } @keyframes code { from { width:2px; } to { width:22px; } }
+  .sleep .head { transform:rotate(14deg); transform-origin:55px 44px; } .sleep .body { animation:none; } .sleep svg { opacity:.65; }
+  .zz { position:absolute; right:14px; top:2px; font-weight:800; color:var(--muted); animation:zz 2.4s ease-in infinite; } @keyframes zz { from { opacity:0; transform:translate(0,6px) scale(.7); } 40% { opacity:1; } to { opacity:0; transform:translate(10px,-16px) scale(1.2); } }
+  .err svg { animation:shake .5s ease-in-out infinite; } .err .screen { fill:#7f1d1d; } @keyframes shake { 25% { transform:translateX(-1.5px); } 75% { transform:translateX(1.5px); } }
+  .steam { animation:steam 2.4s ease-out infinite; opacity:0; } .steam.b { animation-delay:1.2s; } @keyframes steam { 20% { opacity:.7; } to { opacity:0; transform:translateY(-12px); } }
+  .chip { position:absolute; left:50%; top:30px; font-size:10px; color:var(--neon); opacity:0; animation:chip 2s ease-out infinite; } .chip.b { animation-delay:.7s; left:62%; } .chip.c { animation-delay:1.4s; left:40%; }
+  @keyframes chip { 15% { opacity:1; } to { opacity:0; transform:translateY(-40px); } }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:-6px 0 14px; } .legend span:before { content:"●"; margin-right:5px; color:var(--c); }
   video { width:200px; border-radius:12px; background:#000; }
   #toast { position:fixed; right:20px; bottom:20px; background:#0e1a3f; border:1px solid var(--neon); padding:12px 16px; border-radius:12px; display:none; max-width:420px; }
   @media (max-width:900px) { .app { grid-template-columns:1fr; } aside { position:static; height:auto; } nav { display:flex; overflow:auto; } nav button { white-space:nowrap; } .k4,.k3,.k2 { grid-template-columns:1fr 1fr; } }
@@ -112,10 +147,9 @@ const views = {
     ${tasks.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.toDepartment?.name)}</td><td>${t.jobType||"-"}</td><td>${t.status}</td><td>${new Date(t.createdAt).toLocaleString("vi-VN")}</td></tr>`).join("") || `<tr><td colspan=5 class="empty">Chưa có nhiệm vụ</td></tr>`}</table></div>`;
   },
   async dept() {
-    const deps = await api("/api/departments");
-    return head("Departments", "8 phòng ban. Mỗi nhân viên AI gắn với job thật; tạm dừng thì worker bỏ qua job đó.") + `<div class="dept">${deps.map(d=>`
-      <div class="card"><b>${esc(d.name)}</b><div class="muted" style="font-size:13px;margin:4px 0 8px">${esc(d.description)}</div>
-      ${d.employees.map(empRow).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>`).join("")}</div>`;
+    return head("Departments", "Văn phòng AI. Nhân viên chỉ chuyển động \"đang làm\" khi có job thật đang chạy; trang tự cập nhật mỗi 5 giây.") +
+      `<div class="legend"><span style="--c:#22c55e">Đang làm việc</span><span style="--c:#2fa8ff">Sẵn sàng</span><span style="--c:#8fa2cc">Tạm dừng (ngủ)</span><span style="--c:#ef4444">Lỗi</span></div>
+      <div id="office">${await officeHtml()}</div>`;
   },
   async emp() {
     const deps = await api("/api/departments");
@@ -213,6 +247,69 @@ const srcBadge = s => s==="SIMULATED"?'<span class="badge warn">Giả lập</spa
 const toggleBtn = e => e.status==="ONLINE"?`<button class="btn ghost" onclick="setEmp('${e.id}','PAUSED')">Tạm dừng</button>`:`<button class="btn" onclick="setEmp('${e.id}','ONLINE')">Kích hoạt</button>`;
 const empRow = e => `<div class="emp"><div><b>${esc(e.name)}</b><div class="muted" style="font-size:12px">${esc(e.title)} · ${e.jobTypes.join(", ")}</div></div><div class="row">${statusBadge(e.status)}${toggleBtn(e)}</div></div>`;
 const activity = a => a.length ? `<table>${a.map(x=>`<tr><td class="muted">${new Date(x.createdAt).toLocaleString("vi-VN")}</td><td>${esc(x.employee?.name||x.department||"")}</td><td>${esc(x.action)}</td><td class="muted">${esc(JSON.stringify(x.detail)).slice(0,120)}</td></tr>`).join("")}</table>` : '<div class="empty">Chưa có hoạt động</div>';
+
+
+// ---------- Virtual office ----------
+const DEPT_COLOR = { CEO:"#f59e0b", PRODUCT:"#ee4d2d", MARKET:"#a855f7", AFFILIATE:"#f97316", CONTENT:"#2fa8ff", SOCIAL:"#ec4899", SALES:"#22c55e", FINANCE:"#eab308" };
+const JOB_VI = { "product.discover":"Săn sản phẩm", "product.score":"Chấm điểm sản phẩm", "product.add_url":"Thêm sản phẩm từ link", "content.script":"Viết kịch bản",
+  "video.render":"Dựng video", "video.keyframes":"Tạo ảnh cảnh quay", "video.clips":"Tạo clip AI", "video.plan":"Lên shot list", "social.publish":"Đăng bài",
+  "report.sync":"Đồng bộ đơn hàng", "finance.rollup":"Tổng hợp doanh thu", "pipeline.morning":"Điều phối ca sáng", "pipeline.evening":"Điều phối ca tối",
+  "link.generate":"Tạo link affiliate", "character.create":"Tạo nhân vật", "job.done":"Xong việc", "job.failed":"Lỗi việc", "job.skipped_paused":"Bỏ qua (đang nghỉ)" };
+const jobVi = j => JOB_VI[j] || j;
+const FLOW = ["PRODUCT","CONTENT","AFFILIATE","SOCIAL","SALES","FINANCE"];
+function agentSvg(e, c) {
+  const shirt = e.rank===1 ? c : e.rank===2 ? "#64748b" : "#334155";
+  return `<svg viewBox="0 0 110 104">
+    <ellipse cx="55" cy="100" rx="44" ry="4" fill="#00000055"/>
+    <g class="body">
+      <rect x="33" y="58" width="44" height="34" rx="16" fill="${shirt}"/>
+      ${e.rank===1?`<path d="M55 60 l4 8 -4 14 -4 -14z" fill="#fff" opacity=".85"/>`:""}
+      <g class="head"><circle cx="55" cy="40" r="17" fill="#f2c9a0"/><path d="M38 38 q2-17 17-17 q15 0 17 15 q-8-6-17-6 q-9 0-17 8z" fill="#1f2937"/>
+        <circle cx="49" cy="42" r="1.8" fill="#111"/><circle cx="61" cy="42" r="1.8" fill="#111"/>
+        ${e._st==="sleep"?`<path d="M46 42h6M58 42h6" stroke="#111" stroke-width="1.6"/>`:""}
+        <path d="M51 49 q4 3 8 0" stroke="#7a3e2b" stroke-width="1.6" fill="none"/></g>
+    </g>
+    <rect x="18" y="76" width="74" height="7" rx="3" fill="#475569"/><rect x="24" y="83" width="5" height="16" fill="#334155"/><rect x="81" y="83" width="5" height="16" fill="#334155"/>
+    <rect x="62" y="54" width="34" height="23" rx="3" fill="#0b1220" stroke="#64748b"/><rect class="screen" x="64.5" y="56.5" width="29" height="18" rx="2"/>
+    <g class="lines" fill="#bfe3ff" opacity=".85"><rect x="67" y="60" width="16" height="2"/><rect x="67" y="65" width="10" height="2"/><rect x="67" y="70" width="20" height="2"/></g>
+    <rect x="76" y="77" width="6" height="2" fill="#64748b"/>
+    <ellipse class="hand" cx="44" cy="76" rx="5" ry="3.5" fill="#f2c9a0"/><ellipse class="hand r" cx="60" cy="76" rx="5" ry="3.5" fill="#f2c9a0"/>
+    <rect x="22" y="68" width="9" height="9" rx="2" fill="#e5e7eb"/>
+    ${e._st==="idle"?`<path class="steam" d="M25 66 q-2-4 1-7" stroke="#cbd5e1" fill="none"/><path class="steam b" d="M28 66 q2-4-1-7" stroke="#cbd5e1" fill="none"/>`:""}
+  </svg>`;
+}
+function agentHtml(e, c) {
+  e._st = e.status==="ERROR" ? "err" : e.status!=="ONLINE" ? "sleep" : e.currentTask ? "work" : "idle";
+  const bub = e._st==="work" ? "⚙ " + jobVi(e.currentTask) : e._st==="err" ? "⚠ Cần kiểm tra" : e._st==="idle" ? "Sẵn sàng" : "";
+  return `<div class="agent ${e._st}" title="${esc(e.description||"")}">
+    ${bub?`<div class="bub">${esc(bub)}</div>`:""}${e._st==="sleep"?`<div class="zz">z Z</div>`:""}
+    ${e._st==="work"?`<span class="chip">{ }</span><span class="chip b">01</span><span class="chip c">▶</span>`:""}
+    ${agentSvg(e, c)}<div class="nm">${esc(e.name)}</div><div class="tt">${esc(e.title)}</div>
+    <div style="margin-top:4px">${toggleBtn(e).replace('class="btn','style="padding:3px 9px;font-size:11px" class="btn')}</div></div>`;
+}
+async function officeHtml() {
+  const [deps, acts] = await Promise.all([api("/api/departments"), api("/api/activity")]);
+  const last = {};
+  for (const a of acts) { const code = a.department || deps.find(d=>d.employees.some(e=>e.id===a.employeeId))?.code; if (code && !last[code]) last[code] = a; }
+  const busy = code => deps.find(d=>d.code===code)?.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
+  const flow = `<div class="card flowbar">${FLOW.map((code,i)=>{ const d = deps.find(x=>x.code===code); return (i?`<div class="pipe">${busy(FLOW[i-1])||busy(code)?"<i></i>":""}</div>`:"") +
+    `<div class="st ${busy(code)?"live":""}" style="color:${DEPT_COLOR[code]}">${esc(d?.name||code)}</div>`; }).join("")}</div>`;
+  const rooms = deps.map(d => {
+    const c = DEPT_COLOR[d.code] || "#2fa8ff", a = last[d.code];
+    const online = d.employees.filter(e=>e.status==="ONLINE").length, isBusy = d.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
+    const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
+    return `<div class="room ${isBusy?"busy":""}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
+      <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
+      <div class="rf">${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
+  }).join("");
+  return flow + `<div class="office">${rooms}</div>`;
+}
+let officeSig = "";
+setInterval(async () => {
+  if (current !== "dept" || document.hidden) return;
+  const el = document.getElementById("office"); if (!el) return;
+  try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; } } catch {}
+}, 5000);
 
 let current = location.hash.slice(1) || "cmd";
 async function go(p) {
