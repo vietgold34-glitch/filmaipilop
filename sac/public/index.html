@@ -136,7 +136,7 @@ const views = {
         <input id="pImg" placeholder="Link ảnh sản phẩm (chuột phải ảnh > Sao chép địa chỉ hình ảnh)" style="flex:2"><input id="pRate" placeholder="Sao" style="width:70px"><input id="pSold" placeholder="Đã bán" style="width:90px"></div></details></div>`;
     return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + addBox + `<div class="card"><table>
       <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Nguồn</th></tr>
-      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Thêm ngách bằng lệnh <code>npm run sac -- niche add</code> rồi bấm "Chạy tìm sản phẩm".</td></tr>`}</table></div>`;
+      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
   },
   async camp() {
     const cs = await api("/api/contents?status=PUBLISHED");

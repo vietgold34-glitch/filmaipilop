@@ -59,7 +59,7 @@ export const shopLabel = (t?: string | null) => (t ? SHOP_LABEL[t] ?? null : nul
 export function productBrief(p: { name: string; priceVnd: number; rating: number | null; sales: number | null; shopType?: string | null }) {
   return [
     `Sản phẩm: ${p.name}`,
-    `Giá: ${p.priceVnd.toLocaleString("vi-VN")}đ`,
+    p.priceVnd > 0 ? `Giá: ${p.priceVnd.toLocaleString("vi-VN")}đ` : "Giá: chưa rõ (không nhắc số tiền cụ thể)",
     p.rating ? `Đánh giá: ${p.rating}/5` : "",
     p.sales ? `Đã bán: ${p.sales}` : "",
     shopLabel(p.shopType) ? `Shop: ${shopLabel(p.shopType)}` : "",

@@ -141,3 +141,11 @@ describe("shopee links", () => {
     expect(await resolveShopeeUrl("https://s.shopee.vn/abc", fake)).toBe("https://shopee.vn/A-i.11.22");
   });
 });
+
+import { nameFromUrl } from "../src/jobs/products.js";
+describe("nameFromUrl", () => {
+  it("reads the product name from the Shopee slug", () => {
+    expect(nameFromUrl("https://shopee.vn/H%E1%BA%A1t-Size-Tr%E1%BB%99n-%C4%90%C3%A1-i.123.456?sp_atk=x")).toBe("Hạt Size Trộn Đá");
+    expect(nameFromUrl("https://shopee.vn/product/123/456")).toBe("");
+  });
+});

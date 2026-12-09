@@ -97,6 +97,18 @@ export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = fe
   return cur;
 }
 
+/** Product name from the URL slug: "/Hạt-Size-Trộn-i.1.2" → "Hạt Size Trộn". Empty for /product/S/I links. */
+export function nameFromUrl(url: string): string {
+  try {
+    const path = new URL(url.trim()).pathname;
+    const m = path.match(/^\/(.+?)-i\.\d+\.\d+/);
+    if (!m) return "";
+    return decodeURIComponent(m[1]).replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  } catch {
+    return "";
+  }
+}
+
 export interface ManualProduct {
   name?: string;
   priceVnd?: number;
@@ -111,7 +123,7 @@ export async function addProductFromUrl(url: string, manual: ManualProduct = {},
   const full = await resolveShopeeUrl(url);
   const ids = parseShopeeUrl(full);
   if (!ids) throw new Error("Không đọc được mã sản phẩm từ link. Dán link trang sản phẩm Shopee (có dạng ...-i.123.456).");
-  type ProductData = Omit<ReturnType<typeof offerToProduct>, "sales" | "rating"> & { sales: number | null; rating: number | null };
+  type ProductData = Omit<ReturnType<typeof offerToProduct>, "sales" | "rating" | "imageUrl"> & { sales: number | null; rating: number | null; imageUrl: string | null };
   let data: ProductData | null = null;
   let source: "SHOPEE_API" | "MANUAL" = "MANUAL";
   if (shopeeConfigured()) {
@@ -122,20 +134,23 @@ export async function addProductFromUrl(url: string, manual: ManualProduct = {},
     }
   }
   if (!data) {
-    if (!manual.name || !manual.priceVnd || !manual.imageUrl) {
+    // Without the API only the link is required: the name comes from the URL slug; price and image can be added later.
+    const name = manual.name || nameFromUrl(url) || nameFromUrl(full);
+    if (!name) {
       throw new Error(
         shopeeConfigured()
-          ? "Shopee API không trả sản phẩm này (có thể không có hoa hồng). Điền tay tên, giá, link ảnh để tiếp tục."
-          : "Chưa có Shopee API: điền tay tên, giá và link ảnh sản phẩm.",
+          ? "Shopee API không trả sản phẩm này (có thể không có hoa hồng). Điền tay tên sản phẩm để tiếp tục."
+          : "Link này không có tên sản phẩm: điền tay tên sản phẩm.",
       );
     }
+    manual = { ...manual, name };
     data = {
       shopeeItemId: ids.itemId,
       shopeeShopId: ids.shopId,
-      name: manual.name,
-      imageUrl: manual.imageUrl,
+      name,
+      imageUrl: manual.imageUrl ?? null,
       productUrl: `https://shopee.vn/product/${ids.shopId}/${ids.itemId}`,
-      priceVnd: Math.round(manual.priceVnd),
+      priceVnd: Math.round(manual.priceVnd ?? 0),
       commissionRate: (manual.commissionPct ?? 0) / 100,
       isXtra: false,
       rating: manual.rating ?? null,

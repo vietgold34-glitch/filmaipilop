@@ -13,7 +13,7 @@ export function trustLines(p: { rating: number | null; sales: number | null; sho
   ].filter((x): x is string => Boolean(x));
 }
 
-const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
+const vnd = (n: number) => (n > 0 ? `${n.toLocaleString("vi-VN")}đ` : "");
 const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 /** video.render — render approved content that has no video yet. Also writes the post caption next to the MP4. */
