@@ -7,6 +7,7 @@ import { db } from "./db.js";
 import { approve } from "./jobs/content.js";
 import { linkForContent } from "./jobs/links.js";
 import { jobs } from "./jobs/index.js";
+import { hasStoryboard } from "./jobs/video.js";
 import { fbConfigured, markManualPost } from "./social/facebook.js";
 import { shopeeConfigured } from "./config.js";
 
@@ -83,7 +84,9 @@ route("GET", "/api/contents", async (req) => {
 route("POST", "/api/contents/:id/approve", async (_r, [id], body) => {
   await approve(id, true);
   const link = await linkForContent(id, (body?.platform ?? "SHOPEE_VIDEO") as Platform);
-  const render = await dispatch("video.render");
+  const c = await db.content.findUniqueOrThrow({ where: { id } });
+  // Storyboard content waits for the CEO's image/video decisions; simple content renders straight away.
+  const render = hasStoryboard(c.shotPlan) ? null : await dispatch("video.render", { contentId: id });
   return { link: link.shortLink, render };
 });
 route("POST", "/api/contents/:id/reject", async (_r, [id], body) => approve(id, false, body?.reason));
@@ -95,7 +98,24 @@ route("POST", "/api/characters", async (_r, _p, b) => {
   const { createCharacter } = await import("./video/director.js");
   return createCharacter(b.name || "host", b.description || (await import("./video/director.js")).DEFAULT_CHARACTER);
 });
-route("POST", "/api/contents/:id/keyframes", async (_r, [id], b) => dispatch("video.keyframes", { contentId: id, redo: Boolean(b?.redo) }));
+route("POST", "/api/contents/:id/approve-images", async (_r, [id], b) => {
+  await db.content.update({ where: { id }, data: { imagesApprovedAt: new Date() } });
+  return dispatch("video.keyframes", { contentId: id, redo: Boolean(b?.redo) });
+});
+route("POST", "/api/contents/:id/approve-videos", async (_r, [id]) => {
+  const c = await db.content.findUniqueOrThrow({ where: { id } });
+  const missing = ((c.shotPlan as any[]) ?? []).findIndex((s) => !s.keyframeUrl && !s.clipFile);
+  if (missing >= 0) throw Object.assign(new Error(`Cảnh ${missing + 1} chưa có khung hình hoặc clip: duyệt tạo hình ảnh hoặc tải clip Flow trước`), { status: 400 });
+  await db.content.update({ where: { id }, data: { videosApprovedAt: new Date() } });
+  return dispatch("video.clips", { contentId: id });
+});
+route("POST", "/api/contents/:id/render", async (_r, [id]) => dispatch("video.render", { contentId: id }));
+route("GET", "/api/contents/:id/flow", async (_r, [id]) => {
+  const c = await db.content.findUniqueOrThrow({ where: { id }, include: { product: true } });
+  const ch = await db.character.findFirst({ where: { active: true } });
+  const { flowPrompts, DEFAULT_CHARACTER } = await import("./video/director.js");
+  return flowPrompts(c.product.name, ch?.description ?? process.env.CHARACTER_DESC ?? DEFAULT_CHARACTER, (c.shotPlan as any[]) ?? []);
+});
 route("POST", "/api/contents/:id/plan", async (_r, [id]) => (await import("./video/director.js")).planShots(id));
 
 route("GET", "/api/departments", async () =>
@@ -151,11 +171,11 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { "Content-Type": "image/jpeg" });
         return createReadStream(c.localPath).pipe(res);
       }
-      const kf = url.pathname.match(/^\/api\/keyframes\/([\w-]+\.jpg)$/);
+      const kf = url.pathname.match(/^\/api\/keyframes\/([\w-]+\.(jpg|mp4))$/);
       if (kf) {
         const f = join(ROOT, "output", "public", kf[1]);
         if (!existsSync(f)) return send(res, 404, { error: "Không có ảnh" });
-        res.writeHead(200, { "Content-Type": "image/jpeg" });
+        res.writeHead(200, { "Content-Type": f.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
         return createReadStream(f).pipe(res);
       }
       const vid = url.pathname.match(/^\/api\/videos\/([^/]+)\/file$/);
@@ -164,6 +184,14 @@ const server = createServer(async (req, res) => {
         if (!v || !existsSync(v.filePath)) return send(res, 404, { error: "Không có video" });
         res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": statSync(v.filePath).size });
         return createReadStream(v.filePath).pipe(res);
+      }
+      const up = url.pathname.match(/^\/api\/contents\/([^/]+)\/scenes\/(\d+)\/clip$/);
+      if (up && req.method === "PUT") {
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(c as Buffer);
+        const { importClip } = await import("./video/director.js");
+        const { PUBLIC_DIR } = await import("./video/render.js");
+        return send(res, 200, await importClip(up[1], Number(up[2]), Buffer.concat(chunks), PUBLIC_DIR));
       }
       for (const [m, re, h] of routes) {
         const match = url.pathname.match(re);

@@ -243,7 +243,9 @@ model Content {
   approvedBy   User?         @relation("ContentApprover", fields: [approvedById], references: [id])
   approvedAt   DateTime?
   rejectReason String?
-  shotPlan     Json? // Video Director shot list: setting, camera, surroundings, action
+  shotPlan     Json? // storyboard: per scene voice, setting, camera, surroundings, action, motion, keyframe, clip
+  imagesApprovedAt DateTime? // CEO approved paid image generation
+  videosApprovedAt DateTime? // CEO approved paid video generation
   createdAt    DateTime      @default(now())
   videos       Video[]
   posts        Post[]

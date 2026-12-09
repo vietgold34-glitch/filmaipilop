@@ -73,6 +73,7 @@ import { shopTypeLabel } from "../src/jobs/products.js";
 describe("ai scene + trust", () => {
   it("falRun submits, polls and returns the result", async () => {
     process.env.FAL_KEY = "k";
+    delete process.env.FAL_QUEUE_BASE;
     const seen: string[] = [];
     const fake = (async (url: string, init?: any) => {
       seen.push(`${init?.method ?? "GET"} ${url}`);
@@ -104,5 +105,22 @@ describe("video director", () => {
     expect(p).toContain("SAME person from image 1");
     expect(p).toContain("EXACT product from image 2");
     expect(p).toMatch(/Camera: medium close-up/);
+  });
+});
+
+import { normaliseScript, CTA_VOICE } from "../src/jobs/content.js";
+
+describe("viral script structure", () => {
+  const sc = (voice: string, role?: any) => ({ role, voice, setting: "s", camera: "c", surroundings: "x", action: "a", motion: "m" });
+  it("keeps hook first and cta last when present", () => {
+    const r = normaliseScript({ hook: "H", caption: "", hashtags: [], scenes: [sc("Hook?", "hook"), sc("Thân"), sc("Bấm giỏ hàng", "cta")] });
+    expect(r.scenes.map((x) => x.role)).toEqual(["hook", "body", "cta"]);
+    expect(r.script).toBe("Hook? Thân Bấm giỏ hàng");
+  });
+  it("adds a hook and a CTA when the LLM forgets them", () => {
+    const r = normaliseScript({ hook: "Nước nóng tới chiều?", caption: "", hashtags: [], scenes: [sc("Thân 1"), sc("Thân 2")] });
+    expect(r.scenes[0]).toMatchObject({ role: "hook", voice: "Nước nóng tới chiều?" });
+    expect(r.scenes.at(-1)).toMatchObject({ role: "cta", voice: CTA_VOICE });
+    expect(r.scenes).toHaveLength(4);
   });
 });

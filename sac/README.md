@@ -47,6 +47,12 @@ Số trên dashboard chỉ lấy từ đơn thật (`SHOPEE_API`, `MANUAL`); d�
 
 Sau khi duyệt, `npm run sac -- run video.render` tạo cho mỗi kịch bản: `output/videos/<id>.mp4` (1080×1920, ảnh sản phẩm, hook 3 giây đầu, giá/sao/lượt bán, phụ đề, nút kêu gọi) và `<id>.txt` (caption, hashtag, link, tên sản phẩm cần gắn giỏ). Video không có watermark nên đăng được Shopee Video.
 
+**Kịch bản viral 60 giây + CEO duyệt:** LLM viết 8-10 cảnh; cảnh 1 luôn là HOOK (≤ 12 từ, 3 giây đầu, chữ lớn), cảnh cuối luôn là CTA (kêu gọi bấm giỏ hàng, nút nhấp nháy), sau đó 3 giây khung giá + uy tín + nút mua. Mỗi cảnh có lời đọc, bối cảnh, góc máy, hành động, chuyển động. Trong Content Studio, sau khi duyệt kịch bản, CEO chọn:
+
+- **Duyệt tạo hình ảnh** (trả phí, ~1.000đ/cảnh) → xem khung hình từng cảnh → **Duyệt tạo video** (~9.100đ/cảnh).
+- Hoặc không trả phí: **Copy ảnh / Copy video** từng cảnh hoặc **Sao chép toàn bộ cho Google Flow**, làm trong Flow, rồi **Tải clip** về đúng cảnh.
+- **Ghép video 60s**: giọng đọc từng cảnh + clip (hoặc khung hình, hoặc ảnh sản phẩm nếu cảnh đó chưa có) + phụ đề + nhãn AI.
+
 **Agent Video Director (AI, trả phí qua fal.ai):** điền `FAL_KEY` (cần nạp credit) thì video mở đầu bằng các cảnh người dẫn cầm sản phẩm thật. Quy trình:
 
 1. **Nhân vật** cố định: tạo 1 lần (`npm run sac -- character create host "nữ 25 tuổi, tóc buộc, áo sơ mi trắng"` hoặc nút trong Content Studio), dùng lại cho mọi video để giữ cùng gương mặt.

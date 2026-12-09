@@ -6,8 +6,6 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { buildCues } from "./captions.js";
 import type { ProductShortProps } from "./ProductShort.js";
-import { aiConfigured } from "./aiScene.js";
-import { makeShots } from "./director.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const PUBLIC_DIR = join(ROOT, "output", "public");
@@ -66,7 +64,6 @@ export interface RenderInput {
   cta?: string;
   productName?: string;
   trust?: string[];
-  ai?: boolean; // default: on when FAL_KEY is set
 }
 
 export async function renderProductShort(input: RenderInput) {
@@ -76,8 +73,6 @@ export async function renderProductShort(input: RenderInput) {
   const wavName = `${input.id}.wav`;
   const hasVoice = tts(input.script, join(PUBLIC_DIR, wavName));
   const voiceSec = hasVoice ? mediaSeconds(join(PUBLIC_DIR, wavName)) : Math.max(12, input.script.split(" ").length / 2.6);
-  const useAi = (input.ai ?? aiConfigured()) && /^https?:/.test(input.image);
-  const ai = useAi ? await makeShots(input.id, input.productName ?? input.hook, input.image, PUBLIC_DIR) : null;
   const image = await fetchImage(input.image, `${input.id}.jpg`);
   const props: ProductShortProps = {
     hook: input.hook,
@@ -88,9 +83,7 @@ export async function renderProductShort(input: RenderInput) {
     rating: input.rating,
     sold: input.sold,
     cta: input.cta ?? "Bấm giỏ hàng để xem giá",
-    durationSec: Math.max(voiceSec + 2.5, ai ? ai.clips.length * 5 + 4 : 0),
-    aiClips: ai?.clips,
-    aiSec: 5,
+    durationSec: voiceSec + 2.5,
     trust: input.trust,
   };
   bundled ??= bundle({ entryPoint: join(ROOT, "src/video/Root.tsx"), publicDir: PUBLIC_DIR });
@@ -109,5 +102,64 @@ export async function renderProductShort(input: RenderInput) {
     crf: 20,
     concurrency: Number(process.env.RENDER_CONCURRENCY ?? 4),
   });
-  return { file, durationSec: props.durationSec, renderMs: Date.now() - t0, voice: hasVoice, aiUsd: ai?.usd ?? 0 };
+  return { file, durationSec: props.durationSec, renderMs: Date.now() - t0, voice: hasVoice, aiUsd: 0 };
+}
+
+export interface SceneRender {
+  voice: string;
+  clip?: string;
+  clipSec?: number;
+  image?: string;
+  ai: boolean;
+}
+
+/** Concatenate WAVs with ffmpeg (all made by the same TTS, same format). */
+function concatWav(files: string[], out: string) {
+  const list = out + ".txt";
+  writeFileSync(list, files.map((f) => `file '${f.replace(/\\/g, "/")}'`).join("\n"));
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
+}
+
+/** 60s storyboard video: one voice line per scene, scene visual = clip > keyframe > product image. */
+export async function renderStoryboard(input: { id: string; hook: string; productImage: string; scenes: SceneRender[]; price: string; rating?: string; sold?: string; trust?: string[]; cta?: string }) {
+  mkdirSync(OUT_DIR, { recursive: true });
+  mkdirSync(PUBLIC_DIR, { recursive: true });
+  const t0 = Date.now();
+  const durs: number[] = [];
+  const wavs: string[] = [];
+  let voiced = true;
+  for (const [i, sc] of input.scenes.entries()) {
+    const w = join(PUBLIC_DIR, `${input.id}-v${i + 1}.wav`);
+    const ok = tts(sc.voice, w);
+    if (!ok) voiced = false;
+    durs.push(ok ? mediaSeconds(w) + 0.15 : Math.max(3, sc.voice.split(" ").length / 2.6));
+    if (ok) wavs.push(w);
+  }
+  const audio = voiced && wavs.length ? `${input.id}.wav` : undefined;
+  if (audio) concatWav(wavs, join(PUBLIC_DIR, audio));
+  const product = await fetchImage(input.productImage, `${input.id}.jpg`);
+  let t = 0;
+  const scenes = input.scenes.map((sc, i) => {
+    const from = t;
+    t += durs[i];
+    return { from, dur: durs[i], clip: sc.clip, clipSec: sc.clipSec, image: sc.image ?? product, isProduct: !sc.image, ai: sc.ai, cues: buildCues(sc.voice, durs[i]).map((c) => ({ ...c, t: c.t + from })) };
+  });
+  const props = {
+    hook: input.hook,
+    scenes,
+    audio,
+    price: input.price,
+    rating: input.rating,
+    sold: input.sold,
+    trust: input.trust ?? [],
+    cta: input.cta ?? "Bấm giỏ hàng để xem giá",
+    durationSec: t + 3,
+  };
+  bundled ??= bundle({ entryPoint: join(ROOT, "src/video/Root.tsx"), publicDir: PUBLIC_DIR });
+  const serveUrl = await bundled;
+  const browserExecutable = findBrowser();
+  const composition = await selectComposition({ serveUrl, id: "StoryShort", inputProps: props, browserExecutable });
+  const file = join(OUT_DIR, `${input.id}.mp4`);
+  await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: file, inputProps: props, browserExecutable, pixelFormat: "yuv420p", crf: 20, concurrency: Number(process.env.RENDER_CONCURRENCY ?? 4) });
+  return { file, durationSec: props.durationSec, renderMs: Date.now() - t0, voice: voiced, ai: input.scenes.some((x) => x.ai) };
 }

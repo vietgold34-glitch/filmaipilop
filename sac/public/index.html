@@ -145,15 +145,28 @@ const views = {
       ${ch?`<img src="/api/characters/${ch.id}/image?token=${encodeURIComponent(token)}" style="width:120px;border-radius:12px">`:'<div class="muted">Chưa có nhân vật. Video sẽ tự tạo 1 nhân vật mặc định ở lần render AI đầu tiên.</div>'}
       <div style="flex:1;min-width:260px"><p class="muted">${esc(ch?.description||"")}</p>
       <div class="row"><input id="chDesc" placeholder="Mô tả nhân vật (tuổi, giới tính, tóc, trang phục)" style="flex:1"><button class="btn" onclick="newChar()">Tạo nhân vật mới (~1.000đ)</button></div></div></div></div>`;
-    const plan = c => Array.isArray(c.shotPlan) && c.shotPlan.length ? `<div class="muted" style="font-size:13px">${c.shotPlan.map((s,i)=>`<div class="row" style="margin:6px 0">${s.keyframeFile?`<img src="/api/keyframes/${s.keyframeFile}?token=${encodeURIComponent(token)}" style="width:90px;border-radius:8px">`:""}<span>Cảnh ${i+1}: ${esc(s.setting)} · ${esc(s.camera)} · ${esc(s.action)}</span></div>`).join("")}</div>` : "";
+    const media = f => `/api/keyframes/${f}?token=${encodeURIComponent(token)}`;
+    const isSB = c => Array.isArray(c.shotPlan) && c.shotPlan.some(x=>x.voice);
+    const plan = c => !Array.isArray(c.shotPlan) || !c.shotPlan.length ? "" : `<table style="margin-top:10px"><tr><th>#</th><th>Lời đọc</th><th>Cảnh</th><th>Hình/Video</th><th>Google Flow</th></tr>
+      ${c.shotPlan.map((s,i)=>`<tr><td>${i+1}</td><td style="max-width:260px">${esc(s.voice||"")}</td><td class="muted" style="font-size:12px;max-width:260px">${esc(s.setting)} · ${esc(s.camera)}<br>${esc(s.action)}</td>
+        <td>${s.clipFile?`<video src="${media(s.clipFile)}" style="width:90px" muted loop autoplay></video><div class="muted" style="font-size:11px">${s.clipSource==="flow"?"từ Flow":"AI"}</div>`:s.keyframeFile?`<img src="${media(s.keyframeFile)}" style="width:90px;border-radius:8px">`:'<span class="muted">chưa có</span>'}</td>
+        <td><div class="row" style="gap:4px"><button class="btn ghost" onclick="copyFlow('${c.id}',${i},'image')">Copy ảnh</button><button class="btn ghost" onclick="copyFlow('${c.id}',${i},'video')">Copy video</button>
+        <label class="btn ghost" style="cursor:pointer">Tải clip<input type="file" accept="video/mp4" style="display:none" onchange="upClip('${c.id}',${i+1},this.files[0])"></label></div></td></tr>`).join("")}</table>`;
+    const sbActions = c => { const n=c.shotPlan.length, hasKey=c.shotPlan.some(x=>x.keyframeFile);
+      return `<div class="card" style="margin-top:10px;background:#ffffff08"><b>CEO phê duyệt</b><div class="row" style="margin-top:8px">
+        <button class="btn" onclick="apImg('${c.id}')">${c.imagesApprovedAt?"Tạo lại hình ảnh":"Duyệt tạo hình ảnh"} (~${(n*1000).toLocaleString("vi-VN")}đ)</button>
+        <button class="btn" ${hasKey?"":"disabled style='opacity:.5'"} onclick="apVid('${c.id}')">Duyệt tạo video (~${(n*9100).toLocaleString("vi-VN")}đ)</button>
+        <button class="btn blue" onclick="copyFlowAll('${c.id}')">Sao chép toàn bộ cho Google Flow</button>
+        <button class="btn ghost" onclick="renderC('${c.id}')">Ghép video 60s</button></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Không duyệt trả phí: copy prompt sang Google Flow, làm ảnh/video ở đó, rồi bấm "Tải clip" ở từng cảnh. Cảnh nào chưa có clip sẽ dùng khung hình hoặc ảnh sản phẩm.</div></div>`; };
     return head("Content Studio", "Duyệt kịch bản → hệ thống tạo link, lên cảnh quay và render video. Không có gì được đăng khi chưa duyệt.") + charCard + (cs.map(c=>`
       <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${esc(c.product.name)}</b>${statusBadge(c.status)}</div>
       <div class="row" style="align-items:flex-start;margin-top:10px">
         ${c.videos.length?`<video controls src="/api/videos/${c.videos.at(-1).id}/file?token=${encodeURIComponent(token)}"></video>`:""}
-        <div style="flex:1;min-width:260px"><p><b>Hook:</b> ${esc(c.hook)}</p><p>${esc(c.script)}</p><p class="muted">${esc(c.caption)} ${c.hashtags.map(h=>"#"+esc(h)).join(" ")}</p>${plan(c)}
+        <div style="flex:1;min-width:260px"><p><b>Hook:</b> ${esc(c.hook)}</p><p>${esc(c.script)}</p><p class="muted">${esc(c.caption)} ${c.hashtags.map(h=>"#"+esc(h)).join(" ")}</p>${c.status!=="DRAFT"&&isSB(c)?sbActions(c):""}${plan(c)}
         <div class="row">${c.status==="DRAFT"?`<select id="pf-${c.id}"><option>SHOPEE_VIDEO</option><option>FACEBOOK</option><option>THREADS</option><option>YOUTUBE</option><option>TIKTOK</option></select>
-          <button class="btn" onclick="approveC('${c.id}')">Duyệt + render</button><button class="btn ghost" onclick="rejectC('${c.id}')">Loại</button>`:""}
-          ${c.status==="APPROVED"?`<button class="btn ghost" onclick="planC('${c.id}')">1. Lên cảnh quay</button><button class="btn ghost" onclick="keyC('${c.id}')">2. Tạo khung hình (~1.000đ/cảnh)</button><button class="btn ghost" onclick="runJob('video.render')">3. Render video</button>`:""}
+          <button class="btn" onclick="approveC('${c.id}')">Duyệt kịch bản</button><button class="btn ghost" onclick="rejectC('${c.id}')">Loại</button>`:""}
+          ${c.status==="APPROVED"&&!isSB(c)?`<button class="btn ghost" onclick="renderC('${c.id}')">Render video</button>`:""}
           ${c.status==="READY"?`<button class="btn blue" onclick="pubFb('${c.id}')">Đăng Facebook</button><button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>`:""}</div></div></div></div>`).join("") || `<div class="card empty">Không có nội dung chờ xử lý.</div>`);
   },
   async social() {
@@ -212,6 +225,14 @@ window.rejectC = act(async id => { await post(`/api/contents/${id}/reject`, { re
 window.pubFb = act(async id => { const r = await post(`/api/contents/${id}/publish/facebook`); return r.queued ? "Đang đăng lên Facebook" : "Đã đăng Facebook"; });
 window.newChar = act(async () => { await post("/api/characters", { name: "host" + Date.now().toString(36), description: chDesc.value }); return "Đã tạo nhân vật mới"; });
 window.planC = act(async id => { const r = await post(`/api/contents/${id}/plan`); return `Đã lên ${r.length} cảnh`; });
+const flowCache = {};
+async function flowOf(id){ return flowCache[id] ??= await api(`/api/contents/${id}/flow`); }
+window.copyFlow = act(async (id,i,kind) => { const f = await flowOf(id); await navigator.clipboard.writeText(f[i][kind]); return `Đã sao chép prompt ${kind==="image"?"ảnh":"video"} cảnh ${i+1}`; });
+window.copyFlowAll = act(async id => { const f = await flowOf(id); await navigator.clipboard.writeText(f.map(x=>`CẢNH ${x.scene}\nLời đọc: ${x.voice}\n\n[ẢNH]\n${x.image}\n\n[VIDEO]\n${x.video}`).join("\n\n-----\n\n")); return `Đã sao chép ${f.length} cảnh cho Google Flow`; });
+window.apImg = act(async id => { if (!confirm("CEO duyệt tạo hình ảnh (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-images`, { redo: true }); return r.queued ? "Đang tạo hình ảnh, tải lại sau 1-2 phút" : "Đã tạo hình ảnh"; });
+window.apVid = act(async id => { if (!confirm("CEO duyệt tạo video (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-videos`); return r.queued ? "Đang tạo video từng cảnh, tải lại sau vài phút" : "Đã tạo video"; });
+window.renderC = act(async id => { const r = await post(`/api/contents/${id}/render`); return r.queued ? "Đang ghép video, tải lại sau 1-2 phút" : "Đã ghép video"; });
+window.upClip = act(async (id,n,file) => { if(!file) return; const r = await fetch(`/api/contents/${id}/scenes/${n}/clip`, { method:"PUT", headers:{ "x-sac-token": token }, body:file }); if(!r.ok) throw new Error((await r.json()).error); return `Đã tải clip cảnh ${n}`; });
 window.keyC = act(async id => { const r = await post(`/api/contents/${id}/keyframes`); return r.queued ? "Đang tạo khung hình, tải lại trang sau 1 phút" : "Đã tạo khung hình"; });
 window.manual = act(async id => { await post(`/api/contents/${id}/manual-post`, { platform: "SHOPEE_VIDEO" }); return "Đã ghi nhận đăng Shopee Video"; });
 go(current);

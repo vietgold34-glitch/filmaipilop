@@ -2,7 +2,8 @@
  * Video Director agent: 1) a fixed AI presenter (character), 2) the real product image,
  * 3) a shot list (setting, camera angle, surroundings, action) -> keyframe per shot -> 5s clip per shot.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
@@ -14,8 +15,13 @@ export interface Shot {
   surroundings: string; // props and light around the subject
   action: string; // what the presenter does with the product
   motion: string; // camera/subject motion for the video model
-  keyframeUrl?: string; // fal URL of the approved still for this shot
+  role?: "hook" | "body" | "cta";
+  voice?: string; // Vietnamese voice-over line for this scene
+  keyframeUrl?: string; // fal URL of the still for this scene
   keyframeFile?: string; // local copy in publicDir
+  clipFile?: string; // moving clip in publicDir (from fal or uploaded from Google Flow)
+  clipSec?: number;
+  clipSource?: "fal" | "flow";
 }
 
 export const DEFAULT_CHARACTER =
@@ -98,6 +104,7 @@ export function keyframePrompt(productName: string, s: Shot) {
 /** Steps 2+3b: character + product + shot -> one still per shot (cheap, ~1.000đ each). Saved on the plan for preview. */
 export async function makeKeyframes(contentId: string, publicDir: string, redo = false) {
   const c = await db.content.findUniqueOrThrow({ where: { id: contentId }, include: { product: true } });
+  if (!c.imagesApprovedAt) throw new Error("CEO chưa duyệt tạo hình ảnh cho nội dung này");
   if (!c.product.imageUrl || !/^https?:/.test(c.product.imageUrl)) throw new Error("Sản phẩm chưa có ảnh URL");
   const character = await ensureCharacter();
   const shots = await planShots(contentId);
@@ -124,24 +131,64 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
   return shots;
 }
 
-/** Step 3c: each keyframe -> 5s clip. Reuses keyframes already made (and previewed). */
-export async function makeShots(contentId: string, _productName: string, _productImageUrl: string, publicDir: string) {
-  const character = await ensureCharacter();
-  const shots = await makeKeyframes(contentId, publicDir);
-  const clips: string[] = [];
+const clipSeconds = (file: string) =>
+  Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString().trim()) || 5;
+
+/** Step 3c: each keyframe -> 5s clip (paid). Needs CEO video approval. Scenes that already have a clip (e.g. from Google Flow) are skipped. */
+export async function makeClips(contentId: string, publicDir: string) {
+  const c = await db.content.findUniqueOrThrow({ where: { id: contentId } });
+  if (!c.videosApprovedAt) throw new Error("CEO chưa duyệt tạo video cho nội dung này");
+  const shots = (c.shotPlan as unknown as Shot[]) ?? [];
+  let made = 0;
   for (const [i, s] of shots.entries()) {
+    if (s.clipFile) continue;
+    if (!s.keyframeUrl) throw new Error(`Cảnh ${i + 1} chưa có khung hình`);
     const vid = await falRun<{ video: { url: string } }>(models.video(), {
       prompt: `${s.motion}. The product keeps exactly the same shape and label.`,
       image_url: s.keyframeUrl,
       duration: "5",
       negative_prompt: "product changes shape, extra hands, extra fingers, text, watermark, blur, distortion",
     });
-    const file = `${contentId}-shot${i + 1}.mp4`;
-    await download(vid.video.url, join(publicDir, file));
-    clips.push(file);
+    s.clipFile = `${contentId}-shot${i + 1}.mp4`;
+    await download(vid.video.url, join(publicDir, s.clipFile));
+    s.clipSec = clipSeconds(join(publicDir, s.clipFile));
+    s.clipSource = "fal";
+    made++;
+    await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
   }
-  const usd = costs.videoPerSec * 5 * clips.length;
-  await recordCost(usd, `Video Director ${contentId} (${clips.length} cảnh)`, models.video());
-  await log("video.director", { contentId, shots: clips.length, usd }, "CONTENT");
-  return { clips, usd, character: character.name };
+  const usd = costs.videoPerSec * 5 * made;
+  if (made) await recordCost(usd, `Video ${contentId} (${made} cảnh)`, models.video());
+  await log("video.clips", { contentId, made, usd }, "CONTENT");
+  return { made, usd };
+}
+
+/** Save a clip made by hand (Google Flow / Veo) for scene n (1-based). */
+export async function importClip(contentId: string, n: number, data: Buffer, publicDir: string) {
+  const c = await db.content.findUniqueOrThrow({ where: { id: contentId } });
+  const shots = (c.shotPlan as unknown as Shot[]) ?? [];
+  const s = shots[n - 1];
+  if (!s) throw new Error(`Không có cảnh ${n}`);
+  mkdirSync(publicDir, { recursive: true });
+  s.clipFile = `${contentId}-flow${n}.mp4`;
+  writeFileSync(join(publicDir, s.clipFile), data);
+  s.clipSec = clipSeconds(join(publicDir, s.clipFile));
+  s.clipSource = "flow";
+  await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
+  return s;
+}
+
+/** Prompts to paste into Google Flow when the CEO does not approve paid generation here. */
+export function flowPrompts(productName: string, characterDesc: string, shots: Shot[]) {
+  return shots.map((s, i) => ({
+    scene: i + 1,
+    image:
+      `Photorealistic vertical 9:16 smartphone photo. Presenter: ${characterDesc} (use the same person in every scene). ` +
+      `Product: ${productName}, exactly as in the product reference image, same shape, color and label. ` +
+      `Setting: ${s.setting}. Camera: ${s.camera}. Surroundings: ${s.surroundings}. Action: ${s.action}. No text, no logos added.`,
+    video:
+      `Vertical 9:16, 5-8 seconds, realistic. ${s.motion}. ${s.action}. Setting: ${s.setting}. Camera: ${s.camera}. ` +
+      `Keep the presenter and the product exactly as in the first frame.` +
+      (s.voice ? ` Voice-over (Vietnamese): "${s.voice}"` : ""),
+    voice: s.voice ?? "",
+  }));
 }
