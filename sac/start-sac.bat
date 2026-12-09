@@ -7,4 +7,6 @@ call npx prisma db push --skip-generate
 call npx prisma generate
 call npm run db:seed
 call npm run sac -- check
+start "SAC web" cmd /k npm run web
+start "" http://localhost:3100
 call npm run worker

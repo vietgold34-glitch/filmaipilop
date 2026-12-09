@@ -33,6 +33,16 @@ npm run sac -- report                    :: 30 ngày: đơn, hoa hồng, chi ph�
 
 Chưa có Open API: tải báo cáo đơn CSV ở affiliate.shopee.vn rồi `npm run sac -- import-csv bao-cao.csv`. Nếu báo lỗi thiếu cột, gửi dòng tiêu đề để sửa ánh xạ.
 
+## Dashboard (Command Center)
+
+`start-sac.bat` mở luôn http://localhost:3100 (chạy riêng: `npm run web`). 12 mục theo sidebar SAC: Command Center (hoa hồng, đơn, lãi, chi phí, biểu đồ theo ngày), CEO Office (giao nhiệm vụ cho phòng ban, nhiệm vụ có job thì worker chạy ngay), Departments và AI Employees (tạo, kích hoạt, tạm dừng), Product Database, Content Studio (duyệt kịch bản, xem video, đăng Facebook, đánh dấu đã đăng Shopee Video), Automation Center (chạy job, nhật ký), Analytics, Finance, Settings.
+
+Số trên dashboard chỉ lấy từ đơn thật (`SHOPEE_API`, `MANUAL`); dữ liệu `SIMULATED` bị loại và có nhãn. Dashboard chỉ mở trên máy này (127.0.0.1). Muốn mở cho máy khác trong mạng: `SAC_HOST=0.0.0.0` và đặt `SAC_ADMIN_TOKEN`, rồi vào `http://<ip>:3100/?token=<token>`.
+
+## Tự đăng Facebook Page
+
+Điền `FB_PAGE_ID` và `FB_PAGE_TOKEN` (Page access token dài hạn, quyền `pages_manage_posts`, `pages_read_engagement`, lấy ở developers.facebook.com > Graph API Explorer). Trong Content Studio bấm "Đăng Facebook": video được tải lên Page kèm caption, link tiếp thị (ghi rõ là link tiếp thị liên kết) và bình luận link. Giới hạn 3 bài/ngày/Page, không đăng lại cùng nội dung, không đăng nội dung chưa duyệt.
+
 ## Video 9:16 (phase 6)
 
 Sau khi duyệt, `npm run sac -- run video.render` tạo cho mỗi kịch bản: `output/videos/<id>.mp4` (1080×1920, ảnh sản phẩm, hook 3 giây đầu, giá/sao/lượt bán, phụ đề, nút kêu gọi) và `<id>.txt` (caption, hashtag, link, tên sản phẩm cần gắn giỏ). Video không có watermark nên đăng được Shopee Video.

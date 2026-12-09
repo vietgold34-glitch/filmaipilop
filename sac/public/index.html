@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SAC · Shopee Affiliate Corporation</title>
+<style>
+  :root { --bg:#070d22; --navy:#0e1a3f; --glass:rgba(255,255,255,.06); --line:rgba(120,170,255,.18); --orange:#ee4d2d; --neon:#2fa8ff; --green:#22c55e; --text:#e8eefc; --muted:#8fa2cc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif; color:var(--text);
+    background: radial-gradient(1200px 600px at 80% -10%, #1b2f7a55, transparent), radial-gradient(900px 500px at -10% 110%, #ee4d2d22, transparent), var(--bg); min-height:100vh; }
+  a { color:var(--neon); }
+  .app { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+  aside { background:linear-gradient(180deg,#0b1533,#070d22); border-right:1px solid var(--line); padding:20px 12px; position:sticky; top:0; height:100vh; overflow:auto; }
+  .brand { display:flex; gap:10px; align-items:center; padding:0 8px 18px; }
+  .logo { width:40px; height:40px; border-radius:12px; background:var(--orange); display:grid; place-items:center; font-weight:900; font-size:22px; box-shadow:0 0 24px #ee4d2d88; }
+  .brand b { display:block; font-size:15px; } .brand small { color:var(--muted); font-size:11px; }
+  nav button { display:flex; width:100%; gap:10px; align-items:center; background:none; border:0; color:var(--muted); padding:10px 12px; border-radius:10px; font:inherit; cursor:pointer; text-align:left; }
+  nav button.on, nav button:hover { background:linear-gradient(90deg,#ee4d2d,#ee4d2d99); color:#fff; }
+  main { padding:24px 28px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+  .grid { display:grid; gap:16px; } .k4 { grid-template-columns:repeat(4,1fr); } .k3 { grid-template-columns:repeat(3,1fr); } .k2 { grid-template-columns:2fr 1fr; }
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:18px; padding:18px; backdrop-filter:blur(12px); }
+  .kpi .label { color:var(--muted); font-size:13px; } .kpi .val { font-size:28px; font-weight:800; margin-top:6px; }
+  .kpi.orange { box-shadow:inset 0 0 0 1px #ee4d2d66, 0 0 30px #ee4d2d22; } .kpi.neon { box-shadow:inset 0 0 0 1px #2fa8ff55, 0 0 30px #2fa8ff22; }
+  .badge { display:inline-block; font-size:11px; padding:3px 8px; border-radius:999px; background:#22c55e22; color:#7ee2a2; border:1px solid #22c55e55; }
+  .badge.warn { background:#f59e0b22; color:#fcd34d; border-color:#f59e0b55; } .badge.off { background:#ffffff10; color:var(--muted); border-color:var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th,td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--muted); font-weight:600; }
+  .btn { background:var(--orange); color:#fff; border:0; border-radius:10px; padding:8px 14px; font:inherit; font-weight:700; cursor:pointer; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--text); } .btn.blue { background:var(--neon); color:#04122e; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, select, textarea { background:#0b1533; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  .flow { display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; } .flow span { padding:6px 10px; border-radius:10px; background:#ffffff0d; border:1px solid var(--line); }
+  .muted { color:var(--muted); } .empty { color:var(--muted); padding:20px; text-align:center; }
+  .dept { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .emp { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-top:1px dashed var(--line); font-size:14px; }
+  video { width:200px; border-radius:12px; background:#000; }
+  #toast { position:fixed; right:20px; bottom:20px; background:#0e1a3f; border:1px solid var(--neon); padding:12px 16px; border-radius:12px; display:none; max-width:420px; }
+  @media (max-width:900px) { .app { grid-template-columns:1fr; } aside { position:static; height:auto; } nav { display:flex; overflow:auto; } nav button { white-space:nowrap; } .k4,.k3,.k2 { grid-template-columns:1fr 1fr; } }
+  @media (max-width:560px) { .k4,.k3,.k2 { grid-template-columns:1fr; } main { padding:16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">S</div><div><b>SAC</b><small>Smarter AI. Bigger Revenue.</small></div></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<script>
+const PAGES = [
+  ["cmd","Command Center"],["ceo","CEO Office"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
+  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],
+  ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
+const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
+if (token) localStorage.sacToken = token;
+const api = async (path, opts={}) => {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type":"application/json", "x-sac-token": token, ...(opts.headers||{}) } });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+};
+const post = (p, b={}) => api(p, { method:"POST", body: JSON.stringify(b) });
+const patch = (p, b={}) => api(p, { method:"PATCH", body: JSON.stringify(b) });
+const vnd = n => (n||0).toLocaleString("vi-VN") + "đ";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast = m => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",5000); };
+const $main = document.getElementById("main");
+const kpi = (label, val, cls="") => `<div class="card kpi ${cls}"><div class="label">${label}</div><div class="val">${val}</div></div>`;
+const head = (t, s) => `<h1>${t}</h1><p class="sub">${s}</p>`;
+const realBadge = s => s.simulatedOrdersExcluded ? `<span class="badge warn">Đã loại ${s.simulatedOrdersExcluded} đơn giả lập khỏi tổng</span>` : `<span class="badge">Chỉ dữ liệu thật</span>`;
+
+function chart(daily) {
+  if (!daily.length) return `<div class="empty">Chưa có đơn thật. Biểu đồ hiện khi Shopee trả báo cáo đầu tiên.</div>`;
+  const W=640,H=220,P=30, max=Math.max(...daily.map(d=>d.commissionVnd),1);
+  const x=i=>P+(daily.length===1?0:i*(W-2*P)/(daily.length-1)), y=v=>H-P-(v/max)*(H-2*P);
+  const pts=daily.map((d,i)=>`${x(i)},${y(d.commissionVnd)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="#ee4d2d" stroke-width="3" points="${pts}"/>
+    ${daily.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d.commissionVnd)}" r="4" fill="#ffb199"><title>${d.date}: ${vnd(d.commissionVnd)} · ${d.orders} đơn</title></circle>`).join("")}
+    <text x="${P}" y="16" fill="#8fa2cc" font-size="12">Cao nhất ${vnd(max)}/ngày</text>
+    <text x="${P}" y="${H-8}" fill="#8fa2cc" font-size="11">${daily[0].date}</text><text x="${W-P}" y="${H-8}" fill="#8fa2cc" font-size="11" text-anchor="end">${daily.at(-1).date}</text></svg>`;
+}
+
+const views = {
+  async cmd() {
+    const s = await api("/api/summary"), t=s.totals, p=s.pipeline;
+    const emp = s.org.employees, online = emp.ONLINE||0, total = Object.values(emp).reduce((a,b)=>a+b,0);
+    const act = await api("/api/activity");
+    return head("CEO Command Center", `Tổng quan ${s.period} ${realBadge(s)}`) + `
+    <div class="grid k4">${kpi("Hoa hồng", vnd(t.commissionVnd),"orange")}${kpi("Đơn hàng", t.orders,"neon")}${kpi("Lợi nhuận thực tế", vnd(t.profitVnd))}${kpi("Chi phí vận hành", vnd(t.expenseVnd))}</div>
+    <div class="grid k4" style="margin-top:16px">${kpi("Sản phẩm đã tìm", p.products)}${kpi("Video đã sản xuất", p.videos)}${kpi("Chờ duyệt", p.pendingApproval)}${kpi("Đã đăng", p.published)}</div>
+    <div class="grid k2" style="margin-top:16px">
+      <div class="card"><b>Hoa hồng theo ngày</b>${chart(s.daily)}</div>
+      <div class="card"><b>Tổ chức</b><p class="muted">${s.org.departments} phòng ban · ${total} nhân viên AI (${online} đang chạy) · ${s.org.campaigns} chiến dịch</p>
+        <p>Shopee API: ${s.integrations.shopeeApi?'<span class="badge">đã kết nối</span>':'<span class="badge warn">chưa có AppID</span>'}<br><br>
+        Facebook Page: ${s.integrations.facebook?'<span class="badge">đã kết nối</span>':'<span class="badge off">chưa cấu hình</span>'}</p>
+        <div class="row"><button class="btn" onclick="runJob('pipeline.morning')">Chạy tìm sản phẩm ngay</button><button class="btn ghost" onclick="go('studio')">Duyệt nội dung</button></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><b>Quy trình</b><div class="flow" style="margin-top:10px">${["Tìm sản phẩm","Chấm điểm","Tạo link","Viết kịch bản","Render video","Duyệt (bạn)","Đăng","Kéo đơn","Tính lãi"].map(x=>`<span>${x}</span>`).join("→")}</div></div>
+    <div class="card" style="margin-top:16px"><b>Hoạt động gần đây</b>${activity(act.slice(0,10))}</div>`;
+  },
+  async ceo() {
+    const [deps, tasks] = await Promise.all([api("/api/departments"), api("/api/tasks")]);
+    const jobsList = ["pipeline.morning","product.discover","product.score","content.script","video.render","report.sync","finance.rollup","pipeline.evening"];
+    return head("CEO Office", "Giao nhiệm vụ cho phòng ban. Nhiệm vụ có job sẽ được worker thực thi ngay.") + `
+    <div class="card"><div class="row">
+      <input id="tTitle" placeholder="Tên nhiệm vụ" style="flex:2">
+      <select id="tDept">${deps.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select>
+      <select id="tJob"><option value="">(việc cho người)</option>${jobsList.map(j=>`<option>${j}</option>`).join("")}</select>
+      <button class="btn" onclick="addTask()">Giao việc</button></div></div>
+    <div class="card" style="margin-top:16px"><table><tr><th>Nhiệm vụ</th><th>Phòng ban</th><th>Job</th><th>Trạng thái</th><th>Ngày</th></tr>
+    ${tasks.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.toDepartment?.name)}</td><td>${t.jobType||"-"}</td><td>${t.status}</td><td>${new Date(t.createdAt).toLocaleString("vi-VN")}</td></tr>`).join("") || `<tr><td colspan=5 class="empty">Chưa có nhiệm vụ</td></tr>`}</table></div>`;
+  },
+  async dept() {
+    const deps = await api("/api/departments");
+    return head("Departments", "8 phòng ban. Mỗi nhân viên AI gắn với job thật; tạm dừng thì worker bỏ qua job đó.") + `<div class="dept">${deps.map(d=>`
+      <div class="card"><b>${esc(d.name)}</b><div class="muted" style="font-size:13px;margin:4px 0 8px">${esc(d.description)}</div>
+      ${d.employees.map(empRow).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>`).join("")}</div>`;
+  },
+  async emp() {
+    const deps = await api("/api/departments");
+    const all = deps.flatMap(d=>d.employees.map(e=>({...e, dept:d.name})));
+    return head("AI Employees", "Tạo, kích hoạt, tạm dừng nhân viên AI.") + `
+    <div class="card"><div class="row"><input id="eName" placeholder="Tên"><input id="eTitle" placeholder="Chức vụ" value="AI Employee">
+      <select id="eDept">${deps.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select>
+      <input id="eJobs" placeholder="job, vd content.script"><button class="btn" onclick="addEmp()">Tạo</button></div></div>
+    <div class="card" style="margin-top:16px"><table><tr><th>Tên</th><th>Chức vụ</th><th>Phòng ban</th><th>Job</th><th>Trạng thái</th><th>Việc hiện tại</th><th></th></tr>
+    ${all.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.title)}</td><td>${esc(e.dept)}</td><td>${e.jobTypes.join(", ")}</td><td>${statusBadge(e.status)}</td><td>${e.currentTask||"-"}</td><td>${toggleBtn(e)}</td></tr>`).join("")}</table></div>`;
+  },
+  async prod() {
+    const ps = await api("/api/products?status=SELECTED");
+    return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + `<div class="card"><table>
+      <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Nguồn</th></tr>
+      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Thêm ngách bằng lệnh <code>npm run sac -- niche add</code> rồi bấm "Chạy tìm sản phẩm".</td></tr>`}</table></div>`;
+  },
+  async camp() {
+    const cs = await api("/api/contents?status=PUBLISHED");
+    return head("Affiliate Campaigns", "Link đã tạo cho nội dung đã đăng. Mỗi link có subId riêng để đo đơn theo video và kênh.") + `<div class="card"><table>
+      <tr><th>Sản phẩm</th><th>Biến thể</th><th>Đăng</th></tr>${cs.map(c=>`<tr><td>${esc(c.product.name)}</td><td>${c.variant}</td><td>${c.posts.map(p=>p.url?`<a href="${esc(p.url)}" target="_blank">${p.manual?"tay":"tự động"}</a>`:"tay").join(", ")}</td></tr>`).join("") || `<tr><td colspan=3 class="empty">Chưa có nội dung đã đăng</td></tr>`}</table></div>`;
+  },
+  async studio() {
+    const cs = await api("/api/contents");
+    return head("Content Studio", "Duyệt kịch bản → hệ thống tạo link và render video. Không có gì được đăng khi chưa duyệt.") + (cs.map(c=>`
+      <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${esc(c.product.name)}</b>${statusBadge(c.status)}</div>
+      <div class="row" style="align-items:flex-start;margin-top:10px">
+        ${c.videos.length?`<video controls src="/api/videos/${c.videos.at(-1).id}/file?token=${encodeURIComponent(token)}"></video>`:""}
+        <div style="flex:1;min-width:260px"><p><b>Hook:</b> ${esc(c.hook)}</p><p>${esc(c.script)}</p><p class="muted">${esc(c.caption)} ${c.hashtags.map(h=>"#"+esc(h)).join(" ")}</p>
+        <div class="row">${c.status==="DRAFT"?`<select id="pf-${c.id}"><option>SHOPEE_VIDEO</option><option>FACEBOOK</option><option>THREADS</option><option>YOUTUBE</option><option>TIKTOK</option></select>
+          <button class="btn" onclick="approveC('${c.id}')">Duyệt + render</button><button class="btn ghost" onclick="rejectC('${c.id}')">Loại</button>`:""}
+          ${c.status==="APPROVED"?`<button class="btn ghost" onclick="runJob('video.render')">Render video</button>`:""}
+          ${c.status==="READY"?`<button class="btn blue" onclick="pubFb('${c.id}')">Đăng Facebook</button><button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>`:""}</div></div></div></div>`).join("") || `<div class="card empty">Không có nội dung chờ xử lý.</div>`);
+  },
+  async social() {
+    const s = await api("/api/summary");
+    return head("Social Media", "Facebook Page đăng tự động sau khi duyệt (tối đa 3 bài/ngày). Shopee Video và TikTok đăng tay bằng app, rồi bấm 'Đã đăng' trong Content Studio.") + `
+    <div class="grid k3">${kpi("Đã đăng", s.pipeline.published)}${kpi("Sẵn sàng đăng", s.pipeline.readyToPost)}${kpi("Facebook", s.integrations.facebook?"Đã kết nối":"Chưa cấu hình")}</div>`;
+  },
+  async auto() {
+    const act = await api("/api/activity");
+    const J = [["pipeline.morning","Sáng: tìm + chấm điểm + viết kịch bản (tự chạy 07:00)"],["video.render","Render video đã duyệt"],["pipeline.evening","Tối: kéo đơn + tính lãi (tự chạy 21:00)"],["report.sync","Chỉ kéo đơn 7 ngày"],["finance.rollup","Tính lại doanh thu"]];
+    return head("Automation Center", "Chạy job ngay. n8n (http://localhost:5678) có thể gọi POST /api/jobs/<tên>.") + `
+    <div class="card"><table>${J.map(([j,d])=>`<tr><td><code>${j}</code></td><td>${d}</td><td><button class="btn" onclick="runJob('${j}')">Chạy</button></td></tr>`).join("")}</table></div>
+    <div class="card" style="margin-top:16px"><b>Nhật ký</b>${activity(act)}</div>`;
+  },
+  async analytics() {
+    const s = await api("/api/summary");
+    return head("Analytics", `Hiệu quả ${s.period} ${realBadge(s)}`) + `
+    <div class="grid k4">${kpi("Lượt click", s.totals.clicks)}${kpi("Đơn", s.totals.orders)}${kpi("GMV", vnd(s.totals.gmvVnd))}${kpi("HH/đơn TB", vnd(s.totals.orders?Math.round(s.totals.commissionVnd/s.totals.orders):0))}</div>
+    <div class="card" style="margin-top:16px">${chart(s.daily)}</div>`;
+  },
+  async finance() {
+    const s = await api("/api/summary"), t = s.totals;
+    const roi = t.expenseVnd ? Math.round((t.profitVnd / t.expenseVnd) * 100) + "%" : "Không có chi phí";
+    return head("Finance", `Doanh thu, chi phí, lợi nhuận ${s.period}. Hoa hồng chỉ chắc chắn sau khi Shopee đối soát (30–45 ngày).`) + `
+    <div class="grid k4">${kpi("Hoa hồng", vnd(t.commissionVnd),"orange")}${kpi("Chi phí", vnd(t.expenseVnd))}${kpi("Lợi nhuận", vnd(t.profitVnd),"neon")}${kpi("ROI", roi)}</div>
+    <div class="card" style="margin-top:16px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hoa hồng</th></tr>${s.daily.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.orders}</td><td>${vnd(d.commissionVnd)}</td></tr>`).join("") || '<tr><td colspan=3 class="empty">Chưa có dữ liệu</td></tr>'}</table></div>`;
+  },
+  async settings() {
+    const s = await api("/api/summary");
+    return head("Settings", "Khóa API nằm trong file .env trên máy, không hiện ở đây.") + `<div class="card"><table>
+      <tr><td>Shopee Affiliate Open API</td><td>${s.integrations.shopeeApi?'<span class="badge">OK</span>':'<span class="badge warn">Thiếu SHOPEE_APP_ID / SHOPEE_SECRET</span>'}</td></tr>
+      <tr><td>Facebook Page</td><td>${s.integrations.facebook?'<span class="badge">OK</span>':'<span class="badge off">Thiếu FB_PAGE_ID / FB_PAGE_TOKEN</span>'}</td></tr>
+      <tr><td>LLM</td><td>LLM_BASE_URL (mặc định FreeLLMAPI localhost:3008)</td></tr><tr><td>Giọng đọc</td><td>TTS_CMD (mặc định Piper tiếng Việt)</td></tr></table></div>`;
+  },
+};
+
+const statusBadge = s => `<span class="badge ${["ONLINE","READY","APPROVED","PUBLISHED"].includes(s)?"":s==="ERROR"||s==="REJECTED"?"warn":"off"}">${s}</span>`;
+const srcBadge = s => s==="SIMULATED"?'<span class="badge warn">Giả lập</span>':`<span class="badge off">${s}</span>`;
+const toggleBtn = e => e.status==="ONLINE"?`<button class="btn ghost" onclick="setEmp('${e.id}','PAUSED')">Tạm dừng</button>`:`<button class="btn" onclick="setEmp('${e.id}','ONLINE')">Kích hoạt</button>`;
+const empRow = e => `<div class="emp"><div><b>${esc(e.name)}</b><div class="muted" style="font-size:12px">${esc(e.title)} · ${e.jobTypes.join(", ")}</div></div><div class="row">${statusBadge(e.status)}${toggleBtn(e)}</div></div>`;
+const activity = a => a.length ? `<table>${a.map(x=>`<tr><td class="muted">${new Date(x.createdAt).toLocaleString("vi-VN")}</td><td>${esc(x.employee?.name||x.department||"")}</td><td>${esc(x.action)}</td><td class="muted">${esc(JSON.stringify(x.detail)).slice(0,120)}</td></tr>`).join("")}</table>` : '<div class="empty">Chưa có hoạt động</div>';
+
+let current = location.hash.slice(1) || "cmd";
+async function go(p) {
+  current = p; location.hash = p;
+  document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
+  try { $main.innerHTML = await views[p](); } catch (e) { $main.innerHTML = head("Lỗi", esc(e.message)); }
+}
+const act = fn => async (...a) => { try { const r = await fn(...a); if (r) toast(r); go(current); } catch (e) { toast("Lỗi: " + e.message); } };
+window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
+window.setEmp = act(async (id, status) => { await patch(`/api/employees/${id}`, { status }); });
+window.addEmp = act(async () => { await post("/api/employees", { name: eName.value, title: eTitle.value, departmentId: eDept.value, jobTypes: eJobs.value.split(",").map(s=>s.trim()).filter(Boolean) }); return "Đã tạo (đang tạm dừng)"; });
+window.addTask = act(async () => { await post("/api/tasks", { title: tTitle.value, toDepartmentId: tDept.value, jobType: tJob.value || undefined }); return "Đã giao việc"; });
+window.approveC = act(async id => { const r = await post(`/api/contents/${id}/approve`, { platform: document.getElementById("pf-"+id).value }); return "Đã duyệt. Link: " + r.link; });
+window.rejectC = act(async id => { await post(`/api/contents/${id}/reject`, { reason: "" }); return "Đã loại"; });
+window.pubFb = act(async id => { const r = await post(`/api/contents/${id}/publish/facebook`); return r.queued ? "Đang đăng lên Facebook" : "Đã đăng Facebook"; });
+window.manual = act(async id => { await post(`/api/contents/${id}/manual-post`, { platform: "SHOPEE_VIDEO" }); return "Đã ghi nhận đăng Shopee Video"; });
+go(current);
+</script>
+</body>
+</html>

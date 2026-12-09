@@ -1,0 +1,164 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { AgentStatus, Platform } from "@prisma/client";
+import { db } from "./db.js";
+import { approve } from "./jobs/content.js";
+import { linkForContent } from "./jobs/links.js";
+import { jobs } from "./jobs/index.js";
+import { fbConfigured, markManualPost } from "./social/facebook.js";
+import { shopeeConfigured } from "./config.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = Number(process.env.SAC_PORT ?? 3100);
+const HOST = process.env.SAC_HOST ?? "127.0.0.1";
+const TOKEN = process.env.SAC_ADMIN_TOKEN ?? "";
+
+type Handler = (req: IncomingMessage, params: string[], body: any) => Promise<unknown>;
+const routes: [string, RegExp, Handler][] = [];
+const route = (method: string, path: string, h: Handler) =>
+  routes.push([method, new RegExp(`^${path.replace(/:\w+/g, "([^/]+)")}$`), h]);
+
+let enqueueFn: ((name: string, data?: Record<string, unknown>) => Promise<unknown>) | null = null;
+async function dispatch(name: string, data: Record<string, unknown> = {}) {
+  if (!jobs[name]) throw Object.assign(new Error(`Không có job ${name}`), { status: 404 });
+  try {
+    enqueueFn ??= (await import("./queue.js")).enqueue;
+    await Promise.race([enqueueFn(name, data), new Promise((_, rej) => setTimeout(() => rej(new Error("redis timeout")), 3000))]);
+    return { queued: name };
+  } catch {
+    return { ran: name, result: await jobs[name](data) }; // Redis down: run inline
+  }
+}
+
+const REAL = { source: { not: "SIMULATED" as const } };
+
+route("GET", "/api/summary", async () => {
+  const since = new Date(Date.now() - 30 * 86400_000);
+  const [revenue, products, selected, videos, pending, ready, published, employees, departments, campaigns, clicks] = await Promise.all([
+    db.revenue.findMany({ where: { date: { gte: since }, ...REAL }, orderBy: { date: "asc" } }),
+    db.product.count(),
+    db.product.count({ where: { status: "SELECTED" } }),
+    db.video.count(),
+    db.content.count({ where: { status: "DRAFT" } }),
+    db.content.count({ where: { status: { in: ["APPROVED", "READY"] } } }),
+    db.post.count(),
+    db.aiEmployee.groupBy({ by: ["status"], _count: true }),
+    db.department.count(),
+    db.campaign.count({ where: { status: "ACTIVE" } }),
+    db.clickStat.aggregate({ _sum: { clicks: true }, where: REAL }),
+  ]);
+  const sum = (k: "orders" | "gmvVnd" | "commissionVnd" | "expenseVnd" | "profitVnd") => revenue.reduce((s, r) => s + r[k], 0);
+  const simulated = await db.order.count({ where: { source: "SIMULATED" } });
+  return {
+    period: "30 ngày",
+    totals: {
+      orders: sum("orders"), gmvVnd: sum("gmvVnd"), commissionVnd: sum("commissionVnd"),
+      expenseVnd: sum("expenseVnd"), profitVnd: sum("profitVnd"), clicks: clicks._sum.clicks ?? 0,
+    },
+    daily: revenue.map((r) => ({ date: r.date.toISOString().slice(0, 10), commissionVnd: r.commissionVnd, orders: r.orders })),
+    pipeline: { products, selected, pendingApproval: pending, readyToPost: ready, videos, published },
+    org: { departments, campaigns, employees: Object.fromEntries(employees.map((e) => [e.status, e._count])) },
+    integrations: { shopeeApi: shopeeConfigured(), facebook: fbConfigured() },
+    simulatedOrdersExcluded: simulated,
+  };
+});
+
+route("GET", "/api/products", async (req) => {
+  const status = new URL(req.url!, "http://x").searchParams.get("status") ?? "SELECTED";
+  return db.product.findMany({ where: { status }, orderBy: { score: "desc" }, take: 100 });
+});
+
+route("GET", "/api/contents", async (req) => {
+  const s = new URL(req.url!, "http://x").searchParams.get("status");
+  return db.content.findMany({
+    where: s ? { status: s as any } : { status: { in: ["DRAFT", "APPROVED", "READY"] } },
+    include: { product: true, videos: true, posts: true },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+});
+
+route("POST", "/api/contents/:id/approve", async (_r, [id], body) => {
+  await approve(id, true);
+  const link = await linkForContent(id, (body?.platform ?? "SHOPEE_VIDEO") as Platform);
+  const render = await dispatch("video.render");
+  return { link: link.shortLink, render };
+});
+route("POST", "/api/contents/:id/reject", async (_r, [id], body) => approve(id, false, body?.reason));
+route("POST", "/api/contents/:id/publish/facebook", async (_r, [id]) => dispatch("social.publish", { contentId: id }));
+route("POST", "/api/contents/:id/manual-post", async (_r, [id], body) => markManualPost(id, body?.platform ?? "SHOPEE_VIDEO", body?.url));
+
+route("GET", "/api/departments", async () =>
+  db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } }));
+
+route("POST", "/api/employees", async (_r, _p, b) =>
+  db.aiEmployee.create({
+    data: { name: b.name, title: b.title ?? "AI Employee", rank: b.rank ?? 3, description: b.description ?? "", departmentId: b.departmentId, jobTypes: b.jobTypes ?? [], status: "PAUSED" },
+  }));
+route("PATCH", "/api/employees/:id", async (_r, [id], b) => {
+  const allowed: AgentStatus[] = ["ONLINE", "PAUSED", "OFFLINE"];
+  const data: Record<string, unknown> = {};
+  if (b.status && allowed.includes(b.status)) data.status = b.status;
+  for (const k of ["name", "title", "description", "systemPrompt", "schedule"]) if (typeof b[k] === "string") data[k] = b[k];
+  if (Array.isArray(b.jobTypes)) data.jobTypes = b.jobTypes;
+  return db.aiEmployee.update({ where: { id }, data });
+});
+
+route("GET", "/api/tasks", async () => db.task.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { toDepartment: true, assignee: true } }));
+route("POST", "/api/tasks", async (_r, _p, b) => {
+  const task = await db.task.create({
+    data: { title: b.title, detail: b.detail, jobType: b.jobType, toDepartmentId: b.toDepartmentId, fromDepartmentId: b.fromDepartmentId, assigneeId: b.assigneeId },
+  });
+  if (b.jobType) await dispatch(b.jobType, b.payload ?? {});
+  return task;
+});
+
+route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));
+route("POST", "/api/jobs/:name", async (_r, [name], b) => dispatch(name, b ?? {}));
+
+route("GET", "/api/videos/:id/file", async () => null); // handled specially below
+
+function send(res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req: IncomingMessage) {
+  let raw = "";
+  for await (const c of req) raw += c;
+  return raw ? JSON.parse(raw) : {};
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url!, "http://x");
+  try {
+    if (url.pathname.startsWith("/api/")) {
+      if (TOKEN && req.headers["x-sac-token"] !== TOKEN && url.searchParams.get("token") !== TOKEN) return send(res, 401, { error: "Sai token" });
+      const vid = url.pathname.match(/^\/api\/videos\/([^/]+)\/file$/);
+      if (vid) {
+        const v = await db.video.findUnique({ where: { id: vid[1] } });
+        if (!v || !existsSync(v.filePath)) return send(res, 404, { error: "Không có video" });
+        res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": statSync(v.filePath).size });
+        return createReadStream(v.filePath).pipe(res);
+      }
+      for (const [m, re, h] of routes) {
+        const match = url.pathname.match(re);
+        if (match && m === req.method) return send(res, 200, await h(req, match.slice(1), m === "GET" ? {} : await readBody(req)));
+      }
+      return send(res, 404, { error: "Không có API này" });
+    }
+    const file = join(ROOT, "public", url.pathname === "/" ? "index.html" : url.pathname.replace(/\.\./g, ""));
+    if (existsSync(file) && statSync(file).isFile()) {
+      const type = file.endsWith(".html") ? "text/html; charset=utf-8" : file.endsWith(".js") ? "text/javascript" : file.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
+      res.writeHead(200, { "Content-Type": type });
+      return res.end(readFileSync(file));
+    }
+    send(res, 404, { error: "not found" });
+  } catch (e: any) {
+    send(res, e?.status ?? 500, { error: e?.message ?? String(e) });
+  }
+});
+
+server.listen(PORT, HOST, () => console.log(`SAC Command Center: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`));

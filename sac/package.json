@@ -10,7 +10,8 @@
     "worker": "tsx src/worker.ts",
     "sac": "tsx src/cli.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "web": "tsx src/server.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",
