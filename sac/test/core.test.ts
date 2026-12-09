@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { authHeader, sign } from "../src/shopee/client.js";
+import { buildSubIds, parseSubIds, passesFilters, score } from "../src/scoring.js";
+import { parseShopeeCsv } from "../src/importCsv.js";
+import { mapStatus } from "../src/jobs/reports.js";
+import { offerToProduct } from "../src/jobs/products.js";
+import { extractJson } from "../src/llm.js";
+
+describe("shopee signature", () => {
+  it("is sha256(appId+ts+payload+secret)", () => {
+    const expected = createHash("sha256").update("123" + "1700000000" + '{"query":"x"}' + "sec").digest("hex");
+    expect(sign("123", 1700000000, '{"query":"x"}', "sec")).toBe(expected);
+    expect(authHeader("123", 1700000000, '{"query":"x"}', "sec")).toBe(
+      `SHA256 Credential=123, Timestamp=1700000000, Signature=${expected}`,
+    );
+  });
+});
+
+describe("scoring", () => {
+  const f = { minRating: 4.7, minPriceVnd: 80_000, maxPriceVnd: 600_000 };
+  const base = { priceVnd: 200_000, commissionRate: 0.08, isXtra: false, rating: 4.9, sales: 5000 };
+  it("filters by price, rating, commission", () => {
+    expect(passesFilters(base, f)).toBe(true);
+    expect(passesFilters({ ...base, priceVnd: 50_000 }, f)).toBe(false);
+    expect(passesFilters({ ...base, rating: 4.2 }, f)).toBe(false);
+    expect(passesFilters({ ...base, commissionRate: 0 }, f)).toBe(false);
+  });
+  it("ranks higher commission, more sales and Xtra above", () => {
+    expect(score({ ...base, commissionRate: 0.12 })).toBeGreaterThan(score(base));
+    expect(score({ ...base, sales: 50_000 })).toBeGreaterThan(score(base));
+    expect(score({ ...base, isXtra: true })).toBeGreaterThan(score(base));
+  });
+  it("subIds are a-z0-9 and round-trip via utmContent", () => {
+    const ids = buildSubIds("Tết-2027", "SHOPEE_VIDEO", "ckx_12AB", "A");
+    expect(ids).toEqual(["tt2027", "shopeevideo", "ckx12ab", "a"]);
+    expect(parseSubIds(ids.join("-"))).toEqual(ids);
+  });
+});
+
+describe("offer mapping", () => {
+  it("converts API strings to numbers", () => {
+    const p = offerToProduct({
+      itemId: 1, shopId: 2, productName: "Bình giữ nhiệt", imageUrl: "i", productLink: "https://shopee.vn/x",
+      offerLink: "o", priceMin: "189000", priceMax: "199000", commissionRate: "0.07", sales: 1200, ratingStar: "4.8",
+    });
+    expect(p).toMatchObject({ priceVnd: 189000, commissionRate: 0.07, rating: 4.8, shopeeItemId: "1", shopeeShopId: "2" });
+  });
+});
+
+describe("csv import", () => {
+  it("parses Vietnamese export headers with BOM", () => {
+    const csv = "﻿ID đơn hàng,Trạng thái đặt hàng,Thời Gian Đặt Hàng,Giá trị đơn hàng (₫),Tổng hoa hồng đơn hàng(₫),Sub_id1,Sub_id2\n" +
+      '2412ABC,Hoàn thành,2026-12-01 10:00:00,"189,000",13230,sac,shopeevideo\n';
+    const [r] = parseShopeeCsv(csv);
+    expect(r).toMatchObject({ orderId: "2412ABC", amountVnd: 189000, commissionVnd: 13230, subIds: ["sac", "shopeevideo"] });
+    expect(mapStatus(r.status)).toBe("COMPLETED");
+  });
+  it("explains missing columns", () => {
+    expect(() => parseShopeeCsv("a,b\n1,2\n")).toThrow(/Không thấy cột mã đơn/);
+  });
+});
+
+describe("llm json", () => {
+  it("extracts JSON from chatty output", () => {
+    expect(extractJson<{ hook: string }>('Đây: {"hook":"x"} xong')).toEqual({ hook: "x" });
+  });
+});

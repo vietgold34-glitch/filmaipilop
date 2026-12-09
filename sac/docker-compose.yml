@@ -1,0 +1,26 @@
+# SAC local infrastructure: Postgres, Redis, n8n
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sac
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sac_local_pw}
+      POSTGRES_DB: sac
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports: ["6379:6379"]
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports: ["5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+    volumes: [n8ndata:/home/node/.n8n]
+volumes:
+  pgdata:
+  n8ndata:
