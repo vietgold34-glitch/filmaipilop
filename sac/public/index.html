@@ -84,6 +84,12 @@
   .mic { width:44px; border-radius:50%; padding:0; font-size:18px; } .mic.rec { background:#ef4444; animation:ring2 1s infinite; } @keyframes ring2 { 50% { box-shadow:0 0 0 8px #ef444433; } }
   .eq[hidden] { display:none; } .eq { display:inline-flex; gap:2px; align-items:flex-end; height:14px; margin-left:6px; } .eq i { width:3px; background:var(--neon); animation:eq .6s ease-in-out infinite alternate; } .eq i:nth-child(2){animation-delay:.2s} .eq i:nth-child(3){animation-delay:.4s} @keyframes eq { from { height:3px; } to { height:14px; } }
   @media (max-width:900px) { .chatwrap { grid-template-columns:1fr; height:auto; } .plist { max-height:200px; } .cpanel { height:70vh; } }
+
+  .meet { margin:0 0 16px; } .meet .log { max-height:220px; overflow:auto; margin-top:10px; display:flex; flex-direction:column; gap:6px; font-size:14px; }
+  .meet .ln { padding:6px 10px; border-radius:10px; background:#ffffff08; border-left:3px solid var(--c); opacity:.55; } .meet .ln.now { opacity:1; background:#ffffff14; } .meet .ln b { color:var(--c); }
+  .agent.speaking .bub { top:-64px; white-space:normal; width:220px; max-width:220px; z-index:5; font-size:12px; line-height:1.35; border-color:var(--c); color:#fff; background:#0b1533f2; box-shadow:0 0 20px #0008; animation:none; }
+  .agent.speaking svg { filter:drop-shadow(0 0 10px var(--c)); } .agent.speaking .head { animation:nod .5s ease-in-out infinite alternate; transform-origin:55px 50px; } @keyframes nod { to { transform:rotate(-4deg) translateY(-1px); } }
+  .room.inmeet { border-color:var(--c); box-shadow:0 0 30px color-mix(in srgb, var(--c) 30%, transparent); }
   video { width:200px; border-radius:12px; background:#000; }
   #toast { position:fixed; right:20px; bottom:20px; background:#0e1a3f; border:1px solid var(--neon); padding:12px 16px; border-radius:12px; display:none; max-width:420px; }
   @media (max-width:900px) { .app { grid-template-columns:1fr; } aside { position:static; height:auto; } nav { display:flex; overflow:auto; } nav button { white-space:nowrap; } .k4,.k3,.k2 { grid-template-columns:1fr 1fr; } }
@@ -178,6 +184,10 @@ const views = {
   async dept() {
     return head("Departments", "Văn phòng AI. Nhân viên chỉ chuyển động \"đang làm\" khi có job thật đang chạy; trang tự cập nhật mỗi 5 giây.") +
       `<div class="legend"><span style="--c:#22c55e">Đang làm việc</span><span style="--c:#2fa8ff">Sẵn sàng</span><span style="--c:#8fa2cc">Tạm dừng (ngủ)</span><span style="--c:#ef4444">Lỗi</span></div>
+      <div class="card meet"><div class="row"><b>🎙 Họp giao ban</b><span class="muted" style="font-size:12px">Các trưởng phòng AI trao đổi bằng giọng nói, dựa trên số liệu thật</span></div>
+        <div class="row" style="margin-top:8px"><input id="mTopic" placeholder="Chủ đề (để trống = giao ban hằng ngày)" style="flex:1">
+        <button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
+        <div class="log" id="mLog"></div><div class="row" id="mActs" style="margin-top:8px"></div></div>
       <div id="office">${await officeHtml()}</div>`;
   },
   async emp() {
@@ -310,7 +320,7 @@ function agentSvg(e, c) {
 function agentHtml(e, c) {
   e._st = e.status==="ERROR" ? "err" : e.status!=="ONLINE" ? "sleep" : e.currentTask ? "work" : "idle";
   const bub = e._st==="work" ? "⚙ " + jobVi(e.currentTask) : e._st==="err" ? "⚠ Cần kiểm tra" : e._st==="idle" ? "Sẵn sàng" : "";
-  return `<div class="agent ${e._st}" title="Bấm để trò chuyện · ${esc(e.description||"")}" style="cursor:pointer" onclick="if(!event.target.closest('button'))openChat('${e.id}')">
+  return `<div class="agent ${e._st}" id="ag_${e.id}" title="Bấm để trò chuyện · ${esc(e.description||"")}" style="cursor:pointer" onclick="if(!event.target.closest('button'))openChat('${e.id}')">
     ${bub?`<div class="bub">${esc(bub)}</div>`:""}${e._st==="sleep"?`<div class="zz">z Z</div>`:""}
     ${e._st==="work"?`<span class="chip">{ }</span><span class="chip b">01</span><span class="chip c">▶</span>`:""}
     ${agentSvg(e, c)}<div class="nm">${esc(e.name)}</div><div class="tt">${esc(e.title)}</div>
@@ -327,7 +337,7 @@ async function officeHtml() {
     const c = DEPT_COLOR[d.code] || "#2fa8ff", a = last[d.code];
     const online = d.employees.filter(e=>e.status==="ONLINE").length, isBusy = d.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
     const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
-    return `<div class="room ${isBusy?"busy":""}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
+    return `<div class="room ${isBusy?"busy":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
       <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
       <div class="rf">${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
   }).join("");
@@ -335,7 +345,7 @@ async function officeHtml() {
 }
 let officeSig = "";
 setInterval(async () => {
-  if (current !== "dept" || document.hidden) return;
+  if (current !== "dept" || document.hidden || meetState.on) return;
   const el = document.getElementById("office"); if (!el) return;
   try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; } } catch {}
 }, 5000);
@@ -413,8 +423,54 @@ window.toggleMic = () => {
 };
 window.openChat = id => { chatState.id = id; go("chat"); };
 
+// ---------- Department stand-up: leads talk to each other out loud ----------
+const meetState = { on: false, run: 0 };
+function sayLine(text, id) {
+  return new Promise(res => {
+    const fallback = setTimeout(res, 1500 + text.length * 60);
+    if (!("speechSynthesis" in window) || !viVoices().length && !speechSynthesis.getVoices().length) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN";
+    const v = voiceFor({ id }); if (v) u.voice = v;
+    const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); u.pitch = 0.85 + (h % 6) * 0.06; u.rate = 1.08;
+    u.onend = u.onerror = () => { clearTimeout(fallback); res(); };
+    speechSynthesis.speak(u);
+  });
+}
+function spotlight(l) {
+  document.querySelectorAll(".agent.speaking").forEach(a => { a.classList.remove("speaking"); const b = a.querySelector(".bub"); if (b && b.dataset.old != null) b.textContent = b.dataset.old; });
+  document.querySelectorAll(".room.inmeet").forEach(r => r.classList.remove("inmeet"));
+  if (!l) return;
+  const a = document.getElementById("ag_" + l.employeeId); if (!a) return;
+  a.classList.add("speaking"); document.getElementById("rm_" + l.dept)?.classList.add("inmeet");
+  let b = a.querySelector(".bub"); if (!b) { b = document.createElement("div"); b.className = "bub"; b.dataset.old = ""; a.prepend(b); } else if (b.dataset.old == null) b.dataset.old = b.textContent;
+  b.textContent = l.text; a.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+window.startMeeting = async () => {
+  if (meetState.on) return;
+  const run = ++meetState.run; meetState.on = true;
+  const btn = document.getElementById("mBtn"), log = document.getElementById("mLog"), acts = document.getElementById("mActs");
+  btn.textContent = "Đang triệu tập…"; log.innerHTML = `<div class="muted">AI CEO đang gọi các trưởng phòng vào họp…</div>`; acts.innerHTML = "";
+  try {
+    const r = await post("/api/meeting", { topic: document.getElementById("mTopic").value });
+    log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${esc(l.text)}</div>`).join("");
+    btn.textContent = "Đang họp…";
+    for (let i = 0; i < r.lines.length && meetState.run === run; i++) {
+      document.querySelectorAll(".meet .ln.now").forEach(x => x.classList.remove("now"));
+      const el = document.getElementById("ln" + i); el.classList.add("now"); el.scrollIntoView({ block: "nearest" });
+      spotlight(r.lines[i]); await sayLine(r.lines[i].text, r.lines[i].employeeId);
+      await new Promise(x => setTimeout(x, 250));
+    }
+    if (meetState.run === run && r.actions.length) acts.innerHTML = `<span class="muted" style="font-size:13px">Cuộc họp đề xuất:</span>` +
+      r.actions.map(j => `<button class="btn" style="padding:5px 10px;font-size:12px" onclick="this.disabled=true;runJob('${j}')">▶ ${esc(jobVi(j))}</button>`).join("");
+  } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; }
+  if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; }
+};
+window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
+
 let current = location.hash.slice(1) || "cmd";
 async function go(p) {
+  if (typeof stopMeeting === "function" && meetState.on && p !== "dept") stopMeeting();
   current = p; location.hash = p;
   document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
   try { $main.innerHTML = await views[p](); if (p === "chat") renderChat(); } catch (e) { $main.innerHTML = head("Lỗi", esc(e.message)); }

@@ -151,6 +151,8 @@ route("POST", "/api/chat", async (_r, _p, b) => {
   return talk(String(b.employeeId), msg.slice(0, 1000), Array.isArray(b.history) ? b.history : []);
 });
 
+route("POST", "/api/meeting", async (_r, _p, b) => (await import("./agents/chat.js")).meeting(b.topic ? String(b.topic).slice(0, 300) : undefined));
+
 route("POST", "/api/chat/run", async (_r, _p, b) => {
   const { CHAT_JOBS } = await import("./agents/chat.js");
   if (!CHAT_JOBS.has(b.job)) throw Object.assign(new Error("Việc này phải duyệt ở dashboard"), { status: 400 });
