@@ -1,5 +1,5 @@
-import { Worker } from "bullmq";
-import { connection, installSchedules } from "./queue.js";
+import { Worker, type Job } from "bullmq";
+import { connection, dlq, installSchedules } from "./queue.js";
 import { jobs } from "./jobs/index.js";
 import { db, log } from "./db.js";
 import { jobDone, jobStart, say } from "./agents/radio.js";
@@ -8,9 +8,8 @@ async function employeeFor(jobType: string) {
   return db.aiEmployee.findFirst({ where: { jobTypes: { has: jobType } }, orderBy: { rank: "desc" } });
 }
 
-const worker = new Worker(
-  "sac",
-  async (job) => {
+async function processJob(job: Job) {
+  {
     const run = jobs[job.name];
     if (!run) throw new Error(`Không có job ${job.name}`);
     const emp = await employeeFor(job.name);
@@ -42,11 +41,24 @@ const worker = new Worker(
     } finally {
       if (emp) await db.aiEmployee.updateMany({ where: { id: emp.id, status: "ONLINE" }, data: { currentTask: null } });
     }
-  },
-  { connection, concurrency: 1 },
-);
+  }
+}
+
+const workers = [
+  new Worker("sac", processJob, { connection, concurrency: Number(process.env.WORKER_CONCURRENCY ?? 2) }),
+  new Worker("sac-heavy", processJob, { connection, concurrency: Number(process.env.HEAVY_CONCURRENCY ?? 1), limiter: { max: Number(process.env.HEAVY_PER_MIN ?? 4), duration: 60_000 } }),
+];
 
 await installSchedules();
 console.log("SAC worker đang chạy. Lịch: 07:00 tìm sản phẩm + viết kịch bản, 21:00 kéo đơn + tính doanh thu.");
-worker.on("failed", (job, err) => console.error(`[${job?.name}] lỗi:`, err.message));
-worker.on("completed", (job, res) => console.log(`[${job.name}] xong:`, JSON.stringify(res).slice(0, 200)));
+for (const w of workers) {
+  w.on("failed", async (job, err) => {
+    console.error(`[${job?.name}] lỗi:`, err.message);
+    // Hỏng hết số lần thử: chuyển vào Dead Letter Queue, CEO báo trên bộ đàm (+ Telegram).
+    if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+      await dlq.add("dead", { name: job.name, data: job.data, error: err.message.slice(0, 300), attempts: job.attemptsMade }).catch(() => {});
+      await say("CEO", null, "ALERT", `Việc ${job.name} hỏng ${job.attemptsMade} lần, đã đưa vào hàng chờ lỗi. Anh xem ở trang Hệ thống.`, job.name, "Thử lại nhiều lần vẫn hỏng, phải để người thật xem.").catch(() => {});
+    }
+  });
+  w.on("completed", (job, res) => console.log(`[${job.name}] xong:`, JSON.stringify(res).slice(0, 200)));
+}

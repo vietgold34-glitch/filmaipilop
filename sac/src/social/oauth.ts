@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -72,7 +73,7 @@ async function tokenRequest(p: Provider, params: Record<string, string>, fetchIm
   return j as { access_token: string; refresh_token?: string; expires_in: number; open_id?: string };
 }
 
-export async function handleCallback(p: Provider, code: string, state: string, fetchImpl: typeof fetch = fetch) {
+export async function handleCallback(p: Provider, code: string, state: string, fetchImpl: typeof fetch = gwFetch(p)) {
   const s = pending.get(state);
   if (!s || s.p !== p || Date.now() - s.at > 15 * 60_000) throw new Error("Phiên đăng nhập hết hạn, bấm Kết nối lại");
   pending.delete(state);
@@ -96,7 +97,7 @@ async function accountName(p: Provider, access: string, fetchImpl: typeof fetch)
 }
 
 /** A valid access token, refreshed when needed. */
-export async function accessToken(p: Provider, fetchImpl: typeof fetch = fetch) {
+export async function accessToken(p: Provider, fetchImpl: typeof fetch = gwFetch(p)) {
   const all = load();
   const t = all[p];
   if (!t) throw new Error(`Chưa kết nối ${p === "youtube" ? "YouTube" : "TikTok"}: vào Social Media → Kết nối`);

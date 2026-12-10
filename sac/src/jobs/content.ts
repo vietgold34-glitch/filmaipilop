@@ -1,6 +1,7 @@
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
 import { qaReview, say } from "../agents/radio.js";
+import { memoryFacts, remember } from "../agents/memory.js";
 import { bestHook, scoreHook, ATTR_VI } from "../hookScore.js";
 
 const QA_ROUNDS = Number(process.env.QA_ROUNDS ?? 2);
@@ -86,12 +87,13 @@ export async function writeScripts(limit = 10, productId?: string) {
   const products = await db.product.findMany({ where: { status: "SELECTED", contents: { none: {} }, ...(productId ? { id: productId } : {}) }, take: limit });
   const made = [];
   for (const p of products) {
-    const brief = productBrief(p);
+    const brief = `${productBrief(p)}\n\nBỘ NHỚ CHUNG:\n${await memoryFacts(p.id)}`;
     let s = normaliseScript(extractJson<Script>(await chat(SYSTEM, brief, "content.script")));
     // QA soát trước khi tốn tiền làm video; được bác và trả về Nội dung sửa, tối đa QA_ROUNDS vòng.
     let qa = await qaReview(brief, s);
     for (let round = 1; !qa.pass && round <= QA_ROUNDS; round++) {
       await say("QA", "CONTENT", "CRITIQUE", qa.line, undefined, qa.think);
+      for (const i of qa.issues) await remember("QA", "qa.issue", i);
       const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "think": suy nghĩ nội tâm của bạn về góp ý (<= 20 từ) và "reply": câu bạn đáp lại QA (<= 25 từ).`, "content.rewrite");
       const fixed = extractJson<Script & { reply?: string; think?: string }>(raw);
       s = normaliseScript(fixed);

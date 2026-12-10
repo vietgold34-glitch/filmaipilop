@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { createHash } from "node:crypto";
 import { config } from "../config.js";
 
@@ -14,7 +15,7 @@ export class ShopeeApiError extends Error {}
 
 type Fetch = typeof fetch;
 
-export async function gql<T>(query: string, variables: Record<string, unknown> = {}, fetchImpl: Fetch = fetch): Promise<T> {
+export async function gql<T>(query: string, variables: Record<string, unknown> = {}, fetchImpl: Fetch = gwFetch("shopee")): Promise<T> {
   const { appId, secret, endpoint } = config.shopee;
   if (!appId || !secret) throw new ShopeeApiError("SHOPEE_APP_ID / SHOPEE_SECRET chưa có trong .env");
   const payload = JSON.stringify({ query, variables });

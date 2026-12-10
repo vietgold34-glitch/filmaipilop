@@ -109,7 +109,7 @@
 <script>
 const PAGES = [
   ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["radio","Bộ đàm nội bộ"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
-  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],
+  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],["sys","Hệ thống"],
   ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
 if (token) localStorage.sacToken = token;
@@ -181,6 +181,17 @@ const views = {
           <button class="btn" onclick="sendChat()">Gửi</button></div>
         <div class="row muted" style="padding:0 12px 10px;font-size:12px"><span>🔊 Nhân viên luôn trả lời bằng giọng nói</span>
           <select id="voiceSel" style="padding:4px 8px;font-size:12px" onchange="chatState.voice=this.value"></select><span id="voiceNote"></span></div></div></div>`;
+  },
+  async sys() {
+    const r = await api("/api/system"); const q = r.queue || {};
+    const cnt = c => c ? `chờ ${c.waiting} · chạy ${c.active} · hẹn ${c.delayed} · hỏng ${c.failed} · xong ${c.completed}` : "-";
+    return head("Hệ thống", "Cổng kết nối API, hàng đợi tác vụ và bộ nhớ chung giữa các phòng.") +
+      `<div class="card"><h3>API Gateway</h3><table><tr><th>Kết nối</th><th>Trạng thái</th><th>Giới hạn</th><th>OK / lỗi / thử lại / phải chờ</th><th>Hôm nay</th><th>Lỗi gần nhất</th></tr>
+      ${r.gateway.map(g=>`<tr><td><b>${esc(g.name)}</b>${g.paid?` <span class="badge warn">trả phí</span>`:""}</td><td>${g.configured?`<span class="badge">đã cấu hình</span>`:`<span class="badge off">chưa có key</span>`}</td><td>${g.rpm}/phút</td><td>${g.ok} / ${g.fail} / ${g.retried} / ${g.limited}</td><td>${g.callsToday} lượt · ${vnd(g.costTodayVnd)}</td><td class="muted" style="font-size:12px">${esc(g.lastError||"")}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3>Hàng đợi tác vụ</h3>${q.error?`<div class="muted">${esc(q.error)}</div>`:`<p>Làn nhẹ: ${cnt(q.light)}</p><p>Làn nặng (video, đăng bài): ${cnt(q.heavy)}</p>
+      <h4>Dead Letter Queue (${q.dlq.length})</h4>${q.dlq.length?`<table><tr><th>Việc</th><th>Lỗi</th><th>Số lần</th><th></th></tr>${q.dlq.map(d=>`<tr><td>${esc(jobVi(d.name))}</td><td class="muted" style="font-size:12px">${esc(d.error)}</td><td>${d.attempts}</td><td><button class="btn ghost" onclick="post('/api/queue/dlq/${d.id}/retry').then(()=>{toast('Đã chạy lại');go('sys')})">Chạy lại</button></td></tr>`).join("")}</table>`:`<div class="muted">Không có việc hỏng.</div>`}`}</div>
+      <div class="card"><h3>Bộ nhớ chung</h3>${r.hooks.length?`<p><b>Hook ra đơn:</b> ${r.hooks.map(h=>`"${esc(h.hook)}" ${h.orders} đơn, ${vnd(h.commission)}`).join(" · ")}</p>`:`<p class="muted">Chưa có hook nào ra đơn thật.</p>`}
+      ${r.memory.length?`<table><tr><th>Phòng</th><th>Chủ đề</th><th>Điều đã nhớ</th><th>Số lần</th></tr>${r.memory.map(m=>`<tr><td>${esc(m.dept)}</td><td>${esc(m.topic)}</td><td>${esc(m.text)}</td><td>${m.count}</td></tr>`).join("")}</table>`:`<div class="muted">Chưa có gì.</div>`}</div>`;
   },
   async radio() {
     const r = await api("/api/radio"); radioState.sp = r.speakers;

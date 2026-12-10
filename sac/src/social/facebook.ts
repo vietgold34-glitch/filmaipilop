@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { db, log } from "../db.js";
@@ -23,7 +24,7 @@ export function postText(caption: string | null, hashtags: string[], link: strin
 }
 
 /** social.publish — post one approved, rendered video to the Facebook Page. Never posts unapproved content. */
-export async function publishToFacebook(contentId: string, fetchImpl: typeof fetch = fetch) {
+export async function publishToFacebook(contentId: string, fetchImpl: typeof fetch = gwFetch("facebook")) {
   if (!fbConfigured()) throw new Error("Chưa có FB_PAGE_ID / FB_PAGE_TOKEN trong .env");
   const content = await db.content.findUniqueOrThrow({ where: { id: contentId }, include: { videos: true, posts: true } });
   if (!content.approvedAt) throw new Error("Nội dung chưa được duyệt");

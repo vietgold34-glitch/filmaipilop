@@ -32,6 +32,7 @@ export async function companyFacts() {
     `Video đã dựng xong: ${videos}`,
     `30 ngày: ${orders} đơn thật, hoa hồng ${vnd(commission._sum.amountVnd)}, chi phí ${vnd(expenses._sum.amountVnd)}`,
     `Hoạt động gần đây: ${acts.map((a) => `${a.createdAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })} ${a.action}${(a.detail as any)?.job ? " " + (a.detail as any).job : ""}`).join("; ") || "chưa có"}`,
+    `Bộ nhớ chung: ${await (await import("./memory.js")).memoryFacts()}`,
   ].filter(Boolean).join("\n");
 }
 

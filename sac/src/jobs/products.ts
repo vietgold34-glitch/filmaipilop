@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { config } from "../config.js";
 import { db, log } from "../db.js";
 import { productById, productOffers, type ProductOffer } from "../shopee/api.js";
@@ -85,7 +86,7 @@ export function parseShopeeUrl(url: string): { shopId: string; itemId: string } 
 }
 
 /** Follow a short link (s.shopee.vn / shp.ee) one redirect at a time, without loading the page. */
-export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = gwFetch("shopee")): Promise<string> {
   let cur = url.trim();
   for (let i = 0; i < 5 && !parseShopeeUrl(cur); i++) {
     if (!/^https?:\/\/(s\.shopee\.vn|shp\.ee|shope\.ee|vn\.shp\.ee)\//.test(cur)) break;

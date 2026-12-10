@@ -56,7 +56,10 @@ export async function say(from: string, to: string | null, kind: Kind, text: str
   const t = text.replace(/\s+/g, " ").trim().slice(0, 400);
   if (!t) return null;
   const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
-  return db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
+  const m = await db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
+  // Cảnh báo quan trọng gửi thêm Telegram cho CEO thật.
+  if (kind === "ALERT") (await import("../social/telegram.js")).notify(`${SPEAKERS[from]?.name ?? from}: ${t}`).catch(() => {});
+  return m;
 }
 
 export const recent = (after?: string, take = 60) =>

@@ -198,3 +198,14 @@ describe("chế độ video", () => {
     expect(estimateVnd("full", 8).totalVnd).toBeGreaterThan(estimateVnd("half", 8).totalVnd);
   });
 });
+
+import { gwFetch, stats } from "../src/gateway.js";
+describe("API gateway", () => {
+  it("thử lại khi 503 rồi thành công", async () => {
+    let n = 0;
+    const fake = (async () => new Response("x", { status: ++n === 1 ? 503 : 200, headers: { "retry-after": "0.01" } })) as unknown as typeof fetch;
+    const res = await gwFetch("sheets", fake)("http://x");
+    expect(res.status).toBe(200);
+    expect(stats.sheets!.retried).toBe(1);
+  });
+});

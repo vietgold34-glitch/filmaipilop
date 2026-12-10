@@ -202,6 +202,17 @@ route("GET", "/api/radio", async (req) => {
   const { spentTodayVnd, dailyCap } = await import("./budget.js");
   return { speakers: SPEAKERS, messages: await recent(u.searchParams.get("after") ?? undefined), spentToday: await spentTodayVnd(), cap: dailyCap() };
 });
+route("GET", "/api/system", async () => {
+  const { gatewayStatus } = await import("./gateway.js");
+  const queue = await Promise.race([
+    import("./queue.js").then((q) => q.queueStatus()),
+    new Promise((r) => setTimeout(() => r({ error: "Redis không trả lời" }), 3000)),
+  ]).catch((e) => ({ error: String(e.message ?? e) }));
+  const memory = await db.agentMemory.findMany({ orderBy: [{ count: "desc" }, { updatedAt: "desc" }], take: 30 });
+  const { winningHooks } = await import("./agents/memory.js");
+  return { gateway: await gatewayStatus(), queue, memory, hooks: await winningHooks(5) };
+});
+route("POST", "/api/queue/dlq/:id/retry", async (_r, [id]) => (await import("./queue.js")).retryDead(id));
 route("POST", "/api/radio/evening", async () => dispatch("radio.evening"));
 route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));
 route("POST", "/api/jobs/:name", async (_r, [name], b) => dispatch(name, b ?? {}));

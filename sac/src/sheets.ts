@@ -1,3 +1,4 @@
+import { gwFetch } from "./gateway.js";
 /**
  * Ghi kết quả các phòng về Google Sheets làm cơ sở dữ liệu ban đầu (qua Apps Script web app, không cần OAuth).
  * Mỗi bảng upsert theo id nên chạy lại bao nhiêu lần cũng không trùng. Chỉ đẩy các dòng đổi trong SHEETS_DAYS ngày gần đây.
@@ -34,7 +35,7 @@ export async function buildTables(days = Number(process.env.SHEETS_DAYS ?? 30)) 
 }
 
 /** Đọc dòng mới CEO tự thêm vào tab Products (cột id để trống, có Link sản phẩm) và nhập vào SAC (nguồn MANUAL). */
-export async function pullProducts(fetchImpl: typeof fetch = fetch) {
+export async function pullProducts(fetchImpl: typeof fetch = gwFetch("sheets")) {
   const u = new URL(process.env.SHEETS_WEBHOOK_URL!);
   u.searchParams.set("secret", process.env.SHEETS_SECRET ?? "");
   u.searchParams.set("sheet", "Products");
@@ -63,7 +64,7 @@ export async function pullProducts(fetchImpl: typeof fetch = fetch) {
 }
 
 /** sheets.sync — nhập sản phẩm mới từ tab Products, rồi đẩy toàn bộ bảng lên Google Sheets. Không cấu hình thì bỏ qua. */
-export async function syncSheets(fetchImpl: typeof fetch = fetch) {
+export async function syncSheets(fetchImpl: typeof fetch = gwFetch("sheets")) {
   if (!sheetsConfigured()) return { skipped: "chưa có SHEETS_WEBHOOK_URL" };
   const pulled = await pullProducts(fetchImpl).catch((e) => ({ added: 0, errors: [String(e.message ?? e)] }));
   const tables = await buildTables();
