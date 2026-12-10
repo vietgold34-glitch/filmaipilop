@@ -35,16 +35,21 @@ export async function winningHooks(take = 3) {
 
 /** Tóm tắt bộ nhớ chung để đưa vào prompt (ngắn, tiết kiệm token). */
 export async function memoryFacts(productId?: string) {
-  const [qa, over, hooks, vids] = await Promise.all([
+  const [qa, over, hooks, vids, lessons, used] = await Promise.all([
     recall("qa.issue", 5),
     recall("budget.over", 3),
     winningHooks(),
     productId ? db.video.count({ where: { content: { productId } } }) : Promise.resolve(null),
+    recall("conversion.insight", 3),
+    // Kho nội dung: hook đã dùng cho sản phẩm này, để không lặp lại.
+    productId ? db.asset.findMany({ where: { kind: "HOOK", contentId: { in: (await db.content.findMany({ where: { productId }, select: { id: true } })).map((c) => c.id) } }, select: { text: true }, take: 5, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
   ]);
   return [
     vids != null ? `Sản phẩm này đã có ${vids} video.` : "",
     qa.length ? `Lỗi QA hay gặp: ${qa.map((m) => `${m.text} (${m.count} lần)`).join("; ")}.` : "",
     hooks.length ? `Hook từng ra đơn: ${hooks.map((h) => `"${h.hook}" ${h.orders} đơn`).join("; ")}.` : "Chưa có hook nào ra đơn thật.",
+    lessons.length ? `Bài học chuyển đổi: ${lessons.map((m) => m.text).join("; ")}.` : "",
+    used.length ? `Hook đã dùng cho sản phẩm này (đừng lặp): ${used.map((u) => `"${u.text}"`).join("; ")}.` : "",
     over.length ? `Phòng hay vượt ngân sách: ${over.map((m) => `${m.text} (${m.count} lần)`).join("; ")}.` : "",
   ].filter(Boolean).join("\n");
 }

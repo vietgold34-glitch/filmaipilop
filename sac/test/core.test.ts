@@ -209,3 +209,10 @@ describe("API gateway", () => {
     expect(stats.sheets!.retried).toBe(1);
   });
 });
+
+import { newCode } from "../src/library.js";
+describe("kho nội dung", () => {
+  it("ID video duy nhất theo ngày VN", () => {
+    expect(newCode(new Date("2026-12-10T20:00:00Z"))).toMatch(/^SAC-261211-[A-Z0-9]{4}$/);
+  });
+});

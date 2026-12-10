@@ -109,7 +109,7 @@
 <script>
 const PAGES = [
   ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["radio","Bộ đàm nội bộ"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
-  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],["sys","Hệ thống"],
+  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["lib","Kho nội dung"],["social","Social Media"],["auto","Automation Center"],["sys","Hệ thống"],
   ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
 if (token) localStorage.sacToken = token;
@@ -181,6 +181,14 @@ const views = {
           <button class="btn" onclick="sendChat()">Gửi</button></div>
         <div class="row muted" style="padding:0 12px 10px;font-size:12px"><span>🔊 Nhân viên luôn trả lời bằng giọng nói</span>
           <select id="voiceSel" style="padding:4px 8px;font-size:12px" onchange="chatState.voice=this.value"></select><span id="voiceNote"></span></div></div></div>`;
+  },
+  async lib() {
+    const items = await api("/api/library" + (libQ ? "?q=" + encodeURIComponent(libQ) : ""));
+    const K = ["SCRIPT","HOOK","CAPTION","IMAGE","RAW_CLIP","RENDER","THUMBNAIL","VOICE"], KV = {SCRIPT:"Kịch bản",HOOK:"Hook",CAPTION:"Caption",IMAGE:"Ảnh",RAW_CLIP:"Clip gốc",RENDER:"Video dựng",THUMBNAIL:"Thumbnail",VOICE:"Giọng"};
+    return head("Kho nội dung", "Mỗi video một ID duy nhất. Bấm ID để xem toàn bộ lịch sử: các phiên bản kịch bản, hook, ảnh, clip, video dựng, lời bộ đàm.") +
+      `<div class="card"><input id="libQ" placeholder="Tìm ID, hook, sản phẩm" value="${esc(libQ)}" onkeydown="if(event.key==='Enter'){libQ=this.value;go('lib')}" style="width:320px"></div>
+      <div class="card"><table><tr><th>ID</th><th>Sản phẩm</th><th>Hook</th><th>Trạng thái</th>${K.map(k=>`<th>${KV[k]}</th>`).join("")}<th>Bài đăng</th></tr>
+      ${items.map(i=>`<tr><td><a href="#" onclick="libOpen('${esc(i.code||i.id)}');return false"><b>${esc(i.code||"(chưa có)")}</b></a></td><td>${esc(i.product)}</td><td style="max-width:240px">${esc(i.hook||"")}</td><td>${esc(i.status)}</td>${K.map(k=>`<td>${i.assets[k]||""}</td>`).join("")}<td>${i.posts}</td></tr>`).join("")}</table></div><div id="libH"></div>`;
   },
   async sys() {
     const r = await api("/api/system"); const q = r.queue || {};
@@ -457,10 +465,18 @@ window.toggleMic = () => {
 };
 window.openChat = id => { chatState.id = id; go("chat"); };
 
+let libQ = "";
+window.libOpen = async code => {
+  const h = await api("/api/library/" + encodeURIComponent(code)); const el = document.getElementById("libH");
+  const ev = [...h.assets.map(a=>({t:a.createdAt, html:`<b>${esc(a.kind)} v${a.version}</b> ${a.text?esc(a.text.slice(0,300)):""} ${a.path?`<span class="muted" style="font-size:12px">${esc(a.path)}</span>`:""} ${a.meta?.note?`<i class="muted">(${esc(a.meta.note)})</i>`:""}`})),
+    ...h.radio.map(m=>({t:m.createdAt, html:`🔊 <b>${esc(spName(m.from))}</b>: ${esc(m.text)}`}))].sort((a,b)=>a.t<b.t?-1:1);
+  el.innerHTML = `<div class="card"><h3>Lịch sử ${esc(h.content.code||h.content.id)} · ${esc(h.content.product.name)}</h3>${ev.map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="muted" style="font-size:12px">${new Date(e.t).toLocaleString("vi-VN")}</span> ${e.html}</div>`).join("")||'<div class="muted">Chưa có tài sản.</div>'}</div>`;
+  el.scrollIntoView({behavior:"smooth"});
+};
 // ---------- Bộ đàm nội bộ: lời các phòng, Piper nếu có, không thì giọng trình duyệt ----------
 const radioState = { sp: {}, last: null, q: [], busy: false };
 const KIND_VI = { REPORT:["Báo cáo",""], CRITIQUE:["Chỉ trích","warn"], REMIND:["Nhắc nhở","warn"], REPLY:["Đáp lại","off"], ALERT:["Cảnh báo","warn"] };
-const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308" };
+const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308", CONVERSION:"#ec4899" };
 const spName = c => radioState.sp[c]?.name || c;
 function radioRows(ms) {
   if (!ms.length) return `<div class="empty muted">Chưa có ai nói gì. Bộ đàm bắt đầu khi worker chạy (07:00 viết kịch bản + QA soát, 21:00 Phân tích nhận xét).</div>`;

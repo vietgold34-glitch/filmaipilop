@@ -1,6 +1,8 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { makeThumbnail, newCode, saveAsset } from "../library.js";
 import { db, log } from "../db.js";
-import { renderProductShort, renderStoryboard } from "../video/render.js";
+import { PUBLIC_DIR, renderProductShort, renderStoryboard } from "../video/render.js";
 import type { Shot } from "../video/director.js";
 import { shopLabel } from "./content.js";
 
@@ -64,7 +66,13 @@ export async function renderApproved(limit = 5, contentId?: string) {
     await db.video.create({
       data: { contentId: c.id, filePath: r.file, durationSec: r.durationSec, voiceEngine: r.voice ? "piper" : null, renderMs: r.renderMs },
     });
-    await db.content.update({ where: { id: c.id }, data: { status: "READY" } });
+    // Kho nội dung: video dựng + thumbnail + giọng đọc, mỗi lần dựng là một phiên bản.
+    await saveAsset(c.id, "RENDER", { path: r.file, meta: { durationSec: r.durationSec, ai: usedAi } });
+    const thumb = makeThumbnail(r.file);
+    if (thumb) await saveAsset(c.id, "THUMBNAIL", { path: thumb });
+    const wav = join(PUBLIC_DIR, `${c.id}.wav`);
+    if (r.voice && existsSync(wav)) await saveAsset(c.id, "VOICE", { path: wav });
+    await db.content.update({ where: { id: c.id }, data: { status: "READY", code: c.code ?? newCode() } });
     done.push(r.file);
   }
   await log("video.render", { rendered: done.length }, "CONTENT");

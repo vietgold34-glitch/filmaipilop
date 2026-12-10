@@ -20,19 +20,20 @@ export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch
   SOCIAL: { name: "Phân phối", lengthScale: 0.92, pitch: 1.3, rate: 1.1 },
   AFFILIATE: { name: "Link & tracking", lengthScale: 1.0, pitch: 1.05, rate: 1.05 },
   FINANCE: { name: "Phân tích", lengthScale: 1.08, pitch: 0.95, rate: 1.0 },
+  CONVERSION: { name: "Tối ưu chuyển đổi", lengthScale: 0.97, pitch: 1.15, rate: 1.08 },
 };
 export const CODES = Object.keys(SPEAKERS);
 
 const JOB_VI: Record<string, string> = {
   "pipeline.morning": "ca sáng (tìm hàng, viết kịch bản)", "pipeline.evening": "ca tối (kéo đơn, tính tiền)", "product.discover": "săn sản phẩm",
   "product.score": "chấm điểm sản phẩm", "content.script": "viết kịch bản", "video.keyframes": "tạo khung hình AI", "video.clips": "tạo clip AI hook",
-  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày", "sheets.sync": "ghi Google Sheets",
+  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày", "sheets.sync": "ghi Google Sheets", "conversion.review": "soát phễu chuyển đổi",
 };
 /** Phòng nhận bàn giao sau mỗi việc: dây chuyền tìm hàng → kịch bản → QA → video → đăng → link → phân tích. */
-const NEXT: Record<string, string> = { PRODUCT: "CONTENT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CEO", CEO: "CEO" };
+const NEXT: Record<string, string> = { PRODUCT: "CONTENT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CONVERSION", CONVERSION: "CEO", CEO: "CEO" };
 export const deptOfJob = (job: string, dept?: string | null) =>
   job.startsWith("video.") ? "VIDEO" : job.startsWith("social.") ? "SOCIAL" : job.startsWith("product.") ? "PRODUCT" : job.startsWith("content.") ? "CONTENT"
-    : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
+    : job.startsWith("conversion.") ? "CONVERSION" : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
 const brief = (r: unknown) => {
   if (r == null) return "xong";
   if (Array.isArray(r)) return `${r.length} mục`;
@@ -116,7 +117,7 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
 }
 
 const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các phòng AI của SAC (Shopee Affiliate). Phòng Phân tích (FINANCE) đọc số liệu rồi nhắc nhở hoặc chỉ trích các phòng khác; các phòng đáp lại ngắn; CEO chốt.
-Mã phòng được dùng: ${"CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE"}.
+Mã phòng được dùng: ${"CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE, CONVERSION"}.
 Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
 Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown.
 Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","think":"suy nghĩ nội tâm trước khi nói, <= 20 từ","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;

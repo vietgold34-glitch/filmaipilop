@@ -11,6 +11,7 @@ const departments = [
   { code: "CONTENT", name: "Content Production", description: "Kịch bản, giọng đọc, video", staff: [["Content Director", "AI Manager", ["pipeline.morning"]], ["Script Writer", "AI Employee", ["content.script"]], ["Video Director", "AI Team Leader", ["video.keyframes", "video.director", "video.plan"]], ["Video Editor", "AI Employee", ["video.render"]]] },
   { code: "SOCIAL", name: "Social Media", description: "Đăng và đo các kênh", staff: [["Social Manager", "AI Manager", ["social.publish"]]] },
   { code: "SALES", name: "Sales & Conversion", description: "Click → đơn, thử biến thể", staff: [["Sales Manager", "AI Manager", ["sales.ab_review"]]] },
+  { code: "CONVERSION", name: "Conversion Intelligence", description: "Tối ưu chuyển đổi: click → đơn, hook/CTA/giá nào thắng", staff: [["Conversion Lead", "AI Manager", ["conversion.review"]]] },
   { code: "FINANCE", name: "Finance & Analytics", description: "Doanh thu, chi phí, ROI", staff: [["AI CFO", "AI Manager", ["pipeline.evening", "finance.rollup"]], ["Report Clerk", "AI Employee", ["report.sync"]]] },
 ] as const;
 

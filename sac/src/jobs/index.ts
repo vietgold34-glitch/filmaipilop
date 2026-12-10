@@ -31,8 +31,10 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   "pipeline.evening": async () => {
     const r = { orders: await syncConversions(7), ...(await rollup(31)) };
     // Phân tích nhắc nhở/chỉ trích các phòng trên bộ đàm, CEO chốt.
-    return { ...r, radioLines: await (await import("../agents/radio.js")).eveningTalk() };
+    const conversion = await (await import("../agents/conversion.js")).conversionReview().catch((e) => ({ error: String(e.message ?? e) }));
+    return { ...r, conversion, radioLines: await (await import("../agents/radio.js")).eveningTalk() };
   },
   "sheets.sync": async () => (await import("../sheets.js")).syncSheets(),
+  "conversion.review": async () => (await import("../agents/conversion.js")).conversionReview(),
   "radio.evening": async () => (await import("../agents/radio.js")).eveningTalk(),
 };

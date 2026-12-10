@@ -212,6 +212,8 @@ route("GET", "/api/system", async () => {
   const { winningHooks } = await import("./agents/memory.js");
   return { gateway: await gatewayStatus(), queue, memory, hooks: await winningHooks(5) };
 });
+route("GET", "/api/library", async (req) => (await import("./library.js")).libraryList(new URL(req.url!, "http://x").searchParams.get("q") ?? undefined));
+route("GET", "/api/library/:code", async (_r, [code]) => (await import("./library.js")).history(decodeURIComponent(code)));
 route("POST", "/api/queue/dlq/:id/retry", async (_r, [id]) => (await import("./queue.js")).retryDead(id));
 route("POST", "/api/radio/evening", async () => dispatch("radio.evening"));
 route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));

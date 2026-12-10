@@ -246,6 +246,7 @@ model Content {
   shotPlan     Json? // storyboard: per scene voice, setting, camera, surroundings, action, motion, keyframe, clip
   imagesApprovedAt DateTime? // CEO approved paid image generation
   videosApprovedAt DateTime? // CEO approved paid video generation
+  code         String?       @unique // ID video duy nhất để truy xuất lịch sử trong Kho nội dung
   videoMode    String? // hook | half | full (null = VIDEO_MODE trong .env)
   createdAt    DateTime      @default(now())
   videos       Video[]
@@ -434,4 +435,19 @@ model AgentMemory {
   updatedAt DateTime @updatedAt
 
   @@index([topic])
+}
+
+/// Kho nội dung: mọi tài sản của một video (kịch bản, hook, ảnh, clip gốc, video dựng, thumbnail, giọng, caption), có phiên bản.
+/// Truy xuất lịch sử theo Content.code (ID video duy nhất, vd SAC-261210-7K3Q).
+model Asset {
+  id        String   @id @default(cuid())
+  contentId String
+  kind      String // SCRIPT | HOOK | CAPTION | IMAGE | RAW_CLIP | RENDER | THUMBNAIL | VOICE
+  version   Int      @default(1)
+  text      String?
+  path      String? // file trên máy (output/...) hoặc URL
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([contentId, kind])
 }

@@ -10,6 +10,7 @@ import { chat, extractJson } from "../llm.js";
 import { costs, download, falRun, models, recordCost } from "./aiScene.js";
 import { guardSpend } from "../budget.js";
 import { say } from "../agents/radio.js";
+import { saveAsset } from "../library.js";
 
 import { aiScenes, asMode, MODE_VI } from "./mode.js";
 
@@ -131,6 +132,7 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
     s.keyframeUrl = still;
     s.keyframeFile = `${contentId}-key${i + 1}.jpg`;
     await download(still, join(publicDir, s.keyframeFile));
+    await saveAsset(contentId, "IMAGE", { path: join(publicDir, s.keyframeFile), meta: { scene: i + 1, url: still } });
     usd += costs.image;
   }
   await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
@@ -164,6 +166,7 @@ export async function makeClips(contentId: string, publicDir: string) {
     await download(vid.video.url, join(publicDir, s.clipFile));
     s.clipSec = clipSeconds(join(publicDir, s.clipFile));
     s.clipSource = "fal";
+    await saveAsset(contentId, "RAW_CLIP", { path: join(publicDir, s.clipFile), meta: { scene: i + 1, source: "fal", sec: s.clipSec } });
     made++;
     await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
   }
@@ -185,6 +188,7 @@ export async function importClip(contentId: string, n: number, data: Buffer, pub
   writeFileSync(join(publicDir, s.clipFile), data);
   s.clipSec = clipSeconds(join(publicDir, s.clipFile));
   s.clipSource = "flow";
+  await saveAsset(contentId, "RAW_CLIP", { path: join(publicDir, s.clipFile), meta: { scene: n, source: "flow", sec: s.clipSec } });
   await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
   return s;
 }
