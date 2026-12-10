@@ -20,15 +20,15 @@ export async function buildTables(days = Number(process.env.SHEETS_DAYS ?? 30)) 
   return [
     { sheet: "Products", header: ["id", "Nguồn", "Tên", "Giá (đ)", "Hoa hồng %", "Sao", "Đã bán", "Loại shop", "Điểm", "Trạng thái", "Link sản phẩm", "Ngày tìm"],
       rows: products.map((p) => [p.id, p.source, p.name, p.priceVnd, +(p.commissionRate * 100).toFixed(2), p.rating ?? "", p.sales ?? "", p.shopType ?? "", p.score ?? "", p.status, p.productUrl, d(p.discoveredAt)]) },
-    { sheet: "Scripts", header: ["id", "Sản phẩm", "Hook", "Kịch bản", "Caption", "Hashtag", "Trạng thái", "QA / lý do", "Số video", "Ngày viết", "Ngày duyệt"],
+    { sheet: "Kich ban", header: ["id", "Sản phẩm", "Hook", "Kịch bản", "Caption", "Hashtag", "Trạng thái", "QA / lý do", "Số video", "Ngày viết", "Ngày duyệt"],
       rows: contents.map((c) => [c.id, c.product.name, c.hook ?? "", c.script, c.caption ?? "", c.hashtags.join(" "), c.status, c.rejectReason ?? "", c.videos.length, d(c.createdAt), d(c.approvedAt)]) },
-    { sheet: "Links", header: ["id", "Nguồn", "Sản phẩm", "Link", "Kênh", "SubID", "Ngày tạo"],
+    { sheet: "Link", header: ["id", "Nguồn", "Sản phẩm", "Link", "Kênh", "SubID", "Ngày tạo"],
       rows: links.map((l) => [l.id, l.source, l.product.name, l.shortLink, l.platform ?? "", l.subIds.join("|"), d(l.createdAt)]) },
-    { sheet: "Revenue", header: ["id", "Nguồn", "Ngày", "Đơn", "GMV (đ)", "Hoa hồng (đ)", "Chi phí (đ)", "Lãi (đ)"],
+    { sheet: "Doanh thu", header: ["id", "Nguồn", "Ngày", "Đơn", "GMV (đ)", "Hoa hồng (đ)", "Chi phí (đ)", "Lãi (đ)"],
       rows: revenue.map((r) => [r.id, r.source, d(r.date).slice(0, 10), r.orders, r.gmvVnd, r.commissionVnd, r.expenseVnd, r.profitVnd]) },
-    { sheet: "Expenses", header: ["id", "Loại", "Ghi chú", "Số tiền (đ)", "Ngày"],
+    { sheet: "Chi phi", header: ["id", "Loại", "Ghi chú", "Số tiền (đ)", "Ngày"],
       rows: expenses.map((e) => [e.id, e.category, e.note ?? "", e.amountVnd, d(e.date).slice(0, 10)]) },
-    { sheet: "Radio", header: ["id", "Giờ", "Phòng nói", "Nói với", "Loại", "Suy nghĩ", "Lời nói", "Liên quan"],
+    { sheet: "Bo dam", header: ["id", "Giờ", "Phòng nói", "Nói với", "Loại", "Suy nghĩ", "Lời nói", "Liên quan"],
       rows: radio.map((m) => [m.id, d(m.createdAt), m.from, m.to ?? "", m.kind, m.think ?? "", m.text, m.refId ?? ""]) },
   ];
 }
