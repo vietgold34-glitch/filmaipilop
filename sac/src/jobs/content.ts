@@ -1,5 +1,8 @@
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
+import { qaReview, say } from "../agents/radio.js";
+
+const QA_ROUNDS = Number(process.env.QA_ROUNDS ?? 2);
 
 const SYSTEM = `Bạn là biên kịch video viral 60 giây bán hàng tiếng Việt cho Shopee Video, Facebook Reels, TikTok.
 Viết trung thực: không bịa công dụng, không hứa hẹn y tế, không nói "rẻ nhất". Chỉ dùng thông tin được cung cấp.
@@ -73,17 +76,31 @@ export async function writeScripts(limit = 10, productId?: string) {
   const products = await db.product.findMany({ where: { status: "SELECTED", contents: { none: {} }, ...(productId ? { id: productId } : {}) }, take: limit });
   const made = [];
   for (const p of products) {
-    const raw = await chat(SYSTEM, productBrief(p), "content.script");
-    const s = normaliseScript(extractJson<Script>(raw));
+    const brief = productBrief(p);
+    let s = normaliseScript(extractJson<Script>(await chat(SYSTEM, brief, "content.script")));
+    // QA soát trước khi tốn tiền làm video; được bác và trả về Nội dung sửa, tối đa QA_ROUNDS vòng.
+    let qa = await qaReview(brief, s);
+    for (let round = 1; !qa.pass && round <= QA_ROUNDS; round++) {
+      await say("QA", "CONTENT", "CRITIQUE", qa.line);
+      const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "reply": câu bạn đáp lại QA (<= 25 từ).`, "content.rewrite");
+      const fixed = extractJson<Script & { reply?: string }>(raw);
+      s = normaliseScript(fixed);
+      await say("CONTENT", "QA", "REPLY", fixed.reply || "Đã sửa theo góp ý, nhờ chị soát lại.");
+      qa = await qaReview(brief, s);
+    }
     const c = await db.content.create({
       data: {
         productId: p.id, hook: s.hook, script: s.script, caption: s.caption, hashtags: s.hashtags,
         shotPlan: s.scenes.length ? (s.scenes as object[]) : undefined,
+        rejectReason: qa.pass ? null : `QA chưa đạt: ${qa.issues.join("; ")}`,
       },
     });
+    await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
+      qa.pass ? `Kịch bản ${p.name.slice(0, 40)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id);
     made.push(c);
   }
   await log("content.script", { made: made.length }, "CONTENT");
+  if (made.length) await say("CONTENT", "CEO", "REPORT", `Phòng Nội dung xong ${made.length} kịch bản hôm nay, đã qua QA soát.`);
   return made;
 }
 

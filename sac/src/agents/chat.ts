@@ -10,7 +10,7 @@ export interface ChatTurn { role: "ceo" | "ai"; text: string }
 const CONTENT_VI: Record<string, string> = { DRAFT: "nháp chờ duyệt", APPROVED: "đã duyệt", REJECTED: "bị loại", RENDERING: "đang dựng video", READY: "đã có video chờ đăng", PUBLISHED: "đã đăng" };
 
 /** Live company facts the employee may talk about. Only real (non-simulated) numbers. */
-async function companyFacts() {
+export async function companyFacts() {
   const REAL = { source: { not: "SIMULATED" as const } };
   const since = new Date(Date.now() - 30 * 86400_000);
   const [products, top, contents, commission, orders, expenses, acts] = await Promise.all([

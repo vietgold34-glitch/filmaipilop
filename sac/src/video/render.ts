@@ -15,10 +15,14 @@ export const OUT_DIR = join(ROOT, "output", "videos");
  * Free local TTS. TTS_CMD gets the text on stdin and must write a WAV to {out}.
  * Default is Piper with a Vietnamese voice (Kokoro has no Vietnamese).
  */
-export function tts(text: string, outWav: string): boolean {
+export function tts(text: string, outWav: string, opt: { model?: string; lengthScale?: number } = {}): boolean {
   const tpl = process.env.TTS_CMD ?? "piper --model voices/vi_VN-vais1000-medium.onnx --output_file {out}";
   if (tpl === "none") return false;
   const [cmd, ...args] = tpl.split(" ").map((a) => a.replace("{out}", outWav));
+  // Bộ đàm: mỗi phòng một giọng Piper (model khác) và tốc độ khác.
+  const mi = args.indexOf("--model");
+  if (opt.model && mi >= 0) args[mi + 1] = opt.model;
+  if (opt.lengthScale && /piper/i.test(cmd)) args.push("--length_scale", String(opt.lengthScale));
   const r = spawnSync(cmd, args, { input: text, cwd: ROOT, shell: process.platform === "win32" });
   if (r.status !== 0 || !existsSync(outWav)) {
     throw new Error(`TTS lỗi (${tpl}): ${r.stderr?.toString().slice(0, 300) || r.error?.message}`);

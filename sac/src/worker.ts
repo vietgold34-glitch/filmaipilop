@@ -2,6 +2,7 @@ import { Worker } from "bullmq";
 import { connection, installSchedules } from "./queue.js";
 import { jobs } from "./jobs/index.js";
 import { db, log } from "./db.js";
+import { say } from "./agents/radio.js";
 
 async function employeeFor(jobType: string) {
   return db.aiEmployee.findFirst({ where: { jobTypes: { has: jobType } }, orderBy: { rank: "desc" } });
@@ -25,6 +26,12 @@ const worker = new Worker(
     } catch (e) {
       await log("job.failed", { job: job.name, error: String(e) }, undefined, emp?.id);
       if (emp) await db.aiEmployee.update({ where: { id: emp.id }, data: { status: "ERROR" } });
+      // CEO nhắc phòng phụ trách trên bộ đàm (lỗi vượt trần đã được báo riêng).
+      if (!String(e).includes("Vượt trần")) {
+        const dept = emp ? (await db.department.findUnique({ where: { id: emp.departmentId } }))?.code : null;
+        const to = job.name.startsWith("video.") ? "VIDEO" : dept ?? null;
+        await say("CEO", to, "REMIND", `Việc ${job.name} vừa lỗi: ${String((e as Error).message ?? e).slice(0, 120)}. Kiểm tra và báo lại tôi.`).catch(() => {});
+      }
       throw e;
     } finally {
       if (emp) await db.aiEmployee.updateMany({ where: { id: emp.id, status: "ONLINE" }, data: { currentTask: null } });

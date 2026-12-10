@@ -406,3 +406,16 @@ model Character {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
 }
+
+/// Bộ đàm nội bộ: lời các phòng AI nói với nhau khi vận hành (báo cáo, chỉ trích, nhắc nhở). Dashboard đọc thành giọng nói.
+model AgentMessage {
+  id        String   @id @default(cuid())
+  from      String // mã phòng: CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE
+  to        String? // null = cả công ty
+  kind      String // REPORT | CRITIQUE | REMIND | REPLY | ALERT
+  text      String
+  refId     String? // contentId / job liên quan
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -1,0 +1,104 @@
+/**
+ * Bộ đàm nội bộ: các phòng AI nói với nhau khi vận hành (báo cáo, chỉ trích, nhắc nhở).
+ * Lời nói lưu ở AgentMessage, dashboard đọc thành giọng (Piper trên máy, không có thì giọng trình duyệt).
+ */
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { db } from "../db.js";
+import { chat, extractJson } from "../llm.js";
+
+export type Kind = "REPORT" | "CRITIQUE" | "REMIND" | "REPLY" | "ALERT";
+
+/** Mỗi phòng một giọng: Piper dùng lengthScale (>1 chậm hơn) và model riêng nếu có RADIO_VOICE_<MÃ>; trình duyệt dùng pitch/rate. */
+export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch: number; rate: number }> = {
+  CEO: { name: "CEO", lengthScale: 1.1, pitch: 0.8, rate: 0.95 },
+  PRODUCT: { name: "Nghiên cứu sản phẩm", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
+  CONTENT: { name: "Nội dung", lengthScale: 1.0, pitch: 1.2, rate: 1.05 },
+  VIDEO: { name: "Sản xuất video", lengthScale: 0.9, pitch: 1.0, rate: 1.15 },
+  QA: { name: "Tuân thủ QA", lengthScale: 1.05, pitch: 0.9, rate: 1.0 },
+  SOCIAL: { name: "Phân phối", lengthScale: 0.92, pitch: 1.3, rate: 1.1 },
+  AFFILIATE: { name: "Link & tracking", lengthScale: 1.0, pitch: 1.05, rate: 1.05 },
+  FINANCE: { name: "Phân tích", lengthScale: 1.08, pitch: 0.95, rate: 1.0 },
+};
+export const CODES = Object.keys(SPEAKERS);
+
+export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string) {
+  const t = text.replace(/\s+/g, " ").trim().slice(0, 400);
+  if (!t) return null;
+  return db.agentMessage.create({ data: { from, to, kind, text: t, refId } });
+}
+
+export const recent = (after?: string, take = 60) =>
+  db.agentMessage.findMany({ where: after ? { createdAt: { gt: new Date(after) } } : {}, orderBy: { createdAt: "desc" }, take });
+
+/** File WAV của một câu nói (cache). Ném lỗi nếu máy chưa có Piper: dashboard tự dùng giọng trình duyệt. */
+export async function audioFile(id: string) {
+  const m = await db.agentMessage.findUniqueOrThrow({ where: { id } });
+  const { tts, PUBLIC_DIR } = await import("../video/render.js");
+  const dir = join(PUBLIC_DIR, "radio");
+  mkdirSync(dir, { recursive: true });
+  const f = join(dir, `${id}.wav`);
+  if (!existsSync(f)) {
+    const sp = SPEAKERS[m.from] ?? SPEAKERS.CEO;
+    tts(m.text, f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
+  }
+  return f;
+}
+
+/** Lỗi luật cứng, không cần LLM: QA bắt ngay. */
+const BANNED: [RegExp, string][] = [
+  [/tôi đã dùng|mình đã dùng|mình xài|tôi xài|em đã dùng|dùng thử thấy/i, "viết như người đã dùng"],
+  [/rẻ nhất|tốt nhất thị trường|số 1 việt nam/i, "khẳng định tuyệt đối không có căn cứ"],
+  [/chữa (khỏi|bệnh)|trị (dứt|khỏi)|giảm cân cấp tốc|cam kết hiệu quả/i, "hứa hẹn công dụng y tế"],
+  [/giao (trong|ngay|chỉ) \d+|giao hỏa tốc \d/i, "hứa thời gian giao hàng"],
+  [/cookie|đặt đơn ảo|click giùm/i, "vi phạm luật affiliate"],
+];
+export function ruleIssues(text: string) {
+  return BANNED.filter(([re]) => re.test(text)).map(([, why]) => why);
+}
+
+const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát kịch bản video bán hàng Shopee Affiliate trước khi tốn tiền làm video.
+Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
+Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung.
+Trả về DUY NHẤT JSON: {"pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
+
+export interface QaResult { pass: boolean; issues: string[]; line: string }
+
+export async function qaReview(brief: string, c: { hook: string | null; script: string; caption: string | null }): Promise<QaResult> {
+  const hard = ruleIssues(`${c.hook ?? ""} ${c.script} ${c.caption ?? ""}`);
+  try {
+    const r = extractJson<QaResult>(await chat(QA_SYSTEM, `${brief}\n\nHook: ${c.hook}\nKịch bản: ${c.script}\nCaption: ${c.caption}`, "qa.review"));
+    const issues = [...hard, ...(r.issues ?? [])].slice(0, 4);
+    const pass = Boolean(r.pass) && !hard.length;
+    return { pass, issues, line: r.line || (pass ? "Kịch bản đạt, chuyển CEO duyệt." : `Chưa đạt: ${issues.join(", ")}. Sửa lại giúp tôi.`) };
+  } catch {
+    // LLM lỗi: QA vẫn chấm theo luật cứng.
+    return { pass: !hard.length, issues: hard, line: hard.length ? `Kịch bản vi phạm: ${hard.join(", ")}. Viết lại ngay.` : "Kịch bản qua kiểm tra luật cơ bản." };
+  }
+}
+
+const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các phòng AI của SAC (Shopee Affiliate). Phòng Phân tích (FINANCE) đọc số liệu rồi nhắc nhở hoặc chỉ trích các phòng khác; các phòng đáp lại ngắn; CEO chốt.
+Mã phòng được dùng: ${"CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE"}.
+Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
+Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown.
+Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;
+
+/** 21:00: Phân tích nhắc/chỉ trích các phòng dựa trên số liệu thật, CEO chốt. Một lần gọi LLM. */
+export async function eveningTalk() {
+  const { companyFacts } = await import("./chat.js");
+  const facts = await companyFacts();
+  try {
+    const r = extractJson<{ lines: { from: string; to?: string; kind?: string; text: string }[] }>(await chat(EVENING_SYSTEM, `DỮ LIỆU:\n${facts}`, "radio.evening"));
+    let n = 0;
+    for (const l of (r.lines ?? []).slice(0, 8)) {
+      const from = CODES.includes(l.from) ? l.from : "FINANCE";
+      const to = l.to && CODES.includes(l.to) ? l.to : null;
+      const kind = (["CRITIQUE", "REMIND", "REPLY", "REPORT"].includes(String(l.kind)) ? l.kind : "REPORT") as Kind;
+      if (await say(from, to, kind, l.text)) n++;
+    }
+    return n;
+  } catch (e) {
+    await say("FINANCE", "CEO", "REPORT", `Báo cáo tối nay chưa tạo được lời nhận xét do LLM lỗi. Số liệu vẫn đã cập nhật trên dashboard.`);
+    return 0;
+  }
+}

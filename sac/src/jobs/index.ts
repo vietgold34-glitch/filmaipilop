@@ -21,8 +21,17 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
   // Without a niche or Shopee API key the morning run still writes scripts for products added by link.
   "pipeline.morning": async () => ({
     discovered: shopeeConfigured() && (await db.niche.count({ where: { active: true } })) ? await discover(1) : "bỏ qua: chưa có ngách hoặc key Shopee",
-    selected: (await scoreAndSelect()).length,
+    selected: await (async () => {
+      const n = (await scoreAndSelect()).length;
+      await (await import("../agents/radio.js")).say("PRODUCT", "CONTENT", "REPORT", n ? `Sáng nay chọn ${n} sản phẩm, giao phòng Nội dung viết kịch bản.` : "Sáng nay chưa có sản phẩm mới đạt chuẩn. Anh thêm sản phẩm bằng link giúp em.");
+      return n;
+    })(),
     scripts: (await writeScripts()).length,
   }),
-  "pipeline.evening": async () => ({ orders: await syncConversions(7), ...(await rollup(31)) }),
+  "pipeline.evening": async () => {
+    const r = { orders: await syncConversions(7), ...(await rollup(31)) };
+    // Phân tích nhắc nhở/chỉ trích các phòng trên bộ đàm, CEO chốt.
+    return { ...r, radioLines: await (await import("../agents/radio.js")).eveningTalk() };
+  },
+  "radio.evening": async () => (await import("../agents/radio.js")).eveningTalk(),
 };

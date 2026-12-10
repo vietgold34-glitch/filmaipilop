@@ -8,6 +8,12 @@ import { join } from "node:path";
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
 import { costs, download, falRun, models, recordCost } from "./aiScene.js";
+import { guardSpend } from "../budget.js";
+import { say } from "../agents/radio.js";
+
+/** Video lai: chỉ N cảnh đầu có khung hình AI, chỉ M cảnh đầu (hook) thành clip AI; còn lại Remotion dựng từ ảnh sản phẩm (miễn phí). */
+const MAX_KEYFRAMES = () => Number(process.env.AI_KEYFRAMES ?? 2);
+const MAX_CLIPS = () => Number(process.env.AI_CLIPS ?? 1);
 
 export interface Shot {
   setting: string; // where: kitchen counter, office desk...
@@ -35,6 +41,7 @@ export async function ensureCharacter(description = process.env.CHARACTER_DESC ?
 }
 
 export async function createCharacter(name: string, description: string, outDir = join("output", "characters")) {
+  await guardSpend(costs.image, "ảnh nhân vật");
   const out = await falRun<{ images: { url: string }[] }>(models.t2i(), {
     prompt:
       `Photorealistic half-body portrait of ${description}. Facing camera, hands visible and empty, ` +
@@ -111,7 +118,9 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
   mkdirSync(publicDir, { recursive: true });
   let usd = 0;
   for (const [i, s] of shots.entries()) {
+    if (i >= MAX_KEYFRAMES()) break;
     if (s.keyframeUrl && !redo) continue;
+    await guardSpend(costs.image, `khung hình cảnh ${i + 1}`);
     const key = await falRun<{ images: { url: string }[] }>(models.image(), {
       prompt: keyframePrompt(c.product.name, s),
       image_urls: [character.imageUrl, c.product.imageUrl],
@@ -141,8 +150,10 @@ export async function makeClips(contentId: string, publicDir: string) {
   const shots = (c.shotPlan as unknown as Shot[]) ?? [];
   let made = 0;
   for (const [i, s] of shots.entries()) {
+    if (i >= MAX_CLIPS()) break;
     if (s.clipFile) continue;
     if (!s.keyframeUrl) throw new Error(`Cảnh ${i + 1} chưa có khung hình`);
+    await guardSpend(costs.videoPerSec * 5, `clip AI cảnh ${i + 1}`);
     const vid = await falRun<{ video: { url: string } }>(models.video(), {
       prompt: `${s.motion}. The product keeps exactly the same shape and label.`,
       image_url: s.keyframeUrl,
@@ -159,6 +170,7 @@ export async function makeClips(contentId: string, publicDir: string) {
   const usd = costs.videoPerSec * 5 * made;
   if (made) await recordCost(usd, `Video ${contentId} (${made} cảnh)`, models.video());
   await log("video.clips", { contentId, made, usd }, "CONTENT");
+  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI cho hook, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Phần còn lại em dựng bằng Remotion miễn phí.`, contentId);
   return { made, usd };
 }
 

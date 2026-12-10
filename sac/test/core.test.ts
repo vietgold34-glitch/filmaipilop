@@ -164,3 +164,16 @@ describe("oauth", () => {
     expect(t.searchParams.get("code_challenge")).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+import { ruleIssues } from "../src/agents/radio.js";
+import { startOfDayVN } from "../src/budget.js";
+describe("bộ đàm + trần chi phí", () => {
+  it("QA bắt lỗi luật cứng", () => {
+    expect(ruleIssues("Tôi đã dùng và thấy rẻ nhất")).toHaveLength(2);
+    expect(ruleIssues("Bấm giỏ hàng để xem giá")).toHaveLength(0);
+  });
+  it("đầu ngày theo giờ VN", () => {
+    expect(startOfDayVN(new Date("2026-12-10T19:30:00Z")).toISOString()).toBe("2026-12-10T17:00:00.000Z");
+    expect(startOfDayVN(new Date("2026-12-10T16:30:00Z")).toISOString()).toBe("2026-12-09T17:00:00.000Z");
+  });
+});

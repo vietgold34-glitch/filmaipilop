@@ -107,7 +107,7 @@
 <div id="toast"></div>
 <script>
 const PAGES = [
-  ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
+  ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["radio","Bộ đàm nội bộ"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
   ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],
   ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
@@ -180,6 +180,17 @@ const views = {
           <button class="btn" onclick="sendChat()">Gửi</button></div>
         <div class="row muted" style="padding:0 12px 10px;font-size:12px"><label><input type="checkbox" id="autoSpeak" ${chatState.speak?"checked":""} onchange="chatState.speak=this.checked"> Tự đọc câu trả lời</label>
           <select id="voiceSel" style="padding:4px 8px;font-size:12px" onchange="chatState.voice=this.value"></select><span id="voiceNote"></span></div></div></div>`;
+  },
+  async radio() {
+    const r = await api("/api/radio"); radioState.sp = r.speakers;
+    radioState.last = r.messages[0]?.createdAt || radioState.last;
+    return head("Bộ đàm nội bộ", "Các phòng AI nói với nhau khi vận hành: báo cáo, chỉ trích, nhắc nhở. Mỗi phòng một giọng.") +
+      `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label><input type="checkbox" id="rAuto" ${radioState.auto?"checked":""} onchange="radioState.auto=this.checked;localStorage.sacRadio=this.checked?1:0"> Tự đọc câu mới</label>
+        <button class="btn ghost" onclick="playAll()">▶ Nghe lại 10 câu gần nhất</button>
+        <button class="btn ghost" onclick="post('/api/radio/evening').then(()=>toast('Phòng Phân tích đang họp tối'))">Cho Phân tích nhận xét ngay</button>
+        <span class="muted" style="margin-left:auto">Chi phí API hôm nay: <b>${vnd(r.spentToday)}</b>${r.cap?` / trần ${vnd(r.cap)}`:""}</span></div>
+      <div class="card" id="radioList" style="display:flex;flex-direction:column;gap:8px">${radioRows(r.messages)}</div>`;
   },
   async dept() {
     return head("Departments", "Văn phòng AI. Nhân viên chỉ chuyển động \"đang làm\" khi có job thật đang chạy; trang tự cập nhật mỗi 5 giây.") +
@@ -432,6 +443,47 @@ window.toggleMic = () => {
   btn.classList.add("rec"); rec.start();
 };
 window.openChat = id => { chatState.id = id; go("chat"); };
+
+// ---------- Bộ đàm nội bộ: lời các phòng, Piper nếu có, không thì giọng trình duyệt ----------
+const radioState = { sp: {}, last: null, auto: localStorage.sacRadio !== "0", q: [], busy: false };
+const KIND_VI = { REPORT:["Báo cáo",""], CRITIQUE:["Chỉ trích","warn"], REMIND:["Nhắc nhở","warn"], REPLY:["Đáp lại","off"], ALERT:["Cảnh báo","warn"] };
+const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308" };
+const spName = c => radioState.sp[c]?.name || c;
+function radioRows(ms) {
+  if (!ms.length) return `<div class="empty muted">Chưa có ai nói gì. Bộ đàm bắt đầu khi worker chạy (07:00 viết kịch bản + QA soát, 21:00 Phân tích nhận xét).</div>`;
+  return ms.map(m => `<div id="rm-${m.id}" style="display:flex;gap:10px;align-items:flex-start">
+    <span class="av" style="background:${RCOL[m.from]||"#2fa8ff"};--c:${RCOL[m.from]||"#2fa8ff"}">${esc(m.from.slice(0,2))}</span>
+    <div style="flex:1"><b>${esc(spName(m.from))}</b>${m.to?` → ${esc(spName(m.to))}`:""} <span class="badge ${KIND_VI[m.kind]?.[1]||""}">${KIND_VI[m.kind]?.[0]||m.kind}</span>
+      <span class="muted" style="font-size:12px">${new Date(m.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</span>
+      <div>${esc(m.text)}</div></div>
+    <button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick='radioSay(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🔊</button></div>`).join("");
+}
+function radioSay(m) {
+  return new Promise(res => {
+    document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.add("talk");
+    const done = () => { document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); res(); };
+    const a = new Audio(`/api/radio/${m.id}/audio?token=${encodeURIComponent(token)}`);
+    a.onended = done;
+    a.onerror = () => { // không có Piper: giọng trình duyệt, mỗi phòng cao độ/tốc độ riêng
+      if (!("speechSynthesis" in window)) return done();
+      const sp = radioState.sp[m.from] || {}; const u = new SpeechSynthesisUtterance(m.text); u.lang = "vi-VN";
+      const vs = viVoices(); if (vs.length) { const h=[...m.from].reduce((x,c)=>x+c.charCodeAt(0),0); u.voice = vs[h % vs.length]; }
+      u.pitch = sp.pitch || 1; u.rate = sp.rate || 1; u.onend = u.onerror = done; speechSynthesis.speak(u);
+    };
+    a.play().catch(a.onerror);
+  });
+}
+async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length) await radioSay(radioState.q.shift()); radioState.busy = false; }
+window.playAll = async () => { const r = await api("/api/radio"); radioState.q.push(...r.messages.slice(0,10).reverse()); radioPump(); };
+setInterval(async () => {
+  if (!document.getElementById("radioList") || !radioState.last) return;
+  try {
+    const r = await api("/api/radio?after=" + encodeURIComponent(radioState.last)); if (!r.messages.length) return;
+    radioState.last = r.messages[0].createdAt;
+    document.getElementById("radioList").insertAdjacentHTML("afterbegin", radioRows(r.messages));
+    if (radioState.auto) { radioState.q.push(...[...r.messages].reverse()); radioPump(); }
+  } catch {}
+}, 5000);
 
 // ---------- Department stand-up: leads talk to each other out loud ----------
 const meetState = { on: false, run: 0 };

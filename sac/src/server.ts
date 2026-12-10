@@ -186,6 +186,13 @@ route("POST", "/api/tasks", async (_r, _p, b) => {
   return task;
 });
 
+route("GET", "/api/radio", async (req) => {
+  const u = new URL(req.url!, "http://x");
+  const { recent, SPEAKERS } = await import("./agents/radio.js");
+  const { spentTodayVnd, dailyCap } = await import("./budget.js");
+  return { speakers: SPEAKERS, messages: await recent(u.searchParams.get("after") ?? undefined), spentToday: await spentTodayVnd(), cap: dailyCap() };
+});
+route("POST", "/api/radio/evening", async () => dispatch("radio.evening"));
 route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));
 route("POST", "/api/jobs/:name", async (_r, [name], b) => dispatch(name, b ?? {}));
 
@@ -227,6 +234,16 @@ const server = createServer(async (req, res) => {
         if (!v || !existsSync(v.filePath)) return send(res, 404, { error: "Không có video" });
         res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": statSync(v.filePath).size });
         return createReadStream(v.filePath).pipe(res);
+      }
+      const ra = url.pathname.match(/^\/api\/radio\/([\w-]+)\/audio$/);
+      if (ra) {
+        try {
+          const f = await (await import("./agents/radio.js")).audioFile(ra[1]);
+          res.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": statSync(f).size });
+          return createReadStream(f).pipe(res);
+        } catch {
+          return send(res, 404, { error: "Chưa có Piper: dùng giọng trình duyệt" });
+        }
       }
       const up = url.pathname.match(/^\/api\/contents\/([^/]+)\/scenes\/(\d+)\/clip$/);
       if (up && req.method === "PUT") {
