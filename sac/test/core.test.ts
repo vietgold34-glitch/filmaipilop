@@ -177,3 +177,14 @@ describe("bộ đàm + trần chi phí", () => {
     expect(startOfDayVN(new Date("2026-12-10T16:30:00Z")).toISOString()).toBe("2026-12-09T17:00:00.000Z");
   });
 });
+
+import { bestHook, scoreHook } from "../src/hookScore.js";
+describe("chấm hook yt-script", () => {
+  it("hook cụ thể, gọi người xem, tò mò thắng hook sáo rỗng", () => {
+    const good = "Chị em mặc váy bó đừng mắc lỗi này, vì sao 12.000 người chọn?";
+    const bad = "Sản phẩm tuyệt vời đỉnh cao";
+    expect(scoreHook(good).total).toBeGreaterThan(scoreHook(bad).total);
+    expect(scoreHook(bad).verdict).toBe("YẾU");
+    expect(bestHook([{ text: bad }, { text: good }])!.text).toBe(good);
+  });
+});

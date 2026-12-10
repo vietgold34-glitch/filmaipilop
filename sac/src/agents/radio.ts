@@ -6,6 +6,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../db.js";
 import { chat, extractJson } from "../llm.js";
+import { ATTR_VI, scoreHook } from "../hookScore.js";
 
 export type Kind = "REPORT" | "CRITIQUE" | "REMIND" | "REPLY" | "ALERT";
 
@@ -58,6 +59,7 @@ export function ruleIssues(text: string) {
 }
 
 const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát kịch bản video bán hàng Shopee Affiliate trước khi tốn tiền làm video.
+Chấm thêm theo skill yt-script: hook phải nói ngay sản phẩm giải quyết gì, mở câu hỏi chưa đóng, một ý, cụ thể, gọi đúng người xem; có câu bẻ lái sau hook (không chào hỏi, không xin follow); có cảnh trả thưởng giao đúng thứ hook hứa; kết bằng đúng MỘT lời kêu gọi. Không dùng công thức "tôi đã thử" hay bịa kết quả người khác.
 Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
 Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung.
 Trả về DUY NHẤT JSON: {"pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
@@ -66,6 +68,9 @@ export interface QaResult { pass: boolean; issues: string[]; line: string }
 
 export async function qaReview(brief: string, c: { hook: string | null; script: string; caption: string | null }): Promise<QaResult> {
   const hard = ruleIssues(`${c.hook ?? ""} ${c.script} ${c.caption ?? ""}`);
+  // Hook YẾU (< 55 theo yt-script) là lỗi bắt buộc sửa.
+  const hs = scoreHook(c.hook ?? "");
+  if (hs.verdict === "YẾU") hard.push(`hook yếu ${hs.total} điểm, thiếu ${ATTR_VI[hs.weakest]}`);
   try {
     const r = extractJson<QaResult>(await chat(QA_SYSTEM, `${brief}\n\nHook: ${c.hook}\nKịch bản: ${c.script}\nCaption: ${c.caption}`, "qa.review"));
     const issues = [...hard, ...(r.issues ?? [])].slice(0, 4);

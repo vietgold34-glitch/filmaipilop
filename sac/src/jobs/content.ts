@@ -1,6 +1,7 @@
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
 import { qaReview, say } from "../agents/radio.js";
+import { bestHook, scoreHook, ATTR_VI } from "../hookScore.js";
 
 const QA_ROUNDS = Number(process.env.QA_ROUNDS ?? 2);
 
@@ -10,11 +11,15 @@ KHÔNG viết ở ngôi người đã dùng ("tôi đã dùng", "mình xài th�
 KHÔNG nói thời gian giao hàng cụ thể; chỉ được nói "giao qua Shopee, đổi trả theo chính sách Shopee".
 Cấu trúc viral 60 giây, 8-10 cảnh, mỗi cảnh 5-8 giây, tổng lời đọc 140-170 từ:
 1) Hook 0-3s gây tò mò/chạm nỗi đau; 2) vấn đề quen thuộc; 3) sản phẩm xuất hiện như giải pháp; 4-6) 3 điểm nổi bật cho thấy cách dùng thật (cầm, mở, dùng); 7) bằng chứng: số sao, lượt bán, loại shop; 8) mua có yên tâm không: giao và đổi trả qua Shopee; 9) kêu gọi bấm giỏ hàng.
-BẮT BUỘC: cảnh 1 là HOOK (role "hook"): lời đọc <= 12 từ, câu hỏi/khẳng định gây tò mò, nói trong 3 giây, hình ảnh mạnh nhất.
+BẮT BUỘC: cảnh 1 là HOOK (role "hook"): lời đọc 6-14 từ, nói trong 3 giây, hình ảnh mạnh nhất.
+HOOK theo skill yt-script: 3 giây đầu là toàn bộ công việc. Hook phải (a) nói ngay sản phẩm giải quyết chuyện gì, (b) mở một câu hỏi người xem chưa đóng được, (c) cho thấy phần thưởng có thật trong 5 giây đầu. Một ý duy nhất, cụ thể thắng to tát (có số, tên, tình huống), gọi đúng người xem (bạn/chị em/mẹ bỉm...) trong 6 từ đầu, nêu cái giá nếu cứ làm như cũ. Không mở đầu bằng chào hỏi hay xin follow. Tránh từ sáo rỗng: tuyệt vời, đỉnh cao, siêu phẩm, thần thánh, bí mật.
+Viết 5 hook theo 5 công thức KHÁC NHAU trong danh sách: Con số (chỉ số có trong thông tin), Sai lầm (gọi tên lỗi người xem đang mắc), Lật ngược số đông, Tiết lộ, Đồng hồ (thời gian thật), Câu hỏi (đúng câu người xem gõ tìm), Trước-Sau, Cảnh báo (cái giá sắp trả), Danh sách, Bằng chứng (số sao/lượt bán thật), A vs B, Gọi đích danh.
+CẤM công thức "Tôi đã thử", "Kết quả người khác", "Người trong cuộc" (sẽ thành bịa trải nghiệm hoặc bịa nguồn).
+Nhịp sau hook: cảnh 2 là câu bẻ lái nói video sẽ cho xem gì rồi làm luôn; thân bài mỗi cảnh một ý; có cảnh TRẢ THƯỞNG giao đúng thứ hook đã hứa; kết bằng MỘT lời kêu gọi duy nhất.
 BẮT BUỘC: cảnh cuối là CTA (role "cta"): kêu gọi bấm giỏ hàng/link bên dưới để xem giá và đánh giá, hình người dẫn chỉ xuống dưới.
 Mỗi cảnh có hình ảnh khác nhau (đổi góc máy/bối cảnh) để giữ người xem.
 Trả về DUY NHẤT JSON:
-{"hook": string (<= 12 từ), "caption": string (<= 150 ký tự), "hashtags": string[] (3-5, không dấu #),
+{"hooks": [{"formula": string, "text": string}] (đúng 5), "hook": string (hook bạn chọn), "caption": string (<= 150 ký tự), "hashtags": string[] (3-5, không dấu #),
  "scenes": [{"role": "hook"|"body"|"cta", "voice": string (lời đọc tiếng Việt của cảnh), "setting": string (English, nơi chốn cụ thể), "camera": string (English, cỡ cảnh + góc máy), "surroundings": string (English, 3-5 đồ vật, ánh sáng), "action": string (English, người dẫn làm gì với sản phẩm, sản phẩm thấy rõ), "motion": string (English, chuyển động máy + chủ thể trong 5 giây)}]}`;
 
 export interface SceneIn {
@@ -29,6 +34,7 @@ export interface SceneIn {
 
 export interface Script {
   hook: string;
+  hooks?: { formula?: string; text: string }[];
   script?: string;
   caption: string;
   hashtags: string[];
@@ -39,7 +45,11 @@ export const CTA_VOICE = "Bấm vào giỏ hàng bên dưới để xem giá và
 
 /** Normalise LLM output: script = all scene voices; drop scenes without a voice line. */
 export function normaliseScript(s: Script): Required<Pick<Script, "hook" | "caption" | "hashtags">> & { script: string; scenes: SceneIn[] } {
+  // Chấm 5 hook theo yt-script, giữ hook điểm cao nhất (so cả hook LLM tự chọn).
+  const best = bestHook([...(s.hooks ?? []), ...(s.hook ? [{ formula: "tự chọn", text: s.hook }] : [])]);
+  if (best) s.hook = best.text.trim();
   const scenes = (s.scenes ?? []).filter((x) => x && typeof x.voice === "string" && x.voice.trim());
+  if (best && s.hooks?.length && scenes[0]?.role === "hook") scenes[0].voice = s.hook;
   if (scenes.length) {
     // Guarantee a hook opening and a CTA ending even if the LLM forgot them.
     if (scenes[0].role !== "hook") {
@@ -97,6 +107,8 @@ export async function writeScripts(limit = 10, productId?: string) {
     });
     await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
       qa.pass ? `Kịch bản ${p.name.slice(0, 40)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id);
+    const hs = scoreHook(s.hook);
+    await say("CONTENT", "QA", "REPORT", `Hook chọn: "${s.hook}". Điểm ${hs.total}, ${hs.verdict}, yếu nhất là ${ATTR_VI[hs.weakest]}.`, c.id);
     made.push(c);
   }
   await log("content.script", { made: made.length }, "CONTENT");
