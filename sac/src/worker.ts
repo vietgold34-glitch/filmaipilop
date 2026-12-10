@@ -2,7 +2,7 @@ import { Worker } from "bullmq";
 import { connection, installSchedules } from "./queue.js";
 import { jobs } from "./jobs/index.js";
 import { db, log } from "./db.js";
-import { say } from "./agents/radio.js";
+import { jobDone, jobStart, say } from "./agents/radio.js";
 
 async function employeeFor(jobType: string) {
   return db.aiEmployee.findFirst({ where: { jobTypes: { has: jobType } }, orderBy: { rank: "desc" } });
@@ -19,8 +19,12 @@ const worker = new Worker(
       return { skipped: "employee paused" };
     }
     if (emp) await db.aiEmployee.update({ where: { id: emp.id }, data: { status: "ONLINE", currentTask: job.name } });
+    const deptCode = emp ? (await db.department.findUnique({ where: { id: emp.departmentId } }))?.code : null;
+    // Bắt buộc nói: mọi việc đều có lời trao đổi được đọc thành tiếng trên dashboard.
+    await jobStart(job.name, deptCode).catch(() => {});
     try {
       const result = await run(job.data);
+      await jobDone(job.name, result, deptCode).catch(() => {});
       await log("job.done", { job: job.name, result }, undefined, emp?.id);
       return result;
     } catch (e) {

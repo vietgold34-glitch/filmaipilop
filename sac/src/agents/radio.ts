@@ -23,6 +23,35 @@ export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch
 };
 export const CODES = Object.keys(SPEAKERS);
 
+const JOB_VI: Record<string, string> = {
+  "pipeline.morning": "ca sáng (tìm hàng, viết kịch bản)", "pipeline.evening": "ca tối (kéo đơn, tính tiền)", "product.discover": "săn sản phẩm",
+  "product.score": "chấm điểm sản phẩm", "content.script": "viết kịch bản", "video.keyframes": "tạo khung hình AI", "video.clips": "tạo clip AI hook",
+  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày",
+};
+/** Phòng nhận bàn giao sau mỗi việc: dây chuyền tìm hàng → kịch bản → QA → video → đăng → link → phân tích. */
+const NEXT: Record<string, string> = { PRODUCT: "CONTENT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CEO", CEO: "CEO" };
+export const deptOfJob = (job: string, dept?: string | null) =>
+  job.startsWith("video.") ? "VIDEO" : job.startsWith("social.") ? "SOCIAL" : job.startsWith("product.") ? "PRODUCT" : job.startsWith("content.") ? "CONTENT"
+    : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
+const brief = (r: unknown) => {
+  if (r == null) return "xong";
+  if (Array.isArray(r)) return `${r.length} mục`;
+  if (typeof r === "object") return Object.entries(r as object).slice(0, 3).map(([k, v]) => `${k} ${typeof v === "object" ? (Array.isArray(v) ? v.length : "ok") : v}`).join(", ");
+  return String(r).slice(0, 60);
+};
+
+/** Bắt buộc: MỌI việc đều có lời trao đổi thành tiếng. Mở việc: phòng làm báo, CEO đáp. Xong việc: báo kết quả, phòng kế tiếp nhận bàn giao. Không gọi LLM (không tốn token). */
+export async function jobStart(job: string, dept?: string | null) {
+  const d = deptOfJob(job, dept), v = JOB_VI[job] ?? job;
+  await say(d, "CEO", "REPORT", `Phòng ${SPEAKERS[d].name} bắt đầu ${v}.`, job, `Đến lượt mình: ${v}. Kiểm tra đầu vào trước khi chạy.`);
+  await say("CEO", d, "REPLY", `Rõ. Làm đúng luật, có vướng thì báo ngay.`, job, `Theo dõi ${v}, sẵn sàng dừng nếu lỗi hoặc tốn tiền.`);
+}
+export async function jobDone(job: string, result: unknown, dept?: string | null) {
+  const d = deptOfJob(job, dept), v = JOB_VI[job] ?? job, nx = NEXT[d] ?? "CEO", b = brief(result);
+  await say(d, nx, "REPORT", `Xong ${v}: ${b}. Chuyển phòng ${SPEAKERS[nx].name}.`, job, `Kết quả ${b}. Bàn giao để dây chuyền không đứng.`);
+  if (nx !== d) await say(nx, d, "REPLY", `Phòng ${SPEAKERS[nx].name} nhận rồi, sẽ soát lại trước khi làm tiếp.`, job, `Nhận ${b} từ ${SPEAKERS[d].name}, phải tự kiểm tra lại.`);
+}
+
 export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string, think?: string) {
   const t = text.replace(/\s+/g, " ").trim().slice(0, 400);
   if (!t) return null;
