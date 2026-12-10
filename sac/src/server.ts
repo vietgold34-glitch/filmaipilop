@@ -246,6 +246,7 @@ const server = createServer(async (req, res) => {
     if (oa) {
       const o = await import("./social/oauth.js");
       const p = oa[1] as "youtube" | "tiktok";
+      if (oa[2] === "start" && TOKEN && url.searchParams.get("token") !== TOKEN) return send(res, 401, { error: "Sai token" });
       if (oa[2] === "start") { res.writeHead(302, { Location: o.startUrl(p) }); return res.end(); }
       const err = url.searchParams.get("error_description") ?? url.searchParams.get("error");
       const msg = err ? `Lỗi: ${err}` : `Đã kết nối ${await o.handleCallback(p, url.searchParams.get("code") ?? "", url.searchParams.get("state") ?? "") ?? ""}`;

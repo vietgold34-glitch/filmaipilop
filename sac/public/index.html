@@ -252,7 +252,7 @@ const views = {
     const card = (k, name, icon, guide) => { const c = ch[k]; return `<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${icon} ${name}</b>
       ${c.connected?`<span class="badge">Đã kết nối</span>`:c.configured?`<span class="badge warn">Chưa đăng nhập</span>`:`<span class="badge off">Chưa cấu hình</span>`}</div>
       <div class="muted" style="font-size:13px;margin:8px 0">${c.account?`Tài khoản: <b>${esc(c.account)}</b>`:""}</div>
-      ${k==="facebook"?"":c.configured?`<div class="row"><a class="btn" href="/oauth/${k}/start" style="text-decoration:none">${c.connected?"Kết nối lại":"Kết nối"}</a>${c.connected?`<button class="btn ghost" onclick="disconnectCh('${k}')">Ngắt</button>`:""}</div>`:""}
+      ${k==="facebook"?"":c.configured?`<div class="row"><a class="btn" href="/oauth/${k}/start?token=${encodeURIComponent(token)}" style="text-decoration:none">${c.connected?"Kết nối lại":"Kết nối"}</a>${c.connected?`<button class="btn ghost" onclick="disconnectCh('${k}')">Ngắt</button>`:""}</div>`:""}
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Cách thiết lập</summary><div style="font-size:13px;line-height:1.6">${guide(c)}</div></details></div>`; };
     return head("Social Media", "Chỉ đăng nội dung CEO đã duyệt, tối đa 3 bài/ngày mỗi kênh, cảnh AI được gắn nhãn. Shopee Video đăng tay trong app Shopee.") + `
     <div class="grid k3">${kpi("Đã đăng", s.pipeline.published)}${kpi("Sẵn sàng đăng", s.pipeline.readyToPost)}${kpi("Kênh đã kết nối", ["facebook","youtube","tiktok"].filter(k=>ch[k].connected).length + "/3")}</div>
