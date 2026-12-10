@@ -23,10 +23,10 @@ export async function guardSpend(usd: number, what: string) {
   const est = Math.round(usd * usdVnd());
   const { say } = await import("./agents/radio.js");
   if (spent + est > cap) {
-    await say("CEO", "VIDEO", "ALERT", `Dừng lại. Hôm nay đã tiêu ${spent.toLocaleString("vi-VN")} đồng, làm thêm ${what} sẽ vượt trần ${cap.toLocaleString("vi-VN")} đồng. Mai làm tiếp.`);
+    await say("CEO", "VIDEO", "ALERT", `Dừng lại. Hôm nay đã tiêu ${spent.toLocaleString("vi-VN")} đồng, làm thêm ${what} sẽ vượt trần ${cap.toLocaleString("vi-VN")} đồng. Mai làm tiếp.`, undefined, `Đã tiêu ${spent}, cần thêm ${est}, trần ${cap}: phải chặn.`);
     throw new Error(`Vượt trần chi phí ngày ${cap}đ (đã tiêu ${spent}đ, cần thêm ${est}đ cho ${what})`);
   }
   if (spent + est > cap * 0.8 && spent <= cap * 0.8) {
-    await say("CEO", "VIDEO", "REMIND", `Nhắc phòng Sản xuất: đã dùng hơn 80 phần trăm ngân sách hôm nay. Chỉ làm video cho sản phẩm chắc ăn thôi.`);
+    await say("CEO", "VIDEO", "REMIND", `Nhắc phòng Sản xuất: đã dùng hơn 80 phần trăm ngân sách hôm nay. Chỉ làm video cho sản phẩm chắc ăn thôi.`, undefined, `Tiêu ${spent + est}/${cap} đồng, sắp chạm trần.`);
   }
 }

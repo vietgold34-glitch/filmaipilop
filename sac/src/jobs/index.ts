@@ -23,7 +23,7 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
     discovered: shopeeConfigured() && (await db.niche.count({ where: { active: true } })) ? await discover(1) : "bỏ qua: chưa có ngách hoặc key Shopee",
     selected: await (async () => {
       const n = (await scoreAndSelect()).length;
-      await (await import("../agents/radio.js")).say("PRODUCT", "CONTENT", "REPORT", n ? `Sáng nay chọn ${n} sản phẩm, giao phòng Nội dung viết kịch bản.` : "Sáng nay chưa có sản phẩm mới đạt chuẩn. Anh thêm sản phẩm bằng link giúp em.");
+      await (await import("../agents/radio.js")).say("PRODUCT", "CONTENT", "REPORT", n ? `Sáng nay chọn ${n} sản phẩm, giao phòng Nội dung viết kịch bản.` : "Sáng nay chưa có sản phẩm mới đạt chuẩn. Anh thêm sản phẩm bằng link giúp em.", undefined, `Lọc theo sao, giá, hoa hồng: ${n} sản phẩm đạt${shopeeConfigured() ? "" : ", chưa có API Shopee nên chỉ có hàng thêm bằng link"}.`);
       return n;
     })(),
     scripts: (await writeScripts()).length,

@@ -79,6 +79,7 @@
   .msgs { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
   .msg { max-width:72%; padding:10px 14px; border-radius:16px; font-size:15px; line-height:1.45; } .msg.ceo { align-self:flex-end; background:var(--orange); border-bottom-right-radius:4px; }
   .msg.ai { align-self:flex-start; background:#13224f; border:1px solid var(--line); border-bottom-left-radius:4px; } .msg .acts { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .think { font-style:italic; font-size:12.5px; color:var(--muted); opacity:.85; margin:2px 0 3px; }
   .msg.ai.typing:after { content:"● ● ●"; letter-spacing:2px; animation:blink 1s infinite; } @keyframes blink { 50% { opacity:.3; } }
   .cbar { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); } .cbar input { flex:1; }
   .mic { width:44px; border-radius:50%; padding:0; font-size:18px; } .mic.rec { background:#ef4444; animation:ring2 1s infinite; } @keyframes ring2 { 50% { box-shadow:0 0 0 8px #ef444433; } }
@@ -407,7 +408,7 @@ function renderChat() {
     <button class="btn ghost" style="margin-left:auto" onclick="clearChat()">Xóa hội thoại</button>`;
   const h = chatState.hist[e.id] || [];
   document.getElementById("msgs").innerHTML = (h.length ? "" : `<div class="muted empty">Hỏi ${esc(e.name)} bất cứ điều gì về công việc, ví dụ: "Hôm nay phòng em làm được gì?"</div>`) +
-    h.map((m, i) => `<div class="msg ${m.role}">${esc(m.text)}${m.role==="ai" ? `<div class="acts"><button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick="replay(${i})">🔊 Nghe lại</button>${m.job && !m.ran ? `<button class="btn" style="padding:3px 9px;font-size:12px" onclick="runFromChat(${i})">▶ Cho chạy: ${esc(jobVi(m.job))}</button>` : m.ran ? `<span class="badge">Đã giao việc</span>` : ""}</div>` : ""}</div>`).join("") +
+    h.map((m, i) => `<div class="msg ${m.role}">${m.think?`<div class="think">💭 ${esc(m.think)}</div>`:""}${esc(m.text)}${m.role==="ai" ? `<div class="acts"><button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick="replay(${i})">🔊 Nghe lại</button>${m.job && !m.ran ? `<button class="btn" style="padding:3px 9px;font-size:12px" onclick="runFromChat(${i})">▶ Cho chạy: ${esc(jobVi(m.job))}</button>` : m.ran ? `<span class="badge">Đã giao việc</span>` : ""}</div>` : ""}</div>`).join("") +
     (chatState.pending ? `<div class="msg ai typing"></div>` : "");
   const box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight;
   fillVoices();
@@ -421,7 +422,7 @@ window.sendChat = async (text) => {
   const e = chatState.emps.find(x => x.id === chatState.id); const h = (chatState.hist[e.id] ||= []);
   const history = h.slice(-8).map(({ role, text }) => ({ role, text }));
   h.push({ role: "ceo", text: msg }); chatState.pending = true; renderChat();
-  try { const r = await post("/api/chat", { employeeId: e.id, message: msg, history }); h.push({ role: "ai", text: r.reply, job: r.job }); speak(r.reply, e); }
+  try { const r = await post("/api/chat", { employeeId: e.id, message: msg, history }); h.push({ role: "ai", text: r.reply, think: r.think, job: r.job }); speak(r.reply, e); }
   catch (err) { h.push({ role: "ai", text: "Em chưa trả lời được: " + err.message }); }
   chatState.pending = false; saveChat(); if (current === "chat") renderChat();
 };
@@ -455,7 +456,7 @@ function radioRows(ms) {
     <span class="av" style="background:${RCOL[m.from]||"#2fa8ff"};--c:${RCOL[m.from]||"#2fa8ff"}">${esc(m.from.slice(0,2))}</span>
     <div style="flex:1"><b>${esc(spName(m.from))}</b>${m.to?` → ${esc(spName(m.to))}`:""} <span class="badge ${KIND_VI[m.kind]?.[1]||""}">${KIND_VI[m.kind]?.[0]||m.kind}</span>
       <span class="muted" style="font-size:12px">${new Date(m.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</span>
-      <div>${esc(m.text)}</div></div>
+      ${m.think?`<div class="think">💭 ${esc(m.think)}</div>`:""}<div>${esc(m.text)}</div></div>
     <button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick='radioSay(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🔊</button></div>`).join("");
 }
 function radioSay(m) {
@@ -515,7 +516,7 @@ window.startMeeting = async () => {
   btn.textContent = "Đang triệu tập…"; log.innerHTML = `<div class="muted">AI CEO đang gọi các trưởng phòng vào họp…</div>`; acts.innerHTML = "";
   try {
     const r = await post("/api/meeting", { topic: document.getElementById("mTopic").value });
-    log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${esc(l.text)}</div>`).join("");
+    log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${l.think?`<div class="think">💭 ${esc(l.think)}</div>`:""}${esc(l.text)}</div>`).join("");
     btn.textContent = "Đang họp…";
     for (let i = 0; i < r.lines.length && meetState.run === run; i++) {
       document.querySelectorAll(".meet .ln.now").forEach(x => x.classList.remove("now"));

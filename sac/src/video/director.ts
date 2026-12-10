@@ -170,7 +170,7 @@ export async function makeClips(contentId: string, publicDir: string) {
   const usd = costs.videoPerSec * 5 * made;
   if (made) await recordCost(usd, `Video ${contentId} (${made} cảnh)`, models.video());
   await log("video.clips", { contentId, made, usd }, "CONTENT");
-  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI cho hook, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Phần còn lại em dựng bằng Remotion miễn phí.`, contentId);
+  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI cho hook, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Phần còn lại em dựng bằng Remotion miễn phí.`, contentId, `Chỉ ${MAX_CLIPS()} cảnh hook cần clip AI, cảnh khác dùng ảnh sản phẩm cho rẻ.`);
   return { made, usd };
 }
 

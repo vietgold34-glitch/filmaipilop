@@ -46,23 +46,25 @@ export async function talk(employeeId: string, message: string, history: ChatTur
     `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn hàng, hoa hồng hay kết quả. Không có số liệu thì nói thẳng là chưa có và cần làm gì để có.`,
     `Không tự cam kết thu nhập. Tuân thủ luật Shopee Affiliate: không đơn ảo, không spam, chỉ dùng API hợp lệ.`,
     offer.length ? `Nếu nên chạy một việc ngay, đặt "job" là một trong: ${offer.join(", ")}. CEO sẽ bấm nút xác nhận. Không thì để null.` : `Bạn không tự chạy job; "job" luôn là null.`,
-    `Trả về JSON: {"reply": "...", "job": null}`,
+    `Trước khi trả lời, suy nghĩ nội tâm ngắn (think, <= 20 từ): bạn thấy gì trong dữ liệu, định trả lời thế nào.`,
+    `Trả về JSON: {"think": "...", "reply": "...", "job": null}`,
   ].join("\n");
   const convo = history.slice(-8).map((t) => `${t.role === "ceo" ? "CEO" : emp.name}: ${t.text}`).join("\n");
   const user = `DỮ LIỆU CÔNG TY (thật, cập nhật lúc này):\n${await companyFacts()}\n\n${convo ? `Hội thoại trước:\n${convo}\n\n` : ""}CEO: ${message}`;
   const raw = await chat(system, user, "agent.chat");
-  let reply = raw.trim(), job: string | null = null;
+  let reply = raw.trim(), job: string | null = null, think = "";
   try {
-    const j = extractJson<{ reply?: string; job?: string | null }>(raw);
+    const j = extractJson<{ reply?: string; job?: string | null; think?: string }>(raw);
     if (j?.reply) reply = j.reply;
+    think = String(j?.think ?? "").slice(0, 200);
     if (j?.job && offer.includes(j.job)) job = j.job;
   } catch { /* model answered in plain text */ }
   reply = reply.replace(/[*#_`]/g, "").trim();
   await db.activityLog.create({ data: { employeeId: emp.id, department: emp.department.code, action: "agent.chat", detail: { q: message.slice(0, 200) } } });
-  return { reply, job, employee: { id: emp.id, name: emp.name, title: emp.title } };
+  return { reply, think, job, employee: { id: emp.id, name: emp.name, title: emp.title } };
 }
 
-export interface MeetingLine { employeeId: string; name: string; dept: string; text: string }
+export interface MeetingLine { employeeId: string; name: string; dept: string; text: string; think?: string }
 
 /** Department stand-up: one LLM call writes a short spoken discussion between department leads, grounded in real company data.
  *  Action items are only offered (free jobs), the CEO confirms them. */
@@ -78,16 +80,16 @@ export async function meeting(topic?: string) {
     `Các phòng phải TRAO ĐỔI với nhau thật sự: hỏi, trả lời, giao việc cho phòng khác, nêu vướng mắc. Theo dây chuyền: tìm sản phẩm → kịch bản/video → link → đăng → đơn → doanh thu.`,
     `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn, hoa hồng hay kết quả; chưa có thì nói chưa có và cần gì. Không markdown, không emoji.`,
     `Cuối cùng đề xuất tối đa 3 việc nên chạy, chọn trong: ${offer.join(", ") || "(không có)"}.`,
-    `Trả về JSON: {"lines":[{"name":"<tên người nói đúng như danh sách>","text":"..."}],"actions":["job.name"]}`,
+    `Trả về JSON: {"lines":[{"name":"<tên người nói đúng như danh sách>","think":"suy nghĩ nội tâm trước khi nói, <= 15 từ","text":"..."}],"actions":["job.name"]}`,
   ].join("\n");
   const user = `DỮ LIỆU CÔNG TY (thật):\n${await companyFacts()}\n\nChủ đề CEO muốn họp: ${topic?.trim() || "giao ban hằng ngày: hôm nay làm gì để ra đơn đầu tiên"}`;
   const raw = await chat(system, user, "agent.meeting");
-  const j = extractJson<{ lines?: { name?: string; text?: string }[]; actions?: string[] }>(raw);
+  const j = extractJson<{ lines?: { name?: string; text?: string; think?: string }[]; actions?: string[] }>(raw);
   const byName = new Map(leads.map(({ d, e }) => [e.name.toLowerCase(), { e, d }]));
   const lines: MeetingLine[] = (j.lines ?? []).flatMap((l) => {
     const hit = byName.get(String(l.name ?? "").toLowerCase().trim()) ?? leads.find(({ e }) => String(l.name ?? "").toLowerCase().includes(e.name.toLowerCase()));
     const text = String(l.text ?? "").replace(/[*#_`]/g, "").trim();
-    return hit && text ? [{ employeeId: hit.e.id, name: hit.e.name, dept: hit.d.code, text }] : [];
+    return hit && text ? [{ employeeId: hit.e.id, name: hit.e.name, dept: hit.d.code, text, think: String(l.think ?? "").slice(0, 160) }] : [];
   }).slice(0, 14);
   if (!lines.length) throw new Error("AI chưa viết được cuộc họp, thử lại");
   const actions = [...new Set((j.actions ?? []).filter((a) => offer.includes(a)))].slice(0, 3);

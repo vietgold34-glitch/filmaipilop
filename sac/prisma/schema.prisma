@@ -413,6 +413,7 @@ model AgentMessage {
   from      String // mã phòng: CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE
   to        String? // null = cả công ty
   kind      String // REPORT | CRITIQUE | REMIND | REPLY | ALERT
+  think     String? // suy nghĩ nội tâm trước khi nói (hiện trên dashboard, không đọc)
   text      String
   refId     String? // contentId / job liên quan
   createdAt DateTime @default(now())

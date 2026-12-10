@@ -91,11 +91,11 @@ export async function writeScripts(limit = 10, productId?: string) {
     // QA soát trước khi tốn tiền làm video; được bác và trả về Nội dung sửa, tối đa QA_ROUNDS vòng.
     let qa = await qaReview(brief, s);
     for (let round = 1; !qa.pass && round <= QA_ROUNDS; round++) {
-      await say("QA", "CONTENT", "CRITIQUE", qa.line);
-      const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "reply": câu bạn đáp lại QA (<= 25 từ).`, "content.rewrite");
-      const fixed = extractJson<Script & { reply?: string }>(raw);
+      await say("QA", "CONTENT", "CRITIQUE", qa.line, undefined, qa.think);
+      const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "think": suy nghĩ nội tâm của bạn về góp ý (<= 20 từ) và "reply": câu bạn đáp lại QA (<= 25 từ).`, "content.rewrite");
+      const fixed = extractJson<Script & { reply?: string; think?: string }>(raw);
       s = normaliseScript(fixed);
-      await say("CONTENT", "QA", "REPLY", fixed.reply || "Đã sửa theo góp ý, nhờ chị soát lại.");
+      await say("CONTENT", "QA", "REPLY", fixed.reply || "Đã sửa theo góp ý, nhờ chị soát lại.", undefined, fixed.think);
       qa = await qaReview(brief, s);
     }
     const c = await db.content.create({
@@ -106,13 +106,13 @@ export async function writeScripts(limit = 10, productId?: string) {
       },
     });
     await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
-      qa.pass ? `Kịch bản ${p.name.slice(0, 40)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id);
+      qa.pass ? `Kịch bản ${p.name.slice(0, 40)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id, qa.think);
     const hs = scoreHook(s.hook);
-    await say("CONTENT", "QA", "REPORT", `Hook chọn: "${s.hook}". Điểm ${hs.total}, ${hs.verdict}, yếu nhất là ${ATTR_VI[hs.weakest]}.`, c.id);
+    await say("CONTENT", "QA", "REPORT", `Hook chọn: "${s.hook}". Điểm ${hs.total}, ${hs.verdict}, yếu nhất là ${ATTR_VI[hs.weakest]}.`, c.id, "Chấm các hook theo yt-script, giữ cái điểm cao nhất.");
     made.push(c);
   }
   await log("content.script", { made: made.length }, "CONTENT");
-  if (made.length) await say("CONTENT", "CEO", "REPORT", `Phòng Nội dung xong ${made.length} kịch bản hôm nay, đã qua QA soát.`);
+  if (made.length) await say("CONTENT", "CEO", "REPORT", `Phòng Nội dung xong ${made.length} kịch bản hôm nay, đã qua QA soát.`, undefined, `${made.filter((x) => !x.rejectReason).length}/${made.length} bản QA cho đạt, báo CEO duyệt.`);
   return made;
 }
 

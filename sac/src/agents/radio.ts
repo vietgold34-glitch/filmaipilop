@@ -23,10 +23,11 @@ export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch
 };
 export const CODES = Object.keys(SPEAKERS);
 
-export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string) {
+export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string, think?: string) {
   const t = text.replace(/\s+/g, " ").trim().slice(0, 400);
   if (!t) return null;
-  return db.agentMessage.create({ data: { from, to, kind, text: t, refId } });
+  const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
+  return db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
 }
 
 export const recent = (after?: string, take = 60) =>
@@ -62,9 +63,9 @@ const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát 
 Chấm thêm theo skill yt-script: hook phải nói ngay sản phẩm giải quyết gì, mở câu hỏi chưa đóng, một ý, cụ thể, gọi đúng người xem; có câu bẻ lái sau hook (không chào hỏi, không xin follow); có cảnh trả thưởng giao đúng thứ hook hứa; kết bằng đúng MỘT lời kêu gọi. Không dùng công thức "tôi đã thử" hay bịa kết quả người khác.
 Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
 Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung.
-Trả về DUY NHẤT JSON: {"pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
+Trả về DUY NHẤT JSON: {"think": string (suy nghĩ nội tâm trước khi nói: thấy gì trong dữ liệu, cân nhắc gì, quyết định gì; <= 20 từ), "pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
 
-export interface QaResult { pass: boolean; issues: string[]; line: string }
+export interface QaResult { pass: boolean; issues: string[]; line: string; think?: string }
 
 export async function qaReview(brief: string, c: { hook: string | null; script: string; caption: string | null }): Promise<QaResult> {
   const hard = ruleIssues(`${c.hook ?? ""} ${c.script} ${c.caption ?? ""}`);
@@ -75,10 +76,10 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
     const r = extractJson<QaResult>(await chat(QA_SYSTEM, `${brief}\n\nHook: ${c.hook}\nKịch bản: ${c.script}\nCaption: ${c.caption}`, "qa.review"));
     const issues = [...hard, ...(r.issues ?? [])].slice(0, 4);
     const pass = Boolean(r.pass) && !hard.length;
-    return { pass, issues, line: r.line || (pass ? "Kịch bản đạt, chuyển CEO duyệt." : `Chưa đạt: ${issues.join(", ")}. Sửa lại giúp tôi.`) };
+    return { pass, issues, think: r.think || `Hook ${hs.total} điểm, ${hard.length} lỗi luật cứng.`, line: r.line || (pass ? "Kịch bản đạt, chuyển CEO duyệt." : `Chưa đạt: ${issues.join(", ")}. Sửa lại giúp tôi.`) };
   } catch {
     // LLM lỗi: QA vẫn chấm theo luật cứng.
-    return { pass: !hard.length, issues: hard, line: hard.length ? `Kịch bản vi phạm: ${hard.join(", ")}. Viết lại ngay.` : "Kịch bản qua kiểm tra luật cơ bản." };
+    return { pass: !hard.length, issues: hard, think: `LLM lỗi, tự soát luật cứng: ${hard.length} lỗi.`, line: hard.length ? `Kịch bản vi phạm: ${hard.join(", ")}. Viết lại ngay.` : "Kịch bản qua kiểm tra luật cơ bản." };
   }
 }
 
@@ -86,24 +87,24 @@ const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các 
 Mã phòng được dùng: ${"CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE"}.
 Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
 Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown.
-Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;
+Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","think":"suy nghĩ nội tâm trước khi nói, <= 20 từ","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;
 
 /** 21:00: Phân tích nhắc/chỉ trích các phòng dựa trên số liệu thật, CEO chốt. Một lần gọi LLM. */
 export async function eveningTalk() {
   const { companyFacts } = await import("./chat.js");
   const facts = await companyFacts();
   try {
-    const r = extractJson<{ lines: { from: string; to?: string; kind?: string; text: string }[] }>(await chat(EVENING_SYSTEM, `DỮ LIỆU:\n${facts}`, "radio.evening"));
+    const r = extractJson<{ lines: { from: string; to?: string; kind?: string; text: string; think?: string }[] }>(await chat(EVENING_SYSTEM, `DỮ LIỆU:\n${facts}`, "radio.evening"));
     let n = 0;
     for (const l of (r.lines ?? []).slice(0, 8)) {
       const from = CODES.includes(l.from) ? l.from : "FINANCE";
       const to = l.to && CODES.includes(l.to) ? l.to : null;
       const kind = (["CRITIQUE", "REMIND", "REPLY", "REPORT"].includes(String(l.kind)) ? l.kind : "REPORT") as Kind;
-      if (await say(from, to, kind, l.text)) n++;
+      if (await say(from, to, kind, l.text, undefined, l.think)) n++;
     }
     return n;
   } catch (e) {
-    await say("FINANCE", "CEO", "REPORT", `Báo cáo tối nay chưa tạo được lời nhận xét do LLM lỗi. Số liệu vẫn đã cập nhật trên dashboard.`);
+    await say("FINANCE", "CEO", "REPORT", `Báo cáo tối nay chưa tạo được lời nhận xét do LLM lỗi. Số liệu vẫn đã cập nhật trên dashboard.`, undefined, "LLM không trả lời, báo thật thay vì bịa nhận xét.");
     return 0;
   }
 }
