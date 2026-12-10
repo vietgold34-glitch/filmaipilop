@@ -33,5 +33,6 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
     // Phân tích nhắc nhở/chỉ trích các phòng trên bộ đàm, CEO chốt.
     return { ...r, radioLines: await (await import("../agents/radio.js")).eveningTalk() };
   },
+  "sheets.sync": async () => (await import("../sheets.js")).syncSheets(),
   "radio.evening": async () => (await import("../agents/radio.js")).eveningTalk(),
 };

@@ -26,7 +26,7 @@ export const CODES = Object.keys(SPEAKERS);
 const JOB_VI: Record<string, string> = {
   "pipeline.morning": "ca sáng (tìm hàng, viết kịch bản)", "pipeline.evening": "ca tối (kéo đơn, tính tiền)", "product.discover": "săn sản phẩm",
   "product.score": "chấm điểm sản phẩm", "content.script": "viết kịch bản", "video.keyframes": "tạo khung hình AI", "video.clips": "tạo clip AI hook",
-  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày",
+  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày", "sheets.sync": "ghi Google Sheets",
 };
 /** Phòng nhận bàn giao sau mỗi việc: dây chuyền tìm hàng → kịch bản → QA → video → đăng → link → phân tích. */
 const NEXT: Record<string, string> = { PRODUCT: "CONTENT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CEO", CEO: "CEO" };

@@ -25,6 +25,8 @@ const worker = new Worker(
     try {
       const result = await run(job.data);
       await jobDone(job.name, result, deptCode).catch(() => {});
+      // Ghi kết quả về Google Sheets sau mỗi việc (nếu đã cấu hình).
+      if (job.name !== "sheets.sync") (await import("./sheets.js")).syncSheets().catch((e) => console.error("Sheets:", e.message));
       await log("job.done", { job: job.name, result }, undefined, emp?.id);
       return result;
     } catch (e) {
