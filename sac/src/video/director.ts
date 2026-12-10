@@ -11,9 +11,7 @@ import { costs, download, falRun, models, recordCost } from "./aiScene.js";
 import { guardSpend } from "../budget.js";
 import { say } from "../agents/radio.js";
 
-/** Video lai: chỉ N cảnh đầu có khung hình AI, chỉ M cảnh đầu (hook) thành clip AI; còn lại Remotion dựng từ ảnh sản phẩm (miễn phí). */
-const MAX_KEYFRAMES = () => Number(process.env.AI_KEYFRAMES ?? 2);
-const MAX_CLIPS = () => Number(process.env.AI_CLIPS ?? 1);
+import { aiScenes, asMode, MODE_VI } from "./mode.js";
 
 export interface Shot {
   setting: string; // where: kitchen counter, office desk...
@@ -117,8 +115,9 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
   const shots = await planShots(contentId);
   mkdirSync(publicDir, { recursive: true });
   let usd = 0;
+  const pick = aiScenes(asMode(c.videoMode), shots.length).keyframes;
   for (const [i, s] of shots.entries()) {
-    if (i >= MAX_KEYFRAMES()) break;
+    if (!pick.includes(i)) continue;
     if (s.keyframeUrl && !redo) continue;
     await guardSpend(costs.image, `khung hình cảnh ${i + 1}`);
     const key = await falRun<{ images: { url: string }[] }>(models.image(), {
@@ -149,8 +148,9 @@ export async function makeClips(contentId: string, publicDir: string) {
   if (!c.videosApprovedAt) throw new Error("CEO chưa duyệt tạo video cho nội dung này");
   const shots = (c.shotPlan as unknown as Shot[]) ?? [];
   let made = 0;
+  const pick = aiScenes(asMode(c.videoMode), shots.length).clips;
   for (const [i, s] of shots.entries()) {
-    if (i >= MAX_CLIPS()) break;
+    if (!pick.includes(i)) continue;
     if (s.clipFile) continue;
     if (!s.keyframeUrl) throw new Error(`Cảnh ${i + 1} chưa có khung hình`);
     await guardSpend(costs.videoPerSec * 5, `clip AI cảnh ${i + 1}`);
@@ -170,7 +170,7 @@ export async function makeClips(contentId: string, publicDir: string) {
   const usd = costs.videoPerSec * 5 * made;
   if (made) await recordCost(usd, `Video ${contentId} (${made} cảnh)`, models.video());
   await log("video.clips", { contentId, made, usd }, "CONTENT");
-  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI cho hook, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Phần còn lại em dựng bằng Remotion miễn phí.`, contentId, `Chỉ ${MAX_CLIPS()} cảnh hook cần clip AI, cảnh khác dùng ảnh sản phẩm cho rẻ.`);
+  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI, chế độ ${MODE_VI[asMode(c.videoMode)]}, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Cảnh còn lại dựng bằng Remotion miễn phí.`, contentId, `${pick.length}/${shots.length} cảnh là clip AI theo chế độ CEO chọn.`);
   return { made, usd };
 }
 

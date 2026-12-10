@@ -246,6 +246,7 @@ model Content {
   shotPlan     Json? // storyboard: per scene voice, setting, camera, surroundings, action, motion, keyframe, clip
   imagesApprovedAt DateTime? // CEO approved paid image generation
   videosApprovedAt DateTime? // CEO approved paid video generation
+  videoMode    String? // hook | half | full (null = VIDEO_MODE trong .env)
   createdAt    DateTime      @default(now())
   videos       Video[]
   posts        Post[]

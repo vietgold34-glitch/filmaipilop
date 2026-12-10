@@ -244,8 +244,9 @@ const views = {
         <label class="btn ghost" style="cursor:pointer">Tải clip<input type="file" accept="video/mp4" style="display:none" onchange="upClip('${c.id}',${i+1},this.files[0])"></label></div></td></tr>`).join("")}</table>`;
     const sbActions = c => { const n=c.shotPlan.length, hasKey=c.shotPlan.some(x=>x.keyframeFile);
       return `<div class="card" style="margin-top:10px;background:#ffffff08"><b>CEO phê duyệt</b><div class="row" style="margin-top:8px">
-        <button class="btn" onclick="apImg('${c.id}')">${c.imagesApprovedAt?"Tạo lại hình ảnh":"Duyệt tạo hình ảnh"} (~${(n*1000).toLocaleString("vi-VN")}đ)</button>
-        <button class="btn" ${hasKey?"":"disabled style='opacity:.5'"} onclick="apVid('${c.id}')">Duyệt tạo video (~${(n*9100).toLocaleString("vi-VN")}đ)</button>
+        <select id="vm-${c.id}" title="Chế độ video">${[["hook","Tiết kiệm: 1 clip hook",Math.min(2,n),Math.min(1,n)],["half","50/50 chuyển động",Math.ceil(n/2),Math.ceil(n/2)],["full","100% chuyển động",n,n]].map(([v,l,k,cl])=>`<option value="${v}" ${(c.videoMode||"hook")===v?"selected":""}>${l} · ~${(k*1000+cl*9100).toLocaleString("vi-VN")}đ</option>`).join("")}</select>
+        <button class="btn" onclick="apImg('${c.id}')">${c.imagesApprovedAt?"Tạo lại hình ảnh":"Duyệt tạo hình ảnh"}</button>
+        <button class="btn" ${hasKey?"":"disabled style='opacity:.5'"} onclick="apVid('${c.id}')">Duyệt tạo video</button>
         <button class="btn blue" onclick="copyFlowAll('${c.id}')">Sao chép toàn bộ cho Google Flow</button>
         <button class="btn ghost" onclick="renderC('${c.id}')">Ghép video 60s</button></div>
         <div class="muted" style="font-size:12px;margin-top:6px">Không duyệt trả phí: copy prompt sang Google Flow, làm ảnh/video ở đó, rồi bấm "Tải clip" ở từng cảnh. Cảnh nào chưa có clip sẽ dùng khung hình hoặc ảnh sản phẩm.</div></div>`; };
@@ -574,7 +575,7 @@ const flowCache = {};
 async function flowOf(id){ return flowCache[id] ??= await api(`/api/contents/${id}/flow`); }
 window.copyFlow = act(async (id,i,kind) => { const f = await flowOf(id); await navigator.clipboard.writeText(f[i][kind]); return `Đã sao chép prompt ${kind==="image"?"ảnh":"video"} cảnh ${i+1}`; });
 window.copyFlowAll = act(async id => { const f = await flowOf(id); await navigator.clipboard.writeText(f.map(x=>`CẢNH ${x.scene}\nLời đọc: ${x.voice}\n\n[ẢNH]\n${x.image}\n\n[VIDEO]\n${x.video}`).join("\n\n-----\n\n")); return `Đã sao chép ${f.length} cảnh cho Google Flow`; });
-window.apImg = act(async id => { if (!confirm("CEO duyệt tạo hình ảnh (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-images`, { redo: true }); return r.queued ? "Đang tạo hình ảnh, tải lại sau 1-2 phút" : "Đã tạo hình ảnh"; });
+window.apImg = act(async id => { const mode = document.getElementById("vm-"+id)?.value || "hook"; const est = (await api(`/api/contents/${id}/estimate`)).modes.find(m => m.mode === mode); if (!confirm(`CEO duyệt chế độ "${est.label}": ${est.keyframes} khung hình + ${est.clips} clip AI, ước tính ${vnd(est.totalVnd)} (trả phí fal, vẫn chịu trần chi phí/ngày)?`)) return; const r = await post(`/api/contents/${id}/approve-images`, { redo: true, mode }); return r.queued ? "Đang tạo hình ảnh, tải lại sau 1-2 phút" : "Đã tạo hình ảnh"; });
 window.apVid = act(async id => { if (!confirm("CEO duyệt tạo video (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-videos`); return r.queued ? "Đang tạo video từng cảnh, tải lại sau vài phút" : "Đã tạo video"; });
 window.renderC = act(async id => { const r = await post(`/api/contents/${id}/render`); return r.queued ? "Đang ghép video, tải lại sau 1-2 phút" : "Đã ghép video"; });
 window.upClip = act(async (id,n,file) => { if(!file) return; const r = await fetch(`/api/contents/${id}/scenes/${n}/clip`, { method:"PUT", headers:{ "x-sac-token": token }, body:file }); if(!r.ok) throw new Error((await r.json()).error); return `Đã tải clip cảnh ${n}`; });

@@ -126,13 +126,23 @@ route("POST", "/api/characters", async (_r, _p, b) => {
   const { createCharacter } = await import("./video/director.js");
   return createCharacter(b.name || "host", b.description || (await import("./video/director.js")).DEFAULT_CHARACTER);
 });
+route("GET", "/api/contents/:id/estimate", async (_r, [id]) => {
+  const c = await db.content.findUniqueOrThrow({ where: { id } });
+  const { MODES, estimateVnd, asMode } = await import("./video/mode.js");
+  const n = ((c.shotPlan as any[]) ?? []).length;
+  return { current: asMode(c.videoMode), modes: MODES.map((m) => estimateVnd(m, n)) };
+});
 route("POST", "/api/contents/:id/approve-images", async (_r, [id], b) => {
-  await db.content.update({ where: { id }, data: { imagesApprovedAt: new Date() } });
+  const { asMode } = await import("./video/mode.js");
+  await db.content.update({ where: { id }, data: { imagesApprovedAt: new Date(), ...(b?.mode ? { videoMode: asMode(String(b.mode)) } : {}) } });
   return dispatch("video.keyframes", { contentId: id, redo: Boolean(b?.redo) });
 });
 route("POST", "/api/contents/:id/approve-videos", async (_r, [id]) => {
   const c = await db.content.findUniqueOrThrow({ where: { id } });
-  const missing = ((c.shotPlan as any[]) ?? []).findIndex((s) => !s.keyframeUrl && !s.clipFile);
+  const { aiScenes, asMode } = await import("./video/mode.js");
+  const plan = (c.shotPlan as any[]) ?? [];
+  const need = aiScenes(asMode(c.videoMode), plan.length).clips;
+  const missing = plan.findIndex((s, i) => need.includes(i) && !s.keyframeUrl && !s.clipFile);
   if (missing >= 0) throw Object.assign(new Error(`Cảnh ${missing + 1} chưa có khung hình hoặc clip: duyệt tạo hình ảnh hoặc tải clip Flow trước`), { status: 400 });
   await db.content.update({ where: { id }, data: { videosApprovedAt: new Date() } });
   return dispatch("video.clips", { contentId: id });

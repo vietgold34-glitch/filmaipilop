@@ -188,3 +188,13 @@ describe("chấm hook yt-script", () => {
     expect(bestHook([{ text: bad }, { text: good }])!.text).toBe(good);
   });
 });
+
+import { aiScenes, estimateVnd } from "../src/video/mode.js";
+describe("chế độ video", () => {
+  it("hook / 50-50 / 100%", () => {
+    expect(aiScenes("hook", 8).clips).toEqual([0]);
+    expect(aiScenes("half", 8).clips).toEqual([0, 2, 4, 6]);
+    expect(aiScenes("full", 8).clips).toHaveLength(8);
+    expect(estimateVnd("full", 8).totalVnd).toBeGreaterThan(estimateVnd("half", 8).totalVnd);
+  });
+});
