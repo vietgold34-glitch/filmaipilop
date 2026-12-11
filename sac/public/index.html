@@ -218,8 +218,7 @@ const views = {
     radioState.last = r.messages[0]?.createdAt || radioState.last;
     return head("Bộ đàm nội bộ", "Các phòng AI nói với nhau khi vận hành: báo cáo, chỉ trích, nhắc nhở. Mỗi phòng một giọng.") +
       `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <span>🔊 Luôn đọc thành tiếng mọi câu mới, ở mọi trang</span>
-        <button class="btn ghost" onclick="playAll()">▶ Nghe lại 10 câu gần nhất</button>
+        <span>Nhật ký thoại. Giọng nói phát ở trang Departments.</span>
         <button class="btn ghost" onclick="post('/api/radio/evening').then(()=>toast('Phòng Phân tích đang họp tối'))">Cho Phân tích nhận xét ngay</button>
         <span class="muted" style="margin-left:auto">Chi phí API hôm nay: <b>${vnd(r.spentToday)}</b>${r.cap?` / trần ${vnd(r.cap)}`:""}</span></div>
       <div class="card" id="radioList" style="display:flex;flex-direction:column;gap:8px">${radioRows(r.messages)}</div>`;
@@ -231,6 +230,7 @@ const views = {
         <div class="row" style="margin-top:8px"><input id="mTopic" placeholder="Chủ đề (để trống = giao ban hằng ngày)" style="flex:1">
         <button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
         <div class="log" id="mLog"></div><div class="row" id="mActs" style="margin-top:8px"></div></div>
+      <div class="card"><b>🔊 Bộ đàm làm việc</b> <span class="muted" style="font-size:12px">Các phòng nói với nhau khi làm việc, chỉ đọc thành tiếng ở trang này</span><div id="radioList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;margin-top:8px">${radioRows((await api("/api/radio")).messages.slice(0,8))}</div></div>
       <div id="office">${await officeHtml()}</div>`;
   },
   async emp() {
@@ -514,7 +514,7 @@ function radioSay(m) {
     a.play().catch(a.onerror);
   });
 }
-async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length) await radioSay(radioState.q.shift()); radioState.busy = false; }
+async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length && current === "dept") await radioSay(radioState.q.shift()); radioState.q.length = 0; radioState.busy = false; }
 window.playAll = async () => { const r = await api("/api/radio"); radioState.q.push(...r.messages.slice(0,10).reverse()); radioPump(); };
 setInterval(async () => {
   try {
@@ -522,8 +522,8 @@ setInterval(async () => {
     const r = await api("/api/radio?after=" + encodeURIComponent(radioState.last)); if (!r.messages.length) return;
     radioState.last = r.messages[0].createdAt;
     document.getElementById("radioList")?.insertAdjacentHTML("afterbegin", radioRows(r.messages));
-    radioState.q.push(...[...r.messages].reverse()); radioPump(); // bắt buộc đọc, không có nút tắt
-    if (!document.getElementById("radioList")) toast(`🔊 ${spName(r.messages[0].from)}: ${r.messages[0].text}`);
+    // Thoại làm việc chỉ đọc thành tiếng ở trang Departments (phòng ban), bắt buộc, không có nút tắt.
+    if (current === "dept" && !meetState.on) { radioState.q.push(...[...r.messages].reverse()); radioPump(); }
   } catch {}
 }, 5000);
 
