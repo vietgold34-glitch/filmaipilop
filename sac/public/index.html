@@ -456,7 +456,7 @@ async function build3d(el) {
     const host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0";
     el.innerHTML = ""; el.appendChild(host);
     O3 = await m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c });
-    el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Bảng tên</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
+    el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Lời thoại</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button><span style="align-self:center;font-size:11.5px;color:#334155;background:#ffffffcc;padding:5px 9px;border-radius:8px">🖱 Trái: xoay · Phải / W A S D: di chuyển · Cuộn: phóng to · Q/E: quay</span></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
     for (const [c, on] of Object.entries(lastBusy)) O3.setBusy(c, on.on, on.task);
   } catch (e) { console.error(e); localStorage.sacFloor = "2d"; O3 = null; el.className = "floorplan"; delete el.dataset.ok; buildFloor(); toast("Máy không chạy được 3D, dùng bản 2D"); }
 }
@@ -486,6 +486,7 @@ function place(c, [x, y], t) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function floorVisit(from, to) {
   if (O3) return O3.visit(from, to);
+  return; // đang làm việc: nói qua bộ đàm tại chỗ, không đi lại (quy tắc của anh Việt Anh)
   if (!fpWalker(from) || !to || to === from || !DESKS[to]) return;
   const [x, y] = DESKS[to]; await sleep(place(from, [x + (x > 80 ? -7 : 7), y - 1]));
 }
