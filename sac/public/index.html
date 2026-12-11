@@ -42,12 +42,62 @@
   .flowbar .pipe { flex:1 0 34px; height:3px; margin:0 4px; position:relative; background:linear-gradient(90deg,#2fa8ff33,#ee4d2d33); border-radius:3px; overflow:hidden; }
   .flowbar .pipe i { position:absolute; top:-2px; left:-20%; width:18px; height:7px; border-radius:4px; background:var(--neon); box-shadow:0 0 10px var(--neon); animation:packet 2.6s linear infinite; }
   @keyframes packet { to { left:110%; } }
+  .room { box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent), 0 0 26px color-mix(in srgb,var(--c) 14%,transparent); }
+  .room .rh .no { font:800 12px/1 ui-monospace,monospace; color:var(--c); border:1px solid var(--c); border-radius:8px; padding:4px 6px; margin-right:2px; }
+  .room .rh .ic { font-size:18px; } .room .rh b:before { display:none; }
+  .room.ceo { grid-column:1/-1; } .room.ceo .floor { min-height:140px; }
+  .osHead { display:flex; align-items:center; gap:14px; margin:0 0 14px; } .osHead .lg { width:46px; height:46px; border-radius:14px; background:var(--orange); display:grid; place-items:center; font-weight:900; font-size:24px; box-shadow:0 0 26px #ee4d2d88; }
+  .osHead h2 { margin:0; font-size:22px; letter-spacing:.5px; } .osHead small { color:var(--muted); }
+  .infra { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-top:16px; }
+  .infra div { border:1px solid var(--line); border-radius:12px; padding:10px; font-size:12.5px; background:#ffffff08; cursor:pointer; } .infra div b { display:block; font-size:13px; }
+  .infra .ok:before, .infra .bad:before, .infra .na:before { content:"●"; margin-right:5px; } .infra .ok:before { color:#22c55e; } .infra .bad:before { color:#ef4444; } .infra .na:before { color:#8fa2cc; }
+  .room.busy .rh .no, .room.talking .rh .no { animation:lamp 1s ease-in-out infinite; } @keyframes lamp { 50% { background:var(--c); color:#04122e; box-shadow:0 0 14px var(--c); } }
+  .room .rh .lead { font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
+  .handoff { position:fixed; z-index:50; width:16px; height:16px; border-radius:50%; background:var(--c); box-shadow:0 0 18px 6px var(--c); pointer-events:none; transition:left 1.1s cubic-bezier(.5,0,.3,1), top 1.1s cubic-bezier(.5,0,.3,1), opacity .3s 1.1s; }
+  /* Mặt bằng văn phòng: nhân vật đi lại thật giữa các bàn */
+  .floorplan { position:relative; height:470px; border-radius:18px; border:1px solid var(--line); overflow:hidden; margin-bottom:16px;
+    background:linear-gradient(#ffffff06 1px,transparent 1px) 0 0/28px 28px, linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/28px 28px, linear-gradient(180deg,#0f1c46,#0a1333); }
+  .fp-zone { position:absolute; border:1px dashed #8fa2cc55; border-radius:14px; color:var(--muted); font-size:11px; padding:6px 8px; }
+  .fp-desk { position:absolute; width:118px; transform:translate(-50%,0); text-align:center; font-size:10.5px; color:var(--muted); }
+  .fp-desk .tb { height:26px; border-radius:7px; background:#3a2a1e; border:1px solid #5b4330; position:relative; box-shadow:0 4px 0 #0006; }
+  .fp-desk .mon { position:absolute; left:50%; top:-15px; width:30px; height:19px; margin-left:-15px; border-radius:3px; background:#16244f; border:2px solid #0b1533; }
+  .fp-desk.busy .mon { animation:glow2 1s infinite; } @keyframes glow2 { 50% { background:var(--c); box-shadow:0 0 14px var(--c); } }
+  .fp-desk .lb { margin-top:5px; white-space:nowrap; } .fp-desk .lb b { color:var(--c); }
+  .fp-desk.busy .lb b { animation:lamp2 1s infinite; } @keyframes lamp2 { 50% { text-shadow:0 0 8px var(--c); } }
+  .walker { position:absolute; width:34px; height:52px; margin:-52px 0 0 -17px; z-index:3; transition:left var(--t,1.4s) linear, top var(--t,1.4s) linear; }
+  .walker svg { width:34px; height:52px; overflow:visible; } .walker.flip svg { transform:scaleX(-1); }
+  .walker .lg1,.walker .lg2 { transform-origin:17px 38px; } .walker.walking .lg1 { animation:leg .35s infinite alternate; } .walker.walking .lg2 { animation:leg .35s infinite alternate-reverse; }
+  .walker.walking svg { animation:bob .35s infinite alternate; } @keyframes leg { from { transform:rotate(22deg); } to { transform:rotate(-22deg); } } @keyframes bob { to { transform:translateY(-2px); } }
+  .walker.flip.walking svg { animation:bobf .35s infinite alternate; } @keyframes bobf { from { transform:scaleX(-1); } to { transform:scaleX(-1) translateY(-2px); } }
+  .walker .wb { position:absolute; bottom:56px; left:50%; transform:translateX(-50%); width:190px; background:#fff; color:#0b1330; font-size:11.5px; line-height:1.35; border-radius:10px; padding:6px 8px; box-shadow:0 4px 14px #0008; z-index:9; }
+  .walker .wn { position:absolute; top:53px; left:50%; transform:translateX(-50%); font-size:10px; white-space:nowrap; color:#fff; }
+  main { min-width:0; } .floorplan { min-width:0; max-width:100%; }
+  .o3-panel { position:fixed; right:22px; top:84px; width:300px; z-index:20; background:#0b1533e8; border:1px solid var(--line); border-radius:14px; padding:10px 12px; font-size:12.5px; display:flex; flex-direction:column; gap:6px; max-height:calc(100vh - 120px); overflow:auto; }
+  .o3-panel input { flex:1; min-width:0; padding:5px 8px; } .o3-panel select { flex:1; padding:4px 6px; } .o3-panel .btn { padding:5px 9px; font-size:12px; }
+  .o3-panel .it { padding:4px 0; border-bottom:1px solid #ffffff10; } .o3-panel .it small { color:var(--muted); display:block; }
+  #floor.floorplan { height:calc(100vh - 48px); margin:0; }
+  .floorplan.o3 { height:600px; overflow:hidden; background:#0b1220; } .floorplan.o3 canvas { display:block; border-radius:18px; }
+  .o3-labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .o3-lb { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .o3-name { background:#111827e6; color:#fff; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:8px; white-space:nowrap; } .o3-name { text-shadow:none; }
+  .o3-name::first-letter { color:var(--c); }
+  .o3-task:empty { display:none; } .o3-task { max-width:230px; background:#fff; color:#111827; border:2px solid var(--c); font-size:11.5px; padding:3px 9px; border-radius:9px; box-shadow:0 2px 8px #0003; }
+  .o3-task.on { background:#fde68a; border-color:#f59e0b; } .o3-task.talk { font-size:12px; line-height:1.35; }
+  .o3-bar { position:absolute; left:12px; bottom:12px; display:flex; gap:6px; z-index:4; } .o3-bar button { background:#fff; color:#111827; border:1px solid #11182733; border-radius:8px; padding:6px 11px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; } .o3-bar button.on { background:#111827; color:#fff; }
+  .floor-tg { position:absolute; right:12px; top:12px; bottom:auto !important; z-index:4; }
+  .navsec { color:#5f7299; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; padding:12px 12px 4px; }
   .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }
   .room .rh { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,var(--c)33,transparent); }
   .room .rh b { display:flex; gap:8px; align-items:center; } .room .rh b:before { content:""; width:10px; height:10px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); }
   .room .floor { display:flex; flex-wrap:wrap; justify-content:center; gap:40px 10px; padding:38px 10px 10px; min-height:180px;
     background: repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 40px), repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 40px); }
+  .room.talking { box-shadow:0 0 0 2px var(--c), 0 0 34px var(--c); background:linear-gradient(180deg,color-mix(in srgb,var(--c) 28%,#0f1c46),#0a1333ee); transition:box-shadow .2s; }
+  .room.listening { outline:2px dashed var(--c); outline-offset:-2px; }
+  .room .say { position:absolute; left:10px; right:10px; top:48px; z-index:5; background:#fff; color:#0b1330; border-radius:14px; padding:8px 12px; font-size:13px; line-height:1.4; box-shadow:0 6px 18px #0008; }
+  .room .say i { display:block; font-size:11.5px; color:#566; margin-bottom:3px; }
+  .room .rres { padding:0 14px; font-size:12.5px; } .room .rres:not(:empty) { padding:8px 14px; border-top:1px dashed var(--line); max-height:260px; overflow:auto; }
+  .room .rres .it { padding:4px 0; border-bottom:1px solid #ffffff10; } .room .rres .it small { color:var(--muted); display:block; }
   .room .rf { padding:8px 14px 12px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); min-height:34px; }
   .room.busy { border-color:#22c55e77; box-shadow:0 0 30px #22c55e1f; }
   .agent { position:relative; width:118px; text-align:center; font-size:12px; }
@@ -79,6 +129,7 @@
   .msgs { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
   .msg { max-width:72%; padding:10px 14px; border-radius:16px; font-size:15px; line-height:1.45; } .msg.ceo { align-self:flex-end; background:var(--orange); border-bottom-right-radius:4px; }
   .msg.ai { align-self:flex-start; background:#13224f; border:1px solid var(--line); border-bottom-left-radius:4px; } .msg .acts { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .think { font-style:italic; font-size:12.5px; color:var(--muted); opacity:.85; margin:2px 0 3px; }
   .msg.ai.typing:after { content:"● ● ●"; letter-spacing:2px; animation:blink 1s infinite; } @keyframes blink { 50% { opacity:.3; } }
   .cbar { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); } .cbar input { flex:1; }
   .mic { width:44px; border-radius:50%; padding:0; font-size:18px; } .mic.rec { background:#ef4444; animation:ring2 1s infinite; } @keyframes ring2 { 50% { box-shadow:0 0 0 8px #ef444433; } }
@@ -95,11 +146,12 @@
   @media (max-width:900px) { .app { grid-template-columns:1fr; } aside { position:static; height:auto; } nav { display:flex; overflow:auto; } nav button { white-space:nowrap; } .k4,.k3,.k2 { grid-template-columns:1fr 1fr; } }
   @media (max-width:560px) { .k4,.k3,.k2 { grid-template-columns:1fr; } main { padding:16px; } }
 </style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><div class="logo">S</div><div><b>SAC</b><small>Smarter AI. Bigger Revenue.</small></div></div>
+    <div class="brand"><div class="logo">S</div><div><b>SAC 2.0</b><small>Shopee Affiliate AI OS</small></div></div>
     <nav id="nav"></nav>
   </aside>
   <main id="main"></main>
@@ -107,9 +159,9 @@
 <div id="toast"></div>
 <script>
 const PAGES = [
-  ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
-  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["social","Social Media"],["auto","Automation Center"],
-  ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
+  ["§","Điều hành"],["cmd","📊 Tổng quan"],["ceo","👔 Văn phòng CEO"],["dept","🏢 Phòng ban AI"],["chat","💬 Phòng họp AI"],["radio","📻 Bộ đàm nội bộ"],["emp","🤖 Nhân viên AI"],
+  ["§","Kinh doanh"],["prod","📦 Sản phẩm"],["market","📈 Thị trường"],["camp","🔗 Chiến dịch affiliate"],["studio","🎬 Xưởng nội dung"],["lib","🗂 Kho nội dung"],["social","📣 Mạng xã hội"],
+  ["§","Vận hành"],["analytics","📉 Phân tích"],["finance","💰 Tài chính"],["auto","⚙ Tự động hoá"],["sys","🩺 Giám sát hệ thống"],["settings","🔧 Cài đặt"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
 if (token) localStorage.sacToken = token;
 const api = async (path, opts={}) => {
@@ -178,17 +230,63 @@ const views = {
         <div class="cbar"><button class="btn ghost mic" id="micBtn" title="Nói" onclick="toggleMic()">🎤</button>
           <input id="cIn" placeholder="Nhắn cho nhân viên AI… (Enter để gửi)" onkeydown="if(event.key==='Enter')sendChat()">
           <button class="btn" onclick="sendChat()">Gửi</button></div>
-        <div class="row muted" style="padding:0 12px 10px;font-size:12px"><label><input type="checkbox" id="autoSpeak" ${chatState.speak?"checked":""} onchange="chatState.speak=this.checked"> Tự đọc câu trả lời</label>
+        <div class="row muted" style="padding:0 12px 10px;font-size:12px"><span>🔊 Nhân viên luôn trả lời bằng giọng nói</span>
           <select id="voiceSel" style="padding:4px 8px;font-size:12px" onchange="chatState.voice=this.value"></select><span id="voiceNote"></span></div></div></div>`;
   },
+  async lib() {
+    const items = await api("/api/library" + (libQ ? "?q=" + encodeURIComponent(libQ) : ""));
+    const K = ["SCRIPT","HOOK","CAPTION","IMAGE","RAW_CLIP","RENDER","THUMBNAIL","VOICE"], KV = {SCRIPT:"Kịch bản",HOOK:"Hook",CAPTION:"Caption",IMAGE:"Ảnh",RAW_CLIP:"Clip gốc",RENDER:"Video dựng",THUMBNAIL:"Thumbnail",VOICE:"Giọng"};
+    return head("Kho nội dung", "Mỗi video một ID duy nhất. Bấm ID để xem toàn bộ lịch sử: các phiên bản kịch bản, hook, ảnh, clip, video dựng, lời bộ đàm.") +
+      `<div class="card"><input id="libQ" placeholder="Tìm ID, hook, sản phẩm" value="${esc(libQ)}" onkeydown="if(event.key==='Enter'){libQ=this.value;go('lib')}" style="width:320px"></div>
+      <div class="card"><table><tr><th>ID</th><th>Sản phẩm</th><th>Hook</th><th>Trạng thái</th>${K.map(k=>`<th>${KV[k]}</th>`).join("")}<th>Bài đăng</th></tr>
+      ${items.map(i=>`<tr><td><a href="#" onclick="libOpen('${esc(i.code||i.id)}');return false"><b>${esc(i.code||"(chưa có)")}</b></a></td><td>${esc(i.product)}</td><td style="max-width:240px">${esc(i.hook||"")}</td><td>${esc(i.status)}</td>${K.map(k=>`<td>${i.assets[k]||""}</td>`).join("")}<td>${i.posts}</td></tr>`).join("")}</table></div><div id="libH"></div>`;
+  },
+  async market() {
+    const sig = await api("/api/trends"); const SRC = {GOOGLE_TRENDS:"Google Trends",GOOGLE_CSV:"Google (CSV)",TIKTOK_MANUAL:"TikTok (nhập tay)"};
+    return head("Market Intelligence", "Xu hướng từ khóa. Google Trends tự lấy khi có link sản phẩm. TikTok không có API xu hướng hợp lệ nên nhập tay từ TikTok Creative Center.") +
+      `<div class="card"><h3>Nhập xu hướng TikTok</h3><div class="row"><input id="tkKw" placeholder="Từ khóa, vd áo định hình"><input id="tkSc" type="number" min="0" max="100" placeholder="Điểm 0-100" style="width:120px"><button class="btn" onclick="post('/api/trends/manual',{keyword:tkKw.value,score:tkSc.value}).then(()=>{toast('Đã lưu');go('market')})">Lưu</button></div></div>
+      <div class="card"><h3>Dán CSV Google Trends</h3><p class="muted">Khi Google chặn tự lấy: vào trends.google.com, chọn Việt Nam, 3 tháng, bấm tải xuống CSV rồi dán nội dung vào đây.</p><textarea id="gtCsv" rows="4" style="width:100%"></textarea><button class="btn" onclick="post('/api/trends/csv',{csv:gtCsv.value}).then(()=>{toast('Đã lưu');go('market')})">Lưu CSV</button></div>
+      <div class="card"><table><tr><th>Từ khóa</th><th>Nguồn</th><th>Điểm</th><th>Đà</th><th>Lúc</th></tr>${sig.map(s=>`<tr><td>${esc(s.keyword)}</td><td>${SRC[s.source]||s.source}</td><td>${Math.round(s.score)}</td><td>${s.momentum==null?"":(s.momentum>=0?"+":"")+s.momentum+"%"}</td><td>${new Date(s.createdAt).toLocaleString("vi-VN")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Chưa có tín hiệu.</td></tr>'}</table></div>`;
+  },
+  async sys() {
+    const r = await api("/api/system"); const q = r.queue || {};
+    const cnt = c => c ? `chờ ${c.waiting} · chạy ${c.active} · hẹn ${c.delayed} · hỏng ${c.failed} · xong ${c.completed}` : "-";
+    const H = r.health, ok = b => b ? `<span class="badge">OK</span>` : `<span class="badge warn">LỖI</span>`;
+    return head("Monitoring", "Sức khỏe hệ thống, ngân sách từng phòng, sao lưu, cổng API, hàng đợi và bộ nhớ chung.") +
+      `<div class="card"><h3>Sức khỏe</h3><p>PostgreSQL ${ok(H.db)} · Redis ${ok(H.redis)} · FreeLLMAPI ${ok(H.llm)} · Việc gần nhất: ${H.lastJobAt?new Date(H.lastJobAt).toLocaleString("vi-VN"):"chưa có"} · Ổ đĩa trống: ${H.diskFreeGb??"?"} GB</p></div>
+      <div class="card"><h3>Ngân sách hôm nay: ${vnd(r.budget.total)}${r.budget.cap?` / ${vnd(r.budget.cap)}`:""}</h3><table><tr><th>Phòng</th><th>Đã tiêu</th><th>Trần riêng (DEPT_BUDGET_…)</th></tr>${r.budget.depts.map(d=>`<tr><td>${esc(d.name)}</td><td>${vnd(d.spent)}</td><td>${d.cap?vnd(d.cap):'<span class="muted">theo trần chung</span>'}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3>Sao lưu DB</h3><button class="btn" onclick="post('/api/jobs/system.backup').then(()=>{toast('Đang sao lưu');setTimeout(()=>go('sys'),3000)})">Sao lưu ngay</button> <span class="muted">Tự động 03:00. Khôi phục: <code>npm run restore -- &lt;file&gt;</code> (ghi đè DB, chỉ chạy tay).</span>
+      ${r.backups.length?`<table style="margin-top:8px"><tr><th>File</th><th>Dung lượng</th><th>Lúc</th></tr>${r.backups.map(b=>`<tr><td>${esc(b.file)}</td><td>${b.sizeKb} KB</td><td>${new Date(b.at).toLocaleString("vi-VN")}</td></tr>`).join("")}</table>`:'<div class="muted">Chưa có bản sao lưu.</div>'}</div>` +
+      `<div class="card"><h3>API Gateway</h3><table><tr><th>Kết nối</th><th>Trạng thái</th><th>Giới hạn</th><th>OK / lỗi / thử lại / phải chờ</th><th>Hôm nay</th><th>Lỗi gần nhất</th></tr>
+      ${r.gateway.map(g=>`<tr><td><b>${esc(g.name)}</b>${g.paid?` <span class="badge warn">trả phí</span>`:""}</td><td>${g.configured?`<span class="badge">đã cấu hình</span>`:`<span class="badge off">chưa có key</span>`}</td><td>${g.rpm}/phút</td><td>${g.ok} / ${g.fail} / ${g.retried} / ${g.limited}</td><td>${g.callsToday} lượt · ${vnd(g.costTodayVnd)}</td><td class="muted" style="font-size:12px">${esc(g.lastError||"")}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3>Hàng đợi tác vụ</h3>${q.error?`<div class="muted">${esc(q.error)}</div>`:`<p>Làn nhẹ: ${cnt(q.light)}</p><p>Làn nặng (video, đăng bài): ${cnt(q.heavy)}</p>
+      <h4>Dead Letter Queue (${q.dlq.length})</h4>${q.dlq.length?`<table><tr><th>Việc</th><th>Lỗi</th><th>Số lần</th><th></th></tr>${q.dlq.map(d=>`<tr><td>${esc(jobVi(d.name))}</td><td class="muted" style="font-size:12px">${esc(d.error)}</td><td>${d.attempts}</td><td><button class="btn ghost" onclick="post('/api/queue/dlq/${d.id}/retry').then(()=>{toast('Đã chạy lại');go('sys')})">Chạy lại</button></td></tr>`).join("")}</table>`:`<div class="muted">Không có việc hỏng.</div>`}`}</div>
+      <div class="card"><h3>Bộ nhớ chung</h3>${r.hooks.length?`<p><b>Hook ra đơn:</b> ${r.hooks.map(h=>`"${esc(h.hook)}" ${h.orders} đơn, ${vnd(h.commission)}`).join(" · ")}</p>`:`<p class="muted">Chưa có hook nào ra đơn thật.</p>`}
+      ${r.memory.length?`<table><tr><th>Phòng</th><th>Chủ đề</th><th>Điều đã nhớ</th><th>Số lần</th></tr>${r.memory.map(m=>`<tr><td>${esc(m.dept)}</td><td>${esc(m.topic)}</td><td>${esc(m.text)}</td><td>${m.count}</td></tr>`).join("")}</table>`:`<div class="muted">Chưa có gì.</div>`}</div>`;
+  },
+  async radio() {
+    const r = await api("/api/radio"); radioState.sp = r.speakers;
+    radioState.last = r.messages[0]?.createdAt || radioState.last;
+    return head("Bộ đàm nội bộ", "Các phòng AI nói với nhau khi vận hành: báo cáo, chỉ trích, nhắc nhở. Mỗi phòng một giọng.") +
+      `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span>Nhật ký thoại. Giọng nói phát ở trang Departments.</span>
+        <button class="btn ghost" onclick="post('/api/radio/evening').then(()=>toast('Phòng Phân tích đang họp tối'))">Cho Phân tích nhận xét ngay</button>
+        <span class="muted" style="margin-left:auto">Chi phí API hôm nay: <b>${vnd(r.spentToday)}</b>${r.cap?` / trần ${vnd(r.cap)}`:""}</span></div>
+      <div class="card" id="radioList" style="display:flex;flex-direction:column;gap:8px">${radioRows(r.messages)}</div>`;
+  },
   async dept() {
-    return head("Departments", "Văn phòng AI. Nhân viên chỉ chuyển động \"đang làm\" khi có job thật đang chạy; trang tự cập nhật mỗi 5 giây.") +
-      `<div class="legend"><span style="--c:#22c55e">Đang làm việc</span><span style="--c:#2fa8ff">Sẵn sàng</span><span style="--c:#8fa2cc">Tạm dừng (ngủ)</span><span style="--c:#ef4444">Lỗi</span></div>
-      <div class="card meet"><div class="row"><b>🎙 Họp giao ban</b><span class="muted" style="font-size:12px">Các trưởng phòng AI trao đổi bằng giọng nói, dựa trên số liệu thật</span></div>
-        <div class="row" style="margin-top:8px"><input id="mTopic" placeholder="Chủ đề (để trống = giao ban hằng ngày)" style="flex:1">
-        <button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
-        <div class="log" id="mLog"></div><div class="row" id="mActs" style="margin-top:8px"></div></div>
-      <div id="office">${await officeHtml()}</div>`;
+    // Chỉ còn văn phòng 3D: hội thoại, giọng nói, họp giao ban và kết quả từng phòng đều nằm trong cảnh.
+    const deps = await api("/api/departments");
+    return `<div class="floorplan" id="floor"></div>
+      <div class="o3-panel" id="o3panel">
+        <div id="o3desk"></div>
+        <div class="row"><b>🎙 Họp giao ban</b></div>
+        <div class="row"><input id="mTopic" placeholder="Chủ đề (trống = giao ban)"><button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
+        <div class="row" id="mActs"></div>
+        <div class="row" style="margin-top:6px"><b>📋 Kết quả phòng</b><select onchange="deptRes(this.value)"><option value="">Chọn phòng…</option>${deps.map(d=>`<option value="${d.code}">${esc(d.name)}</option>`).join("")}</select></div>
+        <div id="o3res"></div>
+      </div>
+      <div style="display:none"><div class="log" id="mLog"></div><div id="radioList"></div><div id="office">${await officeHtml()}</div></div>`;
   },
   async emp() {
     const deps = await api("/api/departments");
@@ -208,8 +306,8 @@ const views = {
         <input id="pName" placeholder="Tên sản phẩm" style="flex:2"><input id="pPrice" placeholder="Giá (đ)" style="width:120px"><input id="pCom" placeholder="Hoa hồng %" style="width:110px">
         <input id="pImg" placeholder="Link ảnh sản phẩm (chuột phải ảnh > Sao chép địa chỉ hình ảnh)" style="flex:2"><input id="pRate" placeholder="Sao" style="width:70px"><input id="pSold" placeholder="Đã bán" style="width:90px"></div></details></div>`;
     return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + addBox + `<div class="card"><table>
-      <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Nguồn</th></tr>
-      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
+      <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Xu hướng</th><th>Phân tích</th><th>Nguồn</th></tr>
+      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${p.trendScore!=null?Math.round(p.trendScore)+(p.trendKeyword?` <span class="muted" style="font-size:11px">${esc(p.trendKeyword)}</span>`:""):"-"}</td><td style="max-width:280px;font-size:12px">${esc(p.analysis||"")}</td><td>${srcBadge(p.source)}<br><button class="btn ghost" style="padding:2px 8px;font-size:11.5px;margin-top:4px" onclick="setProdLink('${p.id}')">🔗 Dán link</button></td></tr>`).join("") || `<tr><td colspan=10 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
   },
   async camp() {
     const cs = await api("/api/contents?status=PUBLISHED");
@@ -232,8 +330,9 @@ const views = {
         <label class="btn ghost" style="cursor:pointer">Tải clip<input type="file" accept="video/mp4" style="display:none" onchange="upClip('${c.id}',${i+1},this.files[0])"></label></div></td></tr>`).join("")}</table>`;
     const sbActions = c => { const n=c.shotPlan.length, hasKey=c.shotPlan.some(x=>x.keyframeFile);
       return `<div class="card" style="margin-top:10px;background:#ffffff08"><b>CEO phê duyệt</b><div class="row" style="margin-top:8px">
-        <button class="btn" onclick="apImg('${c.id}')">${c.imagesApprovedAt?"Tạo lại hình ảnh":"Duyệt tạo hình ảnh"} (~${(n*1000).toLocaleString("vi-VN")}đ)</button>
-        <button class="btn" ${hasKey?"":"disabled style='opacity:.5'"} onclick="apVid('${c.id}')">Duyệt tạo video (~${(n*9100).toLocaleString("vi-VN")}đ)</button>
+        <select id="vm-${c.id}" title="Chế độ video">${[["hook","Tiết kiệm: 1 clip hook",Math.min(2,n),Math.min(1,n)],["half","50/50 chuyển động",Math.ceil(n/2),Math.ceil(n/2)],["full","100% chuyển động",n,n]].map(([v,l,k,cl])=>`<option value="${v}" ${(c.videoMode||"hook")===v?"selected":""}>${l} · ~${(k*1000+cl*9100).toLocaleString("vi-VN")}đ</option>`).join("")}</select>
+        <button class="btn" onclick="apImg('${c.id}')">${c.imagesApprovedAt?"Tạo lại hình ảnh":"Duyệt tạo hình ảnh"}</button>
+        <button class="btn" ${hasKey?"":"disabled style='opacity:.5'"} onclick="apVid('${c.id}')">Duyệt tạo video</button>
         <button class="btn blue" onclick="copyFlowAll('${c.id}')">Sao chép toàn bộ cho Google Flow</button>
         <button class="btn ghost" onclick="renderC('${c.id}')">Ghép video 60s</button></div>
         <div class="muted" style="font-size:12px;margin-top:6px">Không duyệt trả phí: copy prompt sang Google Flow, làm ảnh/video ở đó, rồi bấm "Tải clip" ở từng cảnh. Cảnh nào chưa có clip sẽ dùng khung hình hoặc ảnh sản phẩm.</div></div>`; };
@@ -273,14 +372,14 @@ const views = {
     const s = await api("/api/summary");
     return head("Analytics", `Hiệu quả ${s.period} ${realBadge(s)}`) + `
     <div class="grid k4">${kpi("Lượt click", s.totals.clicks)}${kpi("Đơn", s.totals.orders)}${kpi("GMV", vnd(s.totals.gmvVnd))}${kpi("HH/đơn TB", vnd(s.totals.orders?Math.round(s.totals.commissionVnd/s.totals.orders):0))}</div>
-    <div class="card" style="margin-top:16px">${chart(s.daily)}</div>`;
+    <div class="card" style="margin-top:16px">${chart(s.daily)}</div>` + reportCard();
   },
   async finance() {
     const s = await api("/api/summary"), t = s.totals;
     const roi = t.expenseVnd ? Math.round((t.profitVnd / t.expenseVnd) * 100) + "%" : "Không có chi phí";
     return head("Finance", `Doanh thu, chi phí, lợi nhuận ${s.period}. Hoa hồng chỉ chắc chắn sau khi Shopee đối soát (30–45 ngày).`) + `
     <div class="grid k4">${kpi("Hoa hồng", vnd(t.commissionVnd),"orange")}${kpi("Chi phí", vnd(t.expenseVnd))}${kpi("Lợi nhuận", vnd(t.profitVnd),"neon")}${kpi("ROI", roi)}</div>
-    <div class="card" style="margin-top:16px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hoa hồng</th></tr>${s.daily.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.orders}</td><td>${vnd(d.commissionVnd)}</td></tr>`).join("") || '<tr><td colspan=3 class="empty">Chưa có dữ liệu</td></tr>'}</table></div>`;
+    <div class="card" style="margin-top:16px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hoa hồng</th></tr>${s.daily.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.orders}</td><td>${vnd(d.commissionVnd)}</td></tr>`).join("") || '<tr><td colspan=3 class="empty">Chưa có dữ liệu</td></tr>'}</table></div>` + reportCard();
   },
   async settings() {
     const s = await api("/api/summary");
@@ -299,13 +398,14 @@ const activity = a => a.length ? `<table>${a.map(x=>`<tr><td class="muted">${new
 
 
 // ---------- Virtual office ----------
-const DEPT_COLOR = { CEO:"#f59e0b", PRODUCT:"#ee4d2d", MARKET:"#a855f7", AFFILIATE:"#f97316", CONTENT:"#2fa8ff", SOCIAL:"#ec4899", SALES:"#22c55e", FINANCE:"#eab308" };
+const DEPT_COLOR = { CEO:"#f59e0b", PRODUCT:"#ee4d2d", MARKET:"#a855f7", AFFILIATE:"#f97316", CONTENT:"#2fa8ff", SOCIAL:"#ec4899", SALES:"#22c55e", FINANCE:"#eab308", QA:"#ef4444", VIDEO:"#f59e0b", CONVERSION:"#ec4899" };
 const JOB_VI = { "product.discover":"Săn sản phẩm", "product.score":"Chấm điểm sản phẩm", "product.add_url":"Thêm sản phẩm từ link", "content.script":"Viết kịch bản",
   "video.render":"Dựng video", "video.keyframes":"Tạo ảnh cảnh quay", "video.clips":"Tạo clip AI", "video.plan":"Lên shot list", "social.publish":"Đăng bài",
   "report.sync":"Đồng bộ đơn hàng", "finance.rollup":"Tổng hợp doanh thu", "pipeline.morning":"Điều phối ca sáng", "pipeline.evening":"Điều phối ca tối",
   "link.generate":"Tạo link affiliate", "character.create":"Tạo nhân vật", "job.done":"Xong việc", "job.failed":"Lỗi việc", "job.skipped_paused":"Bỏ qua (đang nghỉ)" };
 const jobVi = j => JOB_VI[j] || j;
-const FLOW = ["PRODUCT","CONTENT","AFFILIATE","SOCIAL","SALES","FINANCE"];
+const DEPT_ICON = { CEO:"👔", PRODUCT:"🔎", MARKET:"📈", CONTENT:"✍️", QA:"🛡", VIDEO:"🎬", AFFILIATE:"🔗", SOCIAL:"📣", SALES:"🛒", FINANCE:"💰", CONVERSION:"🎯" };
+const FLOW = ["PRODUCT","MARKET","CONTENT","QA","VIDEO","AFFILIATE","SOCIAL","FINANCE","CONVERSION","CEO"];
 function agentSvg(e, c) {
   const shirt = e.rank===1 ? c : e.rank===2 ? "#64748b" : "#334155";
   return `<svg viewBox="0 0 110 104">
@@ -336,32 +436,202 @@ function agentHtml(e, c) {
     ${agentSvg(e, c)}<div class="nm">${esc(e.name)}</div><div class="tt">${esc(e.title)}</div>
     <div style="margin-top:4px">${toggleBtn(e).replace('class="btn','style="padding:3px 9px;font-size:11px" class="btn')}</div></div>`;
 }
+// ---------- Mặt bằng văn phòng: mỗi trưởng phòng là một nhân vật, đi sang bàn người được hỏi rồi về chỗ ----------
+const DESKS = { CEO:[50,17], PRODUCT:[12,47], MARKET:[31,47], CONTENT:[50,47], QA:[69,47], VIDEO:[88,47], AFFILIATE:[12,86], SOCIAL:[31,86], FINANCE:[50,86], CONVERSION:[69,86] };
+const SPOTS = { cooler:[7,16], meet:[[82,78],[88,78],[94,78],[82,92],[88,92],[94,92],[85,70],[91,70],[85,98],[91,98]] };
+const floorPos = {};
+const fpWalker = c => document.getElementById("wk_" + c);
+function walkerSvg(c) {
+  const v = SP[c] || {}, col = DEPT_COLOR[c] || "#2fa8ff", hair = v.female ? `<path d="M8 12 Q17 -2 26 12 L27 24 Q24 18 23 12 Q17 8 11 12 Q10 18 7 24 Z" fill="#2b1a10"/>` : `<path d="M9 11 Q17 1 25 11 Q21 7 17 8 Q12 7 9 11 Z" fill="#1d130c"/>`;
+  return `<svg viewBox="0 0 34 52"><g class="lg1"><rect x="12" y="36" width="4" height="14" rx="2" fill="#1e2a4a"/></g><g class="lg2"><rect x="18" y="36" width="4" height="14" rx="2" fill="#1e2a4a"/></g>
+    <rect x="9" y="20" width="16" height="19" rx="6" fill="${col}"/><circle cx="17" cy="13" r="8" fill="#f2c9a0"/>${hair}<circle cx="20" cy="13" r="1.1" fill="#222"/></svg>`;
+}
+let O3 = null;
+const use3d = () => localStorage.sacFloor !== "2d";
+window.toggleFloor = () => { localStorage.sacFloor = use3d() ? "2d" : "3d"; O3?.dispose(); O3 = null; const el = document.getElementById("floor"); if (el) { delete el.dataset.ok; el.className = "floorplan"; } buildFloor(); };
+async function build3d(el) {
+  el.className = "floorplan o3"; el.innerHTML = `<div class="empty" style="padding-top:250px">Đang tải văn phòng 3D (nhân vật, nội thất)…</div>`;
+  try {
+    const m = await import("/office3d.js");
+    const people = Object.fromEntries(Object.keys(DESKS).map(c => [c, { female: !!SP[c]?.female, label: SP[c]?.person ? (c==="CEO"?"Giám đốc ":SP[c].female?"Chị ":"Anh ")+SP[c].person+" · "+(c==="CEO"?"Điều hành":SP[c].name) : c }]));
+    const host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0";
+    el.innerHTML = ""; el.appendChild(host);
+    O3 = await m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c, onPick: c => deskView(c) });
+    el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset();deskView()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Lời thoại</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button><span style="align-self:center;font-size:11.5px;color:#cbd5e1;background:#0f172acc;padding:5px 9px;border-radius:8px">🖱 Trái: xoay · Phải / W A S D: di chuyển · Cuộn: phóng to · Q/E: quay</span></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
+    for (const [c, on] of Object.entries(lastBusy)) O3.setBusy(c, on.on, on.task);
+    refreshScreens(true);
+  } catch (e) { console.error(e); localStorage.sacFloor = "2d"; O3 = null; el.className = "floorplan"; delete el.dataset.ok; buildFloor(); toast("Máy không chạy được 3D, dùng bản 2D"); }
+}
+const lastBusy = {};
+// Màn hình máy tính của từng nhân viên trong 3D: việc đang làm + kết quả thật (từ Kết quả phòng). Bấm người/màn hình để phóng tới.
+const scrRes = {}; let scrAt = 0, deskCode = null;
+const whoOf = c => SP[c]?.person ? `${c==="CEO"?"Giám đốc":SP[c].female?"Chị":"Anh"} ${SP[c].person}` : c;
+const liveD = {}, typed = {};
+const hms = t => new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+async function pollLive() {
+  if (!O3 || current !== "dept" || document.hidden) return;
+  try { Object.assign(liveD, await api("/api/live")); } catch { return; }
+  for (const c of Object.keys(DESKS)) { const d = liveD[c]; if (!d?.draft) typed[c] = 0; else if ((typed[c] || 0) > d.draft.length) typed[c] = 0; paintScreen(c); }
+  if (deskCode) paintDeskLive(deskCode);
+}
+setInterval(pollLive, 2000);
+// Hiệu ứng gõ chữ: lộ dần phần chữ LLM vừa viết thêm.
+setInterval(() => { for (const c of Object.keys(DESKS)) { const d = liveD[c]?.draft; if (d && (typed[c] || 0) < d.length) { typed[c] = Math.min(d.length, (typed[c] || 0) + Math.max(3, Math.ceil((d.length - (typed[c] || 0)) / 10))); paintScreen(c); } } }, 90);
+function paintDeskLive(c) {
+  const el = document.getElementById("o3live"); if (!el) return; const d = liveD[c] || { lines: [] };
+  el.innerHTML = (d.draft ? `<div class="it" style="font-family:Consolas,monospace;color:#a7f3d0;white-space:pre-wrap;max-height:160px;overflow:auto">✍ ${esc(d.draft.slice(-900))}</div>` : "") +
+    (d.lines.length ? d.lines.slice(-10).reverse().map(l => `<div class="it"><small>${hms(l.at)}</small>${esc(l.text)}</div>`).join("") : `<div class="it muted">Chưa có hoạt động.</div>`);
+}
+function paintScreen(c) {
+  if (!O3) return; const r = scrRes[c], b = lastBusy[c] || {}, L = liveD[c] || { lines: [] };
+  const startAt = [...L.lines].reverse().find(l => l.text.startsWith("▶"))?.at;
+  if (b.on || L.draft) {
+    const tail = L.lines.slice(-4).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`);
+    O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: true,
+      status: `⚙ ${b.task || "Đang làm"}${startAt ? " · " + mmss(Date.now() - startAt) : ""}`,
+      body: L.draft ? "✍ " + L.draft.slice(0, typed[c] || 0).slice(-600) : null, lines: L.draft ? tail.slice(-1) : tail });
+    return;
+  }
+  const e = r?.employees || [], done = e.reduce((a, x) => a + x.doneToday, 0), fail = e.reduce((a, x) => a + x.failedToday, 0);
+  const lastJob = e.map(x => x.last).filter(Boolean).sort((a, z) => a.at < z.at ? 1 : -1)[0];
+  O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: !!b.on,
+    status: b.on ? "⚙ Đang làm: " + b.task : lastJob ? `${lastJob.ok?"✓":"⚠"} Gần nhất: ${jobVi(lastJob.job)} ${new Date(lastJob.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}` : "Đang rảnh, chờ việc",
+    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...L.lines.slice(-4).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`), ...(r?.items || []).slice(0, 1).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
+}
+async function refreshScreens(force) {
+  if (!O3 || current !== "dept" || (!force && Date.now() - scrAt < 20000)) return; scrAt = Date.now();
+  await Promise.all(Object.keys(DESKS).map(async c => { try { scrRes[c] = await api(`/api/departments/${c}/results`); } catch {} paintScreen(c); }));
+}
+setInterval(() => refreshScreens(), 5000);
+window.deskView = async (c) => {
+  deskCode = c || null; const el = document.getElementById("o3desk"); if (!el) return;
+  if (!c) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="row"><b>🖥 Màn hình ${esc(whoOf(c))}</b><button class="btn ghost" onclick="O3?.reset();deskView()">← Toàn cảnh</button></div><div class="muted">Đang tải…</div>`;
+  const [r, rd] = await Promise.all([api(`/api/departments/${c}/results`), api("/api/radio")]); scrRes[c] = r; paintScreen(c);
+  if (deskCode !== c) return; const b = lastBusy[c] || {};
+  const said = rd.messages.filter(m => m.from === c || m.to === c).slice(0, 6);
+  el.innerHTML = `<div class="row"><b>🖥 Màn hình ${esc(whoOf(c))}</b><button class="btn ghost" onclick="O3?.reset();deskView()">← Toàn cảnh</button></div>
+    <div class="it"><b>${b.on ? "⚙ Đang làm: " + esc(b.task) : "Đang rảnh"}</b></div>
+    ${r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay${e.last?`<small>Gần nhất: ${esc(jobVi(e.last.job))} ${e.last.ok?"✅":"⚠"} ${new Date(e.last.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>`).join("")}
+    <b style="margin-top:4px">🔴 Trực tiếp</b><div id="o3live"></div>
+    <b style="margin-top:4px">📦 Kết quả</b>${r.items.length ? r.items.slice(0, 8).map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`}
+    <b style="margin-top:4px">📻 Bộ đàm gần đây</b>${said.length ? said.map(m => `<div class="it"><b>${esc(spName(m.from))}</b>: ${esc(m.text)}</div>`).join("") : `<div class="it muted">Chưa có.</div>`}
+    <hr style="border-color:#ffffff14;width:100%">`;
+  paintDeskLive(c);
+};
+function buildFloor() {
+  const el = document.getElementById("floor"); if (!el || el.dataset.ok) return; el.dataset.ok = 1;
+  if (use3d()) return build3d(el);
+  const order = c => c==="CEO" ? 0 : FLOW.indexOf(c)+1;
+  el.innerHTML = `<div class="fp-zone" style="left:76%;top:62%;width:23%;height:36%">🪑 Phòng họp</div><div class="fp-zone" style="left:1%;top:3%;width:12%;height:22%">🚰 Pantry</div>
+    <div class="fp-zone" style="left:36%;top:3%;width:28%;height:27%">👔 Phòng giám đốc</div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 3D</button></div>` +
+    Object.entries(DESKS).map(([c,[x,y]]) => `<div class="fp-desk" id="dk_${c}" style="left:${x}%;top:${y}%;--c:${DEPT_COLOR[c]}"><div class="tb"><div class="mon"></div></div><div class="lb"><b>${c==="CEO"?"":String(order(c)).padStart(2,"0")+" "}${esc(SP[c]?.name||c)}</b></div></div>`).join("") +
+    Object.keys(DESKS).map(c => `<div class="walker" id="wk_${c}"><div class="wn">${esc(SP[c]?.person ? (c==="CEO"?"Giám đốc ":SP[c].female?"Chị ":"Anh ")+SP[c].person : c)}</div>${walkerSvg(c)}</div>`).join("");
+  for (const c of Object.keys(DESKS)) place(c, home(c), 0);
+}
+const home = c => [DESKS[c][0], DESKS[c][1] - 1];
+function place(c, [x, y], t) {
+  const w = fpWalker(c); if (!w) return 0;
+  const [ox, oy] = floorPos[c] || [x, y], el = document.getElementById("floor");
+  const px = el ? Math.hypot((x-ox)*el.clientWidth/100, (y-oy)*el.clientHeight/100) : 0;
+  const dur = t === 0 ? 0 : Math.max(.4, px / 170);
+  w.style.setProperty("--t", dur + "s"); if (x !== ox) w.classList.toggle("flip", x < ox);
+  if (dur) w.classList.add("walking");
+  w.style.left = x + "%"; w.style.top = y + "%"; floorPos[c] = [x, y];
+  clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove("walking"), dur * 1000);
+  return dur * 1000;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function floorVisit(from, to) {
+  if (O3) return O3.visit(from, to);
+  return; // đang làm việc: nói qua bộ đàm tại chỗ, không đi lại (quy tắc của anh Việt Anh)
+  if (!fpWalker(from) || !to || to === from || !DESKS[to]) return;
+  const [x, y] = DESKS[to]; await sleep(place(from, [x + (x > 80 ? -7 : 7), y - 1]));
+}
+function floorHome(c) { if (O3) { if (!meetState.on) O3.home(c); return; } if (fpWalker(c) && !meetState.on) place(c, home(c)); }
+function floorAllHome() { if (O3) return O3.allHome(); for (const c of Object.keys(DESKS)) place(c, home(c)); }
+async function floorMeet(codes) { if (O3) return O3.meet(codes); if (!document.getElementById("floor")) return; let ms = 0; codes.filter(c => DESKS[c]).forEach((c, i) => { ms = Math.max(ms, place(c, SPOTS.meet[i % SPOTS.meet.length])); }); await sleep(ms); }
+function floorBubble(c, text) {
+  if (O3) return O3.bubble(c, text);
+  const w = fpWalker(c); if (!w) return; w.querySelector(".wb")?.remove();
+  if (text) { const b = document.createElement("div"); b.className = "wb"; b.textContent = text.length > 140 ? text.slice(0, 137) + "…" : text; w.appendChild(b); }
+}
+function updateFloor(deps) {
+  buildFloor();
+  for (const d of deps) {
+    const e = d.employees.find(e => e.status==="ONLINE" && e.currentTask), on = !!e;
+    lastBusy[d.code] = { on, task: e ? jobVi(e.currentTask) : "" };
+    if (O3) { O3.setBusy(d.code, on, lastBusy[d.code].task); paintScreen(d.code); }
+    document.getElementById("dk_" + d.code)?.classList.toggle("busy", on);
+  }
+}
+// Lúc rảnh: thỉnh thoảng một người đi lấy nước rồi về bàn (không đi khi đang có việc, đang nói hay đang họp).
+setInterval(async () => {
+  if (current !== "dept" || document.hidden || meetState.on || radioState.busy || !document.getElementById("floor") || Math.random() < .5) return;
+  if (O3) { const free = Object.keys(DESKS).filter(c => !lastBusy[c]?.on && O3.isHome(c)); const c = free[Math.floor(Math.random()*free.length)]; if (!c) return; await O3.coffee(c); await sleep(20000 + Math.random()*20000); if (!meetState.on && !radioState.busy && !lastBusy[c]?.on) O3.home(c); return; }
+  const free = Object.keys(DESKS).filter(c => !document.getElementById("dk_"+c)?.classList.contains("busy") && floorPos[c]?.join() === home(c).join());
+  const c = free[Math.floor(Math.random() * free.length)]; if (!c) return;
+  await sleep(place(c, [SPOTS.cooler[0] + Math.random()*4, SPOTS.cooler[1] + Math.random()*4]) + 2500);
+  if (!meetState.on && !radioState.busy) place(c, home(c));
+}, 7000);
+const sysCache = { at: 0, v: null };
+let SP = {};
 async function officeHtml() {
   const [deps, acts] = await Promise.all([api("/api/departments"), api("/api/activity")]);
+  if (!Object.keys(SP).length) SP = Object.keys(radioState.sp).length ? radioState.sp : (await api("/api/radio")).speakers || {};
+  setTimeout(() => updateFloor(deps), 0);
   const last = {};
   for (const a of acts) { const code = a.department || deps.find(d=>d.employees.some(e=>e.id===a.employeeId))?.code; if (code && !last[code]) last[code] = a; }
   const busy = code => deps.find(d=>d.code===code)?.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
   const flow = `<div class="card flowbar">${FLOW.map((code,i)=>{ const d = deps.find(x=>x.code===code); return (i?`<div class="pipe">${busy(FLOW[i-1])||busy(code)?"<i></i>":""}</div>`:"") +
     `<div class="st ${busy(code)?"live":""}" style="color:${DEPT_COLOR[code]}">${esc(d?.name||code)}</div>`; }).join("")}</div>`;
-  const rooms = deps.map(d => {
+  const order = c => c==="CEO" ? -1 : (FLOW.indexOf(c)+1 || 99);
+  const rooms = [...deps].sort((a,b)=>order(a.code)-order(b.code)).map(d => {
+    const no = order(d.code);
     const c = DEPT_COLOR[d.code] || "#2fa8ff", a = last[d.code];
     const online = d.employees.filter(e=>e.status==="ONLINE").length, isBusy = d.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
     const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
-    return `<div class="room ${isBusy?"busy":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
+    return `<div class="room ${isBusy?"busy":""} ${d.code==="CEO"?"ceo":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${no>0?`<span class="no">${String(no).padStart(2,"0")}</span>`:""}<span class="ic">${DEPT_ICON[d.code]||"🏢"}</span>${esc(d.code==="CEO"?"CEO AI · Điều phối":d.name)}${SP[d.code]?`<span class="lead">· ${d.code==="CEO"?"Giám đốc":SP[d.code].female?"chị":"anh"} ${esc(SP[d.code].person)}</span>`:""}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
       <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
-      <div class="rf">${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
+      <div class="rres" id="rr_${d.code}"></div>
+      <div class="rf"><button class="btn ghost" style="float:right;padding:2px 8px;font-size:11.5px" onclick="event.stopPropagation();roomResults('${d.code}')">📋 Kết quả</button>${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
   }).join("");
-  return flow + `<div class="office">${rooms}</div>`;
+  const sys = (sysCache.at > Date.now() - 30000 && sysCache.v) || (sysCache.v = await api("/api/system").catch(() => null), sysCache.at = Date.now(), sysCache.v), h = sys?.health || {};
+  const q = sys?.queue && !sys.queue.error, gw = sys?.gateway ? Object.keys(sys.gateway).length : 0;
+  const cell = (name, st, note) => `<div class="${st}" onclick="go('sys')"><b>${name}</b><span class="muted">${note}</span></div>`;
+  const infra = `<div class="card" style="margin-top:16px"><b>🧱 Hạ tầng dùng chung</b><div class="infra">
+    ${cell("PostgreSQL", h.db?"ok":"bad", h.db?"Đang chạy":"Mất kết nối")}${cell("Redis / Queue", h.redis?"ok":"bad", q?"Hàng đợi ổn":"Kiểm tra")}
+    ${cell("LLM", h.llm?"ok":"bad", h.llm?"FreeLLMAPI ổn":"Không trả lời")}${cell("API Gateway", gw?"ok":"na", gw?gw+" nhà cung cấp":"Chưa gọi")}
+    ${cell("Bộ nhớ AI", sys?.memory?.length?"ok":"na", (sys?.memory?.length||0)+" ghi nhớ")}${cell("Ngân sách", sys?.budget?.cap&&sys.budget.total>=sys.budget.cap?"bad":"ok", vnd(sys?.budget?.total||0)+(sys?.budget?.cap?" / "+vnd(sys.budget.cap):""))}
+    ${cell("Sao lưu", sys?.backups?.length?"ok":"na", sys?.backups?.length?sys.backups.length+" bản":"Chưa có")}${cell("n8n", "na", "Luồng tự động")}</div></div>`;
+  return `<div class="osHead"><div class="lg">S</div><div><h2>SAC 2.0</h2><small>Shopee Affiliate AI OS · Dữ liệu thật, không giả lập</small></div></div>` + flow + `<div class="office">${rooms}</div>` + infra;
 }
+// Kết quả làm việc của phòng: mỗi nhân viên (việc xong/lỗi hôm nay, việc gần nhất) + sản phẩm của phòng.
+const openRes = new Set();
+window.deptRes = async (code) => {
+  const el = document.getElementById("o3res"); if (!el) return; if (!code) { el.innerHTML = ""; return; }
+  const r = await api(`/api/departments/${code}/results`);
+  el.innerHTML = r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay</div>`).join("") +
+    (r.items.length ? r.items.slice(0, 8).map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`);
+};
+window.roomResults = async (code, keep) => {
+  const el = document.getElementById("rr_" + code); if (!el) return;
+  if (!keep && openRes.has(code)) { openRes.delete(code); el.innerHTML = ""; return; }
+  openRes.add(code);
+  const r = await api(`/api/departments/${code}/results`);
+  el.innerHTML = r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay${e.last?`<small>Gần nhất: ${esc(jobVi(e.last.job))} ${e.last.ok?"✅":"⚠"} ${new Date(e.last.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>`).join("") +
+    (r.items.length ? r.items.map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}${i.at?` · ${new Date(i.at).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}`:""}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`);
+};
 let officeSig = "";
 setInterval(async () => {
-  if (current !== "dept" || document.hidden || meetState.on) return;
+  if (current !== "dept" || document.hidden || meetState.on || radioState.busy) return;
   const el = document.getElementById("office"); if (!el) return;
-  try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; } } catch {}
+  try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; for (const c of openRes) roomResults(c, true); } } catch {}
 }, 5000);
 
 // ---------- AI meeting room: text or voice in, spoken answer out (browser speech, free) ----------
-const chatState = { id: null, emps: [], hist: JSON.parse(localStorage.sacChat || "{}"), speak: localStorage.sacSpeak !== "0", voice: localStorage.sacVoice || "" };
+const chatState = { id: null, emps: [], hist: JSON.parse(localStorage.sacChat || "{}"), speak: true, voice: localStorage.sacVoice || "" };
 const initials = n => n.split(/\s+/).map(w => w[0]).join("").slice(0,2).toUpperCase();
 const avatar = (e, code, talk) => `<span class="av ${talk?"talk":""}" style="--c:${DEPT_COLOR[code]||"#2fa8ff"};background:${DEPT_COLOR[code]||"#2fa8ff"}">${esc(initials(e.name))}</span>`;
 const viVoices = () => speechSynthesis.getVoices().filter(v => /^vi/i.test(v.lang));
@@ -396,7 +666,7 @@ function renderChat() {
     <button class="btn ghost" style="margin-left:auto" onclick="clearChat()">Xóa hội thoại</button>`;
   const h = chatState.hist[e.id] || [];
   document.getElementById("msgs").innerHTML = (h.length ? "" : `<div class="muted empty">Hỏi ${esc(e.name)} bất cứ điều gì về công việc, ví dụ: "Hôm nay phòng em làm được gì?"</div>`) +
-    h.map((m, i) => `<div class="msg ${m.role}">${esc(m.text)}${m.role==="ai" ? `<div class="acts"><button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick="replay(${i})">🔊 Nghe lại</button>${m.job && !m.ran ? `<button class="btn" style="padding:3px 9px;font-size:12px" onclick="runFromChat(${i})">▶ Cho chạy: ${esc(jobVi(m.job))}</button>` : m.ran ? `<span class="badge">Đã giao việc</span>` : ""}</div>` : ""}</div>`).join("") +
+    h.map((m, i) => `<div class="msg ${m.role}">${m.think?`<div class="think">💭 ${esc(m.think)}</div>`:""}${esc(m.text)}${m.role==="ai" ? `<div class="acts"><button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick="replay(${i})">🔊 Nghe lại</button>${m.job && !m.ran ? `<button class="btn" style="padding:3px 9px;font-size:12px" onclick="runFromChat(${i})">▶ Cho chạy: ${esc(jobVi(m.job))}</button>` : m.ran ? `<span class="badge">Đã giao việc</span>` : ""}</div>` : ""}</div>`).join("") +
     (chatState.pending ? `<div class="msg ai typing"></div>` : "");
   const box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight;
   fillVoices();
@@ -410,7 +680,7 @@ window.sendChat = async (text) => {
   const e = chatState.emps.find(x => x.id === chatState.id); const h = (chatState.hist[e.id] ||= []);
   const history = h.slice(-8).map(({ role, text }) => ({ role, text }));
   h.push({ role: "ceo", text: msg }); chatState.pending = true; renderChat();
-  try { const r = await post("/api/chat", { employeeId: e.id, message: msg, history }); h.push({ role: "ai", text: r.reply, job: r.job }); speak(r.reply, e); }
+  try { const r = await post("/api/chat", { employeeId: e.id, message: msg, history }); h.push({ role: "ai", text: r.reply, think: r.think, job: r.job }); speak(r.reply, e); }
   catch (err) { h.push({ role: "ai", text: "Em chưa trả lời được: " + err.message }); }
   chatState.pending = false; saveChat(); if (current === "chat") renderChat();
 };
@@ -432,6 +702,108 @@ window.toggleMic = () => {
   btn.classList.add("rec"); rec.start();
 };
 window.openChat = id => { chatState.id = id; go("chat"); };
+
+let libQ = "";
+window.libOpen = async code => {
+  const h = await api("/api/library/" + encodeURIComponent(code)); const el = document.getElementById("libH");
+  const ev = [...h.assets.map(a=>({t:a.createdAt, html:`<b>${esc(a.kind)} v${a.version}</b> ${a.text?esc(a.text.slice(0,300)):""} ${a.path?`<span class="muted" style="font-size:12px">${esc(a.path)}</span>`:""} ${a.meta?.note?`<i class="muted">(${esc(a.meta.note)})</i>`:""}`})),
+    ...h.radio.map(m=>({t:m.createdAt, html:`🔊 <b>${esc(spName(m.from))}</b>: ${esc(m.text)}`}))].sort((a,b)=>a.t<b.t?-1:1);
+  el.innerHTML = `<div class="card"><h3>Lịch sử ${esc(h.content.code||h.content.id)} · ${esc(h.content.product.name)}</h3>${ev.map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="muted" style="font-size:12px">${new Date(e.t).toLocaleString("vi-VN")}</span> ${e.html}</div>`).join("")||'<div class="muted">Chưa có tài sản.</div>'}</div>`;
+  el.scrollIntoView({behavior:"smooth"});
+};
+// ---------- Bộ đàm nội bộ: lời các phòng, Piper nếu có, không thì giọng trình duyệt ----------
+const radioState = { sp: {}, last: null, q: [], busy: false };
+const KIND_VI = { REPORT:["Báo cáo",""], CRITIQUE:["Chỉ trích","warn"], REMIND:["Nhắc nhở","warn"], REPLY:["Đáp lại","off"], ALERT:["Cảnh báo","warn"] };
+const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308", CONVERSION:"#ec4899", MARKET:"#8b5cf6" };
+const spName = c => { const v = radioState.sp[c]; return v?.person ? `${c==="CEO"?"Giám đốc":v.female?"Chị":"Anh"} ${v.person}` : v?.name || c; };
+function radioRows(ms) {
+  if (!ms.length) return `<div class="empty muted">Chưa có ai nói gì. Bộ đàm bắt đầu khi worker chạy (07:00 viết kịch bản + QA soát, 21:00 Phân tích nhận xét).</div>`;
+  return ms.map(m => `<div id="rm-${m.id}" style="display:flex;gap:10px;align-items:flex-start">
+    <span class="av" style="background:${RCOL[m.from]||"#2fa8ff"};--c:${RCOL[m.from]||"#2fa8ff"}">${esc(m.from.slice(0,2))}</span>
+    <div style="flex:1"><b>${esc(spName(m.from))}</b>${m.to?` → ${esc(spName(m.to))}`:""} <span class="badge ${KIND_VI[m.kind]?.[1]||""}">${KIND_VI[m.kind]?.[0]||m.kind}</span>
+      <span class="muted" style="font-size:12px">${new Date(m.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</span>
+      ${m.think?`<div class="think">💭 ${esc(m.think)}</div>`:""}<div>${esc(m.text)}</div></div>
+    <button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick='radioSay(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🔊</button></div>`).join("");
+}
+// Phòng đang nói sáng đèn và hiện lời thoại ngay trong phòng; phòng được nói tới có viền nét đứt.
+function roomTalk(m) {
+  document.querySelectorAll(".room.talking,.room.listening").forEach(r => r.classList.remove("talking","listening"));
+  document.querySelectorAll(".room .say").forEach(b => b.remove());
+  if (!m) return;
+  const r = document.getElementById("rm_" + m.from); if (!r) return;
+  r.classList.add("talking"); if (m.to) document.getElementById("rm_" + m.to)?.classList.add("listening");
+  const to = m.to && document.getElementById("rm_" + m.to);
+  if (to && to !== r && r.offsetParent) { // hiệu ứng bàn giao: đốm sáng bay từ phòng nói sang phòng nghe
+    const a = r.getBoundingClientRect(), z = to.getBoundingClientRect(), f = document.createElement("div");
+    f.className = "handoff"; f.style.setProperty("--c", DEPT_COLOR[m.from] || "#2fa8ff");
+    f.style.left = a.left + a.width/2 + "px"; f.style.top = a.top + 30 + "px"; document.body.appendChild(f);
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = z.left + z.width/2 + "px"; f.style.top = z.top + 30 + "px"; f.style.opacity = 0; }));
+    setTimeout(() => f.remove(), 1600);
+  }
+  const b = document.createElement("div"); b.className = "say";
+  b.innerHTML = `${m.think ? `<i>💭 ${esc(m.think)}</i>` : ""}${m.to ? `<b>→ ${esc(spName(m.to))}:</b> ` : ""}${esc(m.text)}`;
+  r.appendChild(b); if (r.offsetParent) r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+async function radioSay(m) {
+  if (current === "dept" && document.getElementById("floor")) await floorVisit(m.from, m.to);
+  floorBubble(m.from, m.text);
+  await radioSpeak(m);
+  floorBubble(m.from, null); floorHome(m.from);
+}
+// Trình duyệt chặn tự phát tiếng khi chưa bấm vào trang: hiện nút "Bật tiếng", bấm 1 lần là mở khoá.
+let soundOk = false;
+addEventListener("pointerdown", () => { soundOk = true; document.getElementById("sndGate")?.remove(); }, { once: false });
+function soundGate() {
+  if (soundOk || document.getElementById("sndGate")) return;
+  document.body.insertAdjacentHTML("beforeend", `<button id="sndGate" class="btn" style="position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99" onclick="soundOk=true;this.remove()">🔊 Bấm để bật tiếng bộ đàm</button>`);
+}
+// Giọng trình duyệt: chia câu ngắn (Chrome tự cắt câu dài > ~15 giây và không báo kết thúc).
+function browserSay(text, from, cb) {
+  if (!("speechSynthesis" in window)) return cb();
+  const sp = radioState.sp[from] || {}, vs = viVoices(), h = [...from].reduce((x, c) => x + c.charCodeAt(0), 0);
+  const parts = String(text).match(/[^.!?;:…]+[.!?;:…]*/g)?.map(x => x.trim()).filter(Boolean) || [String(text)];
+  speechSynthesis.cancel(); let i = 0;
+  const next = () => {
+    if (i >= parts.length) return cb();
+    const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = "vi-VN"; if (vs.length) u.voice = vs[h % vs.length];
+    u.pitch = sp.pitch || 1; u.rate = sp.rate || 1;
+    u.onend = next; u.onerror = (e) => { if (e.error === "not-allowed") soundGate(); cb(); };
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+function radioSpeak(m) {
+  if (current === "dept") roomTalk(m);
+  return new Promise(res => {
+    document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.add("talk");
+    let ended = false, fell = false; // chống đọc 2 lần: lỗi audio và play() bị từ chối đều gọi dự phòng
+    const text = m.speak || m.text;
+    // Chốt an toàn: không câu nào được giữ hàng đợi quá lâu (trước đây kẹt là im luôn).
+    const guard = setTimeout(() => { try { a.pause(); speechSynthesis.cancel(); } catch {} done(); }, 9000 + text.length * 110);
+    const done = () => { if (ended) return; ended = true; clearTimeout(guard); document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); roomTalk(null); res(); };
+    const a = new Audio(`/api/radio/${m.id}/audio?token=${encodeURIComponent(token)}`);
+    a.onended = done;
+    a.onerror = (e) => { // không có Piper hoặc bị chặn tự phát: giọng trình duyệt
+      if (fell) return; fell = true;
+      if (e?.name === "NotAllowedError") soundGate();
+      browserSay(text, m.from, done);
+    };
+    a.play().catch(a.onerror);
+  });
+}
+const spoken = new Set();
+async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length && current === "dept") { const m = radioState.q.shift(); if (spoken.has(m.id)) continue; spoken.add(m.id); await radioSay(m); } radioState.q.length = 0; radioState.busy = false; }
+window.playAll = async () => { const r = await api("/api/radio"); radioState.q.push(...r.messages.slice(0,10).reverse()); radioPump(); };
+setInterval(async () => {
+  try {
+    if (!radioState.last) { const r0 = await api("/api/radio"); radioState.sp = r0.speakers; radioState.last = r0.messages[0]?.createdAt || new Date().toISOString(); return; }
+    const r = await api("/api/radio?after=" + encodeURIComponent(radioState.last)); if (!r.messages.length) return;
+    radioState.last = r.messages[0].createdAt;
+    document.getElementById("radioList")?.insertAdjacentHTML("afterbegin", radioRows(r.messages));
+    // Thoại làm việc chỉ đọc thành tiếng ở trang Departments (phòng ban), bắt buộc, không có nút tắt.
+    if (current === "dept" && !meetState.on) { radioState.q.push(...[...r.messages].reverse()); radioPump(); }
+  } catch {}
+}, 5000);
 
 // ---------- Department stand-up: leads talk to each other out loud ----------
 const meetState = { on: false, run: 0 };
@@ -460,30 +832,31 @@ window.startMeeting = async () => {
   if (meetState.on) return;
   const run = ++meetState.run; meetState.on = true;
   const btn = document.getElementById("mBtn"), log = document.getElementById("mLog"), acts = document.getElementById("mActs");
-  btn.textContent = "Đang triệu tập…"; log.innerHTML = `<div class="muted">AI CEO đang gọi các trưởng phòng vào họp…</div>`; acts.innerHTML = "";
+  btn.textContent = "Đang triệu tập…"; log.innerHTML = `<div class="muted">AI CEO đang gọi các trưởng phòng vào họp…</div>`; acts.innerHTML = `<span class="muted">⏳ Mọi người đang vào phòng họp, AI đang soạn nội dung (có thể 1–2 phút)…</span>`;
+  toast("Triệu tập họp: mọi người vào phòng họp"); floorMeet(Object.keys(DESKS)); // bấm là đi ngay, không chờ AI soạn nội dung
   try {
     const r = await post("/api/meeting", { topic: document.getElementById("mTopic").value });
-    log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${esc(l.text)}</div>`).join("");
-    btn.textContent = "Đang họp…";
+    log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${l.think?`<div class="think">💭 ${esc(l.think)}</div>`:""}${esc(l.text)}</div>`).join("");
+    btn.textContent = "Đang họp…"; acts.innerHTML = ""; await sleep(1500);
     for (let i = 0; i < r.lines.length && meetState.run === run; i++) {
       document.querySelectorAll(".meet .ln.now").forEach(x => x.classList.remove("now"));
       const el = document.getElementById("ln" + i); el.classList.add("now"); el.scrollIntoView({ block: "nearest" });
-      spotlight(r.lines[i]); await sayLine(r.lines[i].text, r.lines[i].employeeId);
+      spotlight(r.lines[i]); floorBubble(r.lines[i].dept, r.lines[i].text); await sayLine(r.lines[i].text, r.lines[i].employeeId); floorBubble(r.lines[i].dept, null);
       await new Promise(x => setTimeout(x, 250));
     }
     if (meetState.run === run && r.actions.length) acts.innerHTML = `<span class="muted" style="font-size:13px">Cuộc họp đề xuất:</span>` +
       r.actions.map(j => `<button class="btn" style="padding:5px 10px;font-size:12px" onclick="this.disabled=true;runJob('${j}')">▶ ${esc(jobVi(j))}</button>`).join("");
-  } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; }
-  if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; }
+  } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; toast("Họp lỗi: " + e.message); }
+  if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; floorAllHome(); }
 };
-window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
+window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); floorAllHome(); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
 
 
 let current = location.hash.slice(1) || "cmd";
 async function go(p) {
   if (typeof stopMeeting === "function" && meetState.on && p !== "dept") stopMeeting();
   current = p; location.hash = p;
-  document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
+  document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>k==="§"?`<div class="navsec">${n}</div>`:`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
   try { $main.innerHTML = await views[p](); if (p === "chat") renderChat(); } catch (e) { $main.innerHTML = head("Lỗi", esc(e.message)); }
 }
 // One action at a time: a double click must not add the product or write the script twice.
@@ -495,7 +868,7 @@ const pubButtons = c => {
   const on = p => c.posts?.some(x => x.socialAccount?.platform === p);
   const b = (p, label) => on(p.toUpperCase()) ? `<span class="badge">✓ ${label}</span>` : `<button class="btn blue" onclick="pubTo('${c.id}','${p}')">${label}</button>`;
   return `${b("facebook","Đăng Facebook")}${b("youtube","Đăng YouTube")}${b("tiktok","Gửi TikTok (nháp)")}<button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>
-    <button class="btn ghost" onclick="setLink('${c.id}')">Dán link affiliate</button>`;
+    <button class="btn ghost" onclick="setLink('${c.id}','${esc(c.code||"")}')">Dán link affiliate</button>`;
 };
 window.pubTo = act(async (id, p) => {
   if (!confirm(`Đăng video này lên ${p.toUpperCase()}? Video sẽ công khai trên kênh của anh.`)) return;
@@ -503,11 +876,19 @@ window.pubTo = act(async (id, p) => {
   if (p === "tiktok" && r.result) { navigator.clipboard?.writeText(r.result.caption + "\n" + r.result.link).catch(()=>{}); return "Đã gửi vào hộp thư nháp TikTok. Caption + link đã chép, mở app TikTok để đăng."; }
   return r.queued ? `Đang đăng lên ${p}` : `Đã đăng ${p}`;
 });
-window.setLink = act(async id => { const u = prompt("Dán link affiliate tạo ở affiliate.shopee.vn (Custom Link), dạng https://s.shopee.vn/..."); if (!u) return; await post(`/api/contents/${id}/link`, { url: u }); return "Đã lưu link affiliate cho nội dung này"; });
+window.setLink = act(async (id, code) => { const u = prompt(`Dán link affiliate tạo ở affiliate.shopee.vn (Custom Link), dạng https://s.shopee.vn/...${code ? `\nKhi tạo link, điền Sub_id1 = ${code} để báo cáo CSV khớp đơn về video này.` : ""}`); if (!u) return; await post(`/api/contents/${id}/link`, { url: u }); return "Đã lưu link affiliate cho nội dung này"; });
+window.setProdLink = act(async id => { const u = prompt("Dán link affiliate (Custom Link) của sản phẩm này, dạng https://s.shopee.vn/..."); if (!u) return; const sub = prompt("Sub_id1 anh đã điền khi tạo link (bỏ trống nếu không có):") || ""; await post(`/api/products/${id}/link`, { url: u, subId: sub }); return "Đã lưu link affiliate cho sản phẩm"; });
+// Nhập báo cáo CSV tải từ affiliate.shopee.vn (đơn hàng hoặc click): đọc file ngay trong trình duyệt rồi gửi lên.
+window.importReport = act(async () => {
+  const f = document.getElementById("repFile")?.files?.[0]; if (!f) return "Chọn file CSV trước";
+  const r = await post("/api/reports/csv", { csv: await f.text() });
+  return r.type === "orders" ? `Đã nhập ${r.rows} đơn (${r.matched} đơn khớp video)` : `Đã nhập ${r.rows} lượt click (${r.matched} khớp link)`;
+});
+const reportCard = () => `<div class="card" style="margin-top:16px"><h3>📥 Nhập báo cáo CSV từ Shopee Affiliate</h3><p class="muted">Chưa có API Shopee nên dùng chế độ thủ công: vào affiliate.shopee.vn → Báo cáo → Báo cáo chuyển đổi (hoặc Báo cáo click) → Tải xuống CSV, rồi chọn file ở đây. Dữ liệu vào Phân tích, Tài chính và phòng Chuyển đổi.</p><input type="file" id="repFile" accept=".csv,text/csv"> <button class="btn" onclick="importReport()">Nhập báo cáo</button></div>`;
 window.disconnectCh = act(async k => { await post(`/api/channels/${k}/disconnect`); return "Đã ngắt " + k; });
 { const m = new URLSearchParams(location.search).get("msg"); if (m) { setTimeout(() => toast(m), 300); history.replaceState(null, "", location.pathname + location.hash); } }
 
-window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
+window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.skipped ? `Bỏ qua ${j}: ${r.reason}` : r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
 window.setEmp = act(async (id, status) => { await patch(`/api/employees/${id}`, { status }); });
 window.addEmp = act(async () => { await post("/api/employees", { name: eName.value, title: eTitle.value, departmentId: eDept.value, jobTypes: eJobs.value.split(",").map(s=>s.trim()).filter(Boolean) }); return "Đã tạo (đang tạm dừng)"; });
 window.addTask = act(async () => { await post("/api/tasks", { title: tTitle.value, toDepartmentId: tDept.value, jobType: tJob.value || undefined }); return "Đã giao việc"; });
@@ -520,7 +901,7 @@ const flowCache = {};
 async function flowOf(id){ return flowCache[id] ??= await api(`/api/contents/${id}/flow`); }
 window.copyFlow = act(async (id,i,kind) => { const f = await flowOf(id); await navigator.clipboard.writeText(f[i][kind]); return `Đã sao chép prompt ${kind==="image"?"ảnh":"video"} cảnh ${i+1}`; });
 window.copyFlowAll = act(async id => { const f = await flowOf(id); await navigator.clipboard.writeText(f.map(x=>`CẢNH ${x.scene}\nLời đọc: ${x.voice}\n\n[ẢNH]\n${x.image}\n\n[VIDEO]\n${x.video}`).join("\n\n-----\n\n")); return `Đã sao chép ${f.length} cảnh cho Google Flow`; });
-window.apImg = act(async id => { if (!confirm("CEO duyệt tạo hình ảnh (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-images`, { redo: true }); return r.queued ? "Đang tạo hình ảnh, tải lại sau 1-2 phút" : "Đã tạo hình ảnh"; });
+window.apImg = act(async id => { const mode = document.getElementById("vm-"+id)?.value || "hook"; const est = (await api(`/api/contents/${id}/estimate`)).modes.find(m => m.mode === mode); if (!confirm(`CEO duyệt chế độ "${est.label}": ${est.keyframes} khung hình + ${est.clips} clip AI, ước tính ${vnd(est.totalVnd)} (trả phí fal, vẫn chịu trần chi phí/ngày)?`)) return; const r = await post(`/api/contents/${id}/approve-images`, { redo: true, mode }); return r.queued ? "Đang tạo hình ảnh, tải lại sau 1-2 phút" : "Đã tạo hình ảnh"; });
 window.apVid = act(async id => { if (!confirm("CEO duyệt tạo video (trả phí fal)?")) return; const r = await post(`/api/contents/${id}/approve-videos`); return r.queued ? "Đang tạo video từng cảnh, tải lại sau vài phút" : "Đã tạo video"; });
 window.renderC = act(async id => { const r = await post(`/api/contents/${id}/render`); return r.queued ? "Đang ghép video, tải lại sau 1-2 phút" : "Đã ghép video"; });
 window.upClip = act(async (id,n,file) => { if(!file) return; const r = await fetch(`/api/contents/${id}/scenes/${n}/clip`, { method:"PUT", headers:{ "x-sac-token": token }, body:file }); if(!r.ok) throw new Error((await r.json()).error); return `Đã tải clip cảnh ${n}`; });

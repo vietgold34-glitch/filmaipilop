@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { config } from "../config.js";
 import { db, log } from "../db.js";
 import { productById, productOffers, type ProductOffer } from "../shopee/api.js";
@@ -32,6 +33,7 @@ export function offerToProduct(o: ProductOffer) {
 
 /** product.discover — pull offers for each active niche keyword from the Shopee Open API. */
 export async function discover(pagesPerKeyword = 1) {
+  if (!(await import("../config.js")).shopeeConfigured()) return "chế độ thủ công: thêm sản phẩm bằng link";
   const niches = await db.niche.findMany({ where: { active: true } });
   if (!niches.length) throw new Error("Chưa có ngách nào. Chạy: npm run sac -- niche add <tên> <từ khóa,...>");
   let saved = 0;
@@ -85,7 +87,7 @@ export function parseShopeeUrl(url: string): { shopId: string; itemId: string } 
 }
 
 /** Follow a short link (s.shopee.vn / shp.ee) one redirect at a time, without loading the page. */
-export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function resolveShopeeUrl(url: string, fetchImpl: typeof fetch = gwFetch("shopee")): Promise<string> {
   let cur = url.trim();
   for (let i = 0; i < 5 && !parseShopeeUrl(cur); i++) {
     if (!/^https?:\/\/(s\.shopee\.vn|shp\.ee|shope\.ee|vn\.shp\.ee)\//.test(cur)) break;
@@ -166,8 +168,10 @@ export async function addProductFromUrl(url: string, manual: ManualProduct = {},
     update: { ...d, status: "SELECTED", score: score(d) },
   });
   await log("product.add_url", { productId: product.id, source }, "PRODUCT");
+  // Luồng phân tích: xu hướng + kết luận trước khi viết kịch bản. Bị kết luận BỎ thì không viết.
+  const an = await (await import("./analyze.js")).analyzeProduct(product.id).catch(() => null);
   let contentId: string | undefined;
-  if (opts.script !== false) {
+  if (opts.script !== false && an?.verdict !== "BỎ") {
     const { writeScripts } = await import("./content.js");
     contentId = (await writeScripts(1, product.id))[0]?.id;
     contentId ??= (await db.content.findFirst({ where: { productId: product.id }, orderBy: { createdAt: "desc" } }))?.id;

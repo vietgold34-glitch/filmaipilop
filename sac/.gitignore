@@ -4,3 +4,4 @@ output/
 *.log
 voices/
 .tokens.json
+backups/

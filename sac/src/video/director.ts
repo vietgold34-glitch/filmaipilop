@@ -8,6 +8,11 @@ import { join } from "node:path";
 import { db, log } from "../db.js";
 import { chat, extractJson } from "../llm.js";
 import { costs, download, falRun, models, recordCost } from "./aiScene.js";
+import { guardSpend } from "../budget.js";
+import { say } from "../agents/radio.js";
+import { saveAsset } from "../library.js";
+
+import { aiScenes, asMode, MODE_VI } from "./mode.js";
 
 export interface Shot {
   setting: string; // where: kitchen counter, office desk...
@@ -35,6 +40,7 @@ export async function ensureCharacter(description = process.env.CHARACTER_DESC ?
 }
 
 export async function createCharacter(name: string, description: string, outDir = join("output", "characters")) {
+  await guardSpend(costs.image, "ảnh nhân vật");
   const out = await falRun<{ images: { url: string }[] }>(models.t2i(), {
     prompt:
       `Photorealistic half-body portrait of ${description}. Facing camera, hands visible and empty, ` +
@@ -110,8 +116,11 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
   const shots = await planShots(contentId);
   mkdirSync(publicDir, { recursive: true });
   let usd = 0;
+  const pick = aiScenes(asMode(c.videoMode), shots.length).keyframes;
   for (const [i, s] of shots.entries()) {
+    if (!pick.includes(i)) continue;
     if (s.keyframeUrl && !redo) continue;
+    await guardSpend(costs.image, `khung hình cảnh ${i + 1}`);
     const key = await falRun<{ images: { url: string }[] }>(models.image(), {
       prompt: keyframePrompt(c.product.name, s),
       image_urls: [character.imageUrl, c.product.imageUrl],
@@ -123,6 +132,7 @@ export async function makeKeyframes(contentId: string, publicDir: string, redo =
     s.keyframeUrl = still;
     s.keyframeFile = `${contentId}-key${i + 1}.jpg`;
     await download(still, join(publicDir, s.keyframeFile));
+    await saveAsset(contentId, "IMAGE", { path: join(publicDir, s.keyframeFile), meta: { scene: i + 1, url: still } });
     usd += costs.image;
   }
   await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
@@ -140,9 +150,12 @@ export async function makeClips(contentId: string, publicDir: string) {
   if (!c.videosApprovedAt) throw new Error("CEO chưa duyệt tạo video cho nội dung này");
   const shots = (c.shotPlan as unknown as Shot[]) ?? [];
   let made = 0;
+  const pick = aiScenes(asMode(c.videoMode), shots.length).clips;
   for (const [i, s] of shots.entries()) {
+    if (!pick.includes(i)) continue;
     if (s.clipFile) continue;
     if (!s.keyframeUrl) throw new Error(`Cảnh ${i + 1} chưa có khung hình`);
+    await guardSpend(costs.videoPerSec * 5, `clip AI cảnh ${i + 1}`);
     const vid = await falRun<{ video: { url: string } }>(models.video(), {
       prompt: `${s.motion}. The product keeps exactly the same shape and label.`,
       image_url: s.keyframeUrl,
@@ -153,12 +166,14 @@ export async function makeClips(contentId: string, publicDir: string) {
     await download(vid.video.url, join(publicDir, s.clipFile));
     s.clipSec = clipSeconds(join(publicDir, s.clipFile));
     s.clipSource = "fal";
+    await saveAsset(contentId, "RAW_CLIP", { path: join(publicDir, s.clipFile), meta: { scene: i + 1, source: "fal", sec: s.clipSec } });
     made++;
     await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
   }
   const usd = costs.videoPerSec * 5 * made;
   if (made) await recordCost(usd, `Video ${contentId} (${made} cảnh)`, models.video());
   await log("video.clips", { contentId, made, usd }, "CONTENT");
+  if (made) await say("VIDEO", "CEO", "REPORT", `Xong ${made} clip AI, chế độ ${MODE_VI[asMode(c.videoMode)]}, tốn khoảng ${Math.round(usd * Number(process.env.USD_VND ?? 26000)).toLocaleString("vi-VN")} đồng. Cảnh còn lại dựng bằng Remotion miễn phí.`, contentId, `${pick.length}/${shots.length} cảnh là clip AI theo chế độ CEO chọn.`);
   return { made, usd };
 }
 
@@ -173,6 +188,7 @@ export async function importClip(contentId: string, n: number, data: Buffer, pub
   writeFileSync(join(publicDir, s.clipFile), data);
   s.clipSec = clipSeconds(join(publicDir, s.clipFile));
   s.clipSource = "flow";
+  await saveAsset(contentId, "RAW_CLIP", { path: join(publicDir, s.clipFile), meta: { scene: n, source: "flow", sec: s.clipSec } });
   await db.content.update({ where: { id: contentId }, data: { shotPlan: shots as object[] } });
   return s;
 }

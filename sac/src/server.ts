@@ -25,7 +25,16 @@ let enqueueFn: ((name: string, data?: Record<string, unknown>) => Promise<unknow
 async function dispatch(name: string, data: Record<string, unknown> = {}) {
   if (!jobs[name]) throw Object.assign(new Error(`Không có job ${name}`), { status: 404 });
   try {
-    enqueueFn ??= (await import("./queue.js")).enqueue;
+    const q = await import("./queue.js");
+    enqueueFn ??= q.enqueue;
+    // Chống chạy trùng ca: đang chờ/đang chạy, hoặc vừa xong trong JOB_COOLDOWN_MIN phút (mặc định 30) thì bỏ qua.
+    if (name.startsWith("pipeline.") || name.startsWith("radio.")) {
+      const cd = Number(process.env.JOB_COOLDOWN_MIN ?? 30) * 60_000;
+      // Không tính job lịch hẹn (07:00/21:00 nằm ở trạng thái delayed): trước đây nó làm nút bấm luôn bị "Bỏ qua".
+      const js = await q.queue.getJobs(["waiting", "active", "completed"], 0, 100);
+      const dup = js.find((j) => j?.name === name && (j.finishedOn ? j.finishedOn > Date.now() - cd : !!j.processedOn || !j.repeatJobKey));
+      if (dup) return { skipped: name, reason: dup.finishedOn ? "vừa chạy xong" : "đang chạy" };
+    }
     await Promise.race([enqueueFn(name, data), new Promise((_, rej) => setTimeout(() => rej(new Error("redis timeout")), 3000))]);
     return { queued: name };
   } catch {
@@ -108,6 +117,13 @@ route("POST", "/api/contents/:id/publish/:platform", async (_r, [id, platform]) 
   if (P === "TIKTOK") return { ran: "social.publish", result: await (await import("./social/publish.js")).publishTikTok(id) };
   return dispatch("social.publish", { contentId: id, platform: P });
 });
+route("POST", "/api/products/:id/link", async (_r, [id], b) => (await import("./jobs/links.js")).setProductLink(id, String(b.url ?? ""), b.subId ? String(b.subId) : undefined));
+route("POST", "/api/reports/csv", async (_r, _p, b) => {
+  const r = await (await import("./importCsv.js")).importReportText(String(b.csv ?? "")).catch((e) => { throw Object.assign(e, { status: 400 }); });
+  await (await import("./jobs/reports.js")).rollup(31).catch(() => {}); // cập nhật Phân tích/Tài chính ngay
+  await (await import("./agents/radio.js")).say("FINANCE", "CEO", "REPORT", r.type === "orders" ? `em vừa nhập báo cáo đơn hàng: ${r.rows} đơn, ${r.matched} đơn khớp được với video.` : `em vừa nhập báo cáo click: ${r.rows} lượt, ${r.matched} lượt khớp với link.`).catch(() => {});
+  return r;
+});
 route("POST", "/api/contents/:id/link", async (_r, [id], b) => (await import("./jobs/links.js")).setManualLink(id, String(b.url ?? "")));
 route("GET", "/api/channels", async () => {
   const o = await import("./social/oauth.js");
@@ -126,13 +142,23 @@ route("POST", "/api/characters", async (_r, _p, b) => {
   const { createCharacter } = await import("./video/director.js");
   return createCharacter(b.name || "host", b.description || (await import("./video/director.js")).DEFAULT_CHARACTER);
 });
+route("GET", "/api/contents/:id/estimate", async (_r, [id]) => {
+  const c = await db.content.findUniqueOrThrow({ where: { id } });
+  const { MODES, estimateVnd, asMode } = await import("./video/mode.js");
+  const n = ((c.shotPlan as any[]) ?? []).length;
+  return { current: asMode(c.videoMode), modes: MODES.map((m) => estimateVnd(m, n)) };
+});
 route("POST", "/api/contents/:id/approve-images", async (_r, [id], b) => {
-  await db.content.update({ where: { id }, data: { imagesApprovedAt: new Date() } });
+  const { asMode } = await import("./video/mode.js");
+  await db.content.update({ where: { id }, data: { imagesApprovedAt: new Date(), ...(b?.mode ? { videoMode: asMode(String(b.mode)) } : {}) } });
   return dispatch("video.keyframes", { contentId: id, redo: Boolean(b?.redo) });
 });
 route("POST", "/api/contents/:id/approve-videos", async (_r, [id]) => {
   const c = await db.content.findUniqueOrThrow({ where: { id } });
-  const missing = ((c.shotPlan as any[]) ?? []).findIndex((s) => !s.keyframeUrl && !s.clipFile);
+  const { aiScenes, asMode } = await import("./video/mode.js");
+  const plan = (c.shotPlan as any[]) ?? [];
+  const need = aiScenes(asMode(c.videoMode), plan.length).clips;
+  const missing = plan.findIndex((s, i) => need.includes(i) && !s.keyframeUrl && !s.clipFile);
   if (missing >= 0) throw Object.assign(new Error(`Cảnh ${missing + 1} chưa có khung hình hoặc clip: duyệt tạo hình ảnh hoặc tải clip Flow trước`), { status: 400 });
   await db.content.update({ where: { id }, data: { videosApprovedAt: new Date() } });
   return dispatch("video.clips", { contentId: id });
@@ -148,6 +174,9 @@ route("POST", "/api/contents/:id/plan", async (_r, [id]) => (await import("./vid
 
 route("GET", "/api/departments", async () =>
   db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } }));
+
+route("GET", "/api/live", async () => (await import("./live.js")).liveAll((await db.department.findMany({ select: { code: true } })).map((d) => d.code)));
+route("GET", "/api/departments/:code/results", async (_r, [code]) => (await import("./deptResults.js")).deptResults(decodeURIComponent(code)));
 
 route("POST", "/api/employees", async (_r, _p, b) =>
   db.aiEmployee.create({
@@ -186,8 +215,68 @@ route("POST", "/api/tasks", async (_r, _p, b) => {
   return task;
 });
 
+route("GET", "/api/radio", async (req) => {
+  const u = new URL(req.url!, "http://x");
+  const { recent, SPEAKERS } = await import("./agents/radio.js");
+  const { spentTodayVnd, dailyCap } = await import("./budget.js");
+  const { speakable, addAccents, unaccentedRuns } = await import("./agents/radio.js");
+  // Câu cũ hoặc câu mà bước thêm dấu nền chưa xong: thêm dấu ngay (có cache trong bộ nhớ nên chỉ gọi LLM một lần mỗi cụm) và lưu lại.
+  const msgs = await recent(u.searchParams.get("after") ?? undefined);
+  for (const m of msgs.slice(0, 15)) {
+    if (unaccentedRuns(m.speak ?? m.text).filter((r) => r.split(" ").length >= 2).length && unaccentedRuns(m.text).length) {
+      m.speak = speakable(await addAccents(m.text));
+      await db.agentMessage.update({ where: { id: m.id }, data: { speak: m.speak } }).catch(() => {});
+    }
+  }
+  return { speakers: SPEAKERS, messages: msgs.map((m) => ({ ...m, speak: speakable(m.speak && unaccentedRuns(m.text).length ? m.speak : m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
+});
+route("GET", "/api/system", async () => {
+  const { gatewayStatus } = await import("./gateway.js");
+  const queue = await Promise.race([
+    import("./queue.js").then((q) => q.queueStatus()),
+    new Promise((r) => setTimeout(() => r({ error: "Redis không trả lời" }), 3000)),
+  ]).catch((e) => ({ error: String(e.message ?? e) }));
+  const memory = await db.agentMemory.findMany({ orderBy: [{ count: "desc" }, { updatedAt: "desc" }], take: 30 });
+  const { winningHooks } = await import("./agents/memory.js");
+  const t = (p: Promise<unknown>, ms = 3000) => Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]).catch(() => false);
+  const lastJob = await db.activityLog.findFirst({ where: { action: { in: ["job.done", "job.failed"] } }, orderBy: { createdAt: "desc" } });
+  const { statfs } = await import("node:fs/promises");
+  const fsInfo = await statfs(ROOT).catch(() => null);
+  const health = {
+    db: await t(db.$queryRaw`SELECT 1`),
+    redis: await t(import("./queue.js").then((q) => q.connection.ping())),
+    llm: await t(fetch(`${process.env.LLM_BASE_URL ?? "http://localhost:3008/v1"}/models`, { headers: { Authorization: `Bearer ${process.env.LLM_API_KEY ?? ""}` } }).then((r) => { if (!r.ok) throw new Error(); })),
+    lastJobAt: lastJob?.createdAt ?? null,
+    diskFreeGb: fsInfo ? +((fsInfo.bavail * fsInfo.bsize) / 1e9).toFixed(1) : null,
+  };
+  const { spentByDeptToday, deptCap, dailyCap, spentTodayVnd } = await import("./budget.js");
+  const byDept = await spentByDeptToday();
+  const { CODES, SPEAKERS } = await import("./agents/radio.js");
+  const budget = { total: await spentTodayVnd(), cap: dailyCap(), depts: CODES.map((c) => ({ code: c, name: SPEAKERS[c].name, spent: byDept[c] ?? 0, cap: deptCap(c) })) };
+  const { listBackups } = await import("./backup.js");
+  return { health, budget, backups: listBackups().slice(0, 10), gateway: await gatewayStatus(), queue, memory, hooks: await winningHooks(5) };
+});
+route("GET", "/api/trends", async () => db.trendSignal.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, source: true, keyword: true, score: true, momentum: true, createdAt: true } }));
+route("POST", "/api/trends/manual", async (_r, _p, b) => {
+  const { saveSignal } = await import("./trends.js");
+  const kw = String(b.keyword ?? "").trim();
+  if (!kw) throw Object.assign(new Error("Thiếu từ khóa"), { status: 400 });
+  return saveSignal(b.source === "GOOGLE_CSV" ? "GOOGLE_CSV" : "TIKTOK_MANUAL", kw, null, Math.max(0, Math.min(100, Number(b.score) || 0)));
+});
+route("POST", "/api/trends/csv", async (_r, _p, b) => {
+  const { parseTrendsCsv, saveSignal } = await import("./trends.js");
+  const { keyword, series } = parseTrendsCsv(String(b.csv ?? ""));
+  return saveSignal("GOOGLE_CSV", keyword, series);
+});
+route("GET", "/api/library", async (req) => (await import("./library.js")).libraryList(new URL(req.url!, "http://x").searchParams.get("q") ?? undefined));
+route("GET", "/api/library/:code", async (_r, [code]) => (await import("./library.js")).history(decodeURIComponent(code)));
+route("POST", "/api/queue/dlq/:id/retry", async (_r, [id]) => (await import("./queue.js")).retryDead(id));
+route("POST", "/api/radio/evening", async () => dispatch("radio.evening"));
 route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));
-route("POST", "/api/jobs/:name", async (_r, [name], b) => dispatch(name, b ?? {}));
+route("POST", "/api/jobs/:name", async (r, [name], b) => {
+  console.log(new Date().toISOString(), "POST /api/jobs/" + name, "từ", r.headers["user-agent"]?.slice(0, 60) ?? "?", r.headers.referer ?? "");
+  return dispatch(name, b ?? {});
+});
 
 route("GET", "/api/videos/:id/file", async () => null); // handled specially below
 
@@ -227,6 +316,16 @@ const server = createServer(async (req, res) => {
         if (!v || !existsSync(v.filePath)) return send(res, 404, { error: "Không có video" });
         res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": statSync(v.filePath).size });
         return createReadStream(v.filePath).pipe(res);
+      }
+      const ra = url.pathname.match(/^\/api\/radio\/([\w-]+)\/audio$/);
+      if (ra) {
+        try {
+          const f = await (await import("./agents/radio.js")).audioFile(ra[1]);
+          res.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": statSync(f).size });
+          return createReadStream(f).pipe(res);
+        } catch {
+          return send(res, 404, { error: "Chưa có Piper: dùng giọng trình duyệt" });
+        }
       }
       const up = url.pathname.match(/^\/api\/contents\/([^/]+)\/scenes\/(\d+)\/clip$/);
       if (up && req.method === "PUT") {

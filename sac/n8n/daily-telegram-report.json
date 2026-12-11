@@ -1,0 +1,91 @@
+{
+ "name": "SAC - Báo cáo Telegram 21:30",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 21 * * *"
+      }
+     ]
+    }
+   },
+   "name": "21:30 mỗi ngày",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "http://host.docker.internal:3100/api/summary",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "x-sac-token",
+       "value": "DAN_SAC_ADMIN_TOKEN"
+      }
+     ]
+    }
+   },
+   "name": "Lấy tóm tắt",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.telegram.org/botDAN_TELEGRAM_BOT_TOKEN/sendMessage",
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ chat_id: 'DAN_TELEGRAM_CHAT_ID', text: 'Báo cáo SAC hôm nay\\n' + JSON.stringify($json).slice(0, 3500) }) }}"
+   },
+   "name": "Gửi Telegram",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    520,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "21:30 mỗi ngày": {
+   "main": [
+    [
+     {
+      "node": "Lấy tóm tắt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lấy tóm tắt": {
+   "main": [
+    [
+     {
+      "node": "Gửi Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Asia/Ho_Chi_Minh"
+ }
+}

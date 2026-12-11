@@ -164,3 +164,95 @@ describe("oauth", () => {
     expect(t.searchParams.get("code_challenge")).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+import { ruleIssues } from "../src/agents/radio.js";
+import { startOfDayVN } from "../src/budget.js";
+describe("bộ đàm + trần chi phí", () => {
+  it("QA bắt lỗi luật cứng", () => {
+    expect(ruleIssues("Tôi đã dùng và thấy rẻ nhất")).toHaveLength(2);
+    expect(ruleIssues("Bấm giỏ hàng để xem giá")).toHaveLength(0);
+  });
+  it("đầu ngày theo giờ VN", () => {
+    expect(startOfDayVN(new Date("2026-12-10T19:30:00Z")).toISOString()).toBe("2026-12-10T17:00:00.000Z");
+    expect(startOfDayVN(new Date("2026-12-10T16:30:00Z")).toISOString()).toBe("2026-12-09T17:00:00.000Z");
+  });
+});
+
+import { bestHook, scoreHook } from "../src/hookScore.js";
+describe("chấm hook yt-script", () => {
+  it("hook cụ thể, gọi người xem, tò mò thắng hook sáo rỗng", () => {
+    const good = "Chị em mặc váy bó đừng mắc lỗi này, vì sao 12.000 người chọn?";
+    const bad = "Sản phẩm tuyệt vời đỉnh cao";
+    expect(scoreHook(good).total).toBeGreaterThan(scoreHook(bad).total);
+    expect(scoreHook(bad).verdict).toBe("YẾU");
+    expect(bestHook([{ text: bad }, { text: good }])!.text).toBe(good);
+  });
+});
+
+import { aiScenes, estimateVnd } from "../src/video/mode.js";
+describe("chế độ video", () => {
+  it("hook / 50-50 / 100%", () => {
+    expect(aiScenes("hook", 8).clips).toEqual([0]);
+    expect(aiScenes("half", 8).clips).toEqual([0, 2, 4, 6]);
+    expect(aiScenes("full", 8).clips).toHaveLength(8);
+    expect(estimateVnd("full", 8).totalVnd).toBeGreaterThan(estimateVnd("half", 8).totalVnd);
+  });
+});
+
+import { gwFetch, stats } from "../src/gateway.js";
+describe("API gateway", () => {
+  it("thử lại khi 503 rồi thành công", async () => {
+    let n = 0;
+    const fake = (async () => new Response("x", { status: ++n === 1 ? 503 : 200, headers: { "retry-after": "0.01" } })) as unknown as typeof fetch;
+    const res = await gwFetch("sheets", fake)("http://x");
+    expect(res.status).toBe(200);
+    expect(stats.sheets!.retried).toBe(1);
+  });
+});
+
+import { newCode } from "../src/library.js";
+describe("kho nội dung", () => {
+  it("ID video duy nhất theo ngày VN", () => {
+    expect(newCode(new Date("2026-12-10T20:00:00Z"))).toMatch(/^SAC-261211-[A-Z0-9]{4}$/);
+  });
+});
+
+import { googleTrends, parseTrendsCsv, trendScore } from "../src/trends.js";
+import { keywordFromName } from "../src/jobs/analyze.js";
+describe("Market Intelligence", () => {
+  it("điểm xu hướng: tăng thì cao hơn giảm", () => {
+    expect(trendScore([10, 10, 10, 10, 40, 40]).momentum).toBe(300);
+    expect(trendScore([40, 40, 40, 40, 10, 10]).score).toBeLessThan(trendScore([10, 10, 10, 10, 40, 40]).score);
+  });
+  it("đọc CSV Google Trends", () => {
+    const r = parseTrendsCsv("Danh mục: Tất cả\n\nTuần,áo định hình: (Việt Nam)\n2026-09-14,45\n2026-09-21,<1\n");
+    expect(r).toEqual({ keyword: "áo định hình", series: [45, 0] });
+  });
+  it("gọi Google Trends 3 bước", async () => {
+    const fake = (async (u: string) => {
+      if (u.includes("/explore")) return new Response(`)]}'\n{"widgets":[{"id":"TIMESERIES","token":"t","request":{}}]}`);
+      if (u.includes("/multiline")) return new Response(`)]}',\n{"default":{"timelineData":[{"value":[20]},{"value":[60]}]}}`);
+      return new Response("", { headers: { "set-cookie": "NID=1; path=/" } });
+    }) as unknown as typeof fetch;
+    expect(await googleTrends("áo", "VN", "today 3-m", fake)).toEqual([20, 60]);
+  });
+  it("từ khóa từ tên shop", () => {
+    expect(keywordFromName("[HÀNG MỚI] Áo định hình nữ cao cấp giảm eo")).toBe("áo định hình nữ");
+  });
+});
+
+import { speakable } from "../src/agents/radio.js";
+describe("đọc giọng Việt", () => {
+  it("phiên âm từ tiếng Anh", () => {
+    expect(speakable("QA bác hook, CEO xem video trên TikTok, hoa hồng 28.5k, giá 190.000đ [BẢO HÀNH]")).toBe("kiểm duyệt bác câu mở đầu, giám đốc xem vi đi ô trên tíc tốc, hoa hồng 28 phẩy 5 nghìn, giá 190000 đồng");
+  });
+});
+
+import { noAccent, unaccentedRuns } from "../src/agents/radio.js";
+describe("có dấu / không dấu", () => {
+  it("tìm cụm không dấu, giữ khóa không dấu", () => {
+    expect(unaccentedRuns("Tab Kich ban đã có ao dinh hinh, Base Primer")).toEqual(["Kich ban", "ao dinh hinh"]);
+    expect(speakable("4.8 sao")).toBe("4 phẩy 8 sao");
+    expect(noAccent("Áo định hình")).toBe("ao dinh hinh");
+  });
+});

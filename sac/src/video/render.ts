@@ -15,10 +15,36 @@ export const OUT_DIR = join(ROOT, "output", "videos");
  * Free local TTS. TTS_CMD gets the text on stdin and must write a WAV to {out}.
  * Default is Piper with a Vietnamese voice (Kokoro has no Vietnamese).
  */
-export function tts(text: string, outWav: string): boolean {
+export function tts(text: string, outWav: string, opt: { model?: string; lengthScale?: number; female?: boolean } = {}): boolean {
   const tpl = process.env.TTS_CMD ?? "piper --model voices/vi_VN-vais1000-medium.onnx --output_file {out}";
   if (tpl === "none") return false;
+  try { return ttsCmd(tpl, text, outWav, opt); } catch (e) {
+    // Dự phòng miễn phí: edge-tts (giọng Microsoft HoaiMy/NamMinh, pip install edge-tts) rồi ffmpeg ra WAV.
+    if (edgeTts(text, outWav, opt.female ?? true, opt.lengthScale)) return true;
+    // Không có giọng nào: video vẫn dựng, chỉ có phụ đề (không làm đứt dây chuyền).
+    if (process.env.TTS_REQUIRED === "1") throw e;
+    console.error(String((e as Error).message).slice(0, 200));
+    return false;
+  }
+}
+
+function edgeTts(text: string, outWav: string, female: boolean, lengthScale?: number): boolean {
+  const mp3 = outWav.replace(/\.wav$/i, "") + ".edge.mp3";
+  const voice = female ? process.env.EDGE_VOICE_F ?? "vi-VN-HoaiMyNeural" : process.env.EDGE_VOICE_M ?? "vi-VN-NamMinhNeural";
+  const rate = lengthScale ? `${Math.round((1 / lengthScale - 1) * 100) >= 0 ? "+" : ""}${Math.round((1 / lengthScale - 1) * 100)}%` : "+0%";
+  const exe = process.env.EDGE_TTS_CMD ?? "edge-tts";
+  const r = spawnSync(exe, ["--voice", voice, `--rate=${rate}`, "--text", text, "--write-media", mp3], { cwd: ROOT, timeout: 60_000 });
+  if (r.status !== 0 || !existsSync(mp3)) return false;
+  const f = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp3, "-ar", "22050", "-ac", "1", outWav]);
+  return f.status === 0 && existsSync(outWav);
+}
+
+function ttsCmd(tpl: string, text: string, outWav: string, opt: { model?: string; lengthScale?: number }): boolean {
   const [cmd, ...args] = tpl.split(" ").map((a) => a.replace("{out}", outWav));
+  // Bộ đàm: mỗi phòng một giọng Piper (model khác) và tốc độ khác.
+  const mi = args.indexOf("--model");
+  if (opt.model && mi >= 0) args[mi + 1] = opt.model;
+  if (opt.lengthScale && /piper/i.test(cmd)) args.push("--length_scale", String(opt.lengthScale));
   const r = spawnSync(cmd, args, { input: text, cwd: ROOT, shell: process.platform === "win32" });
   if (r.status !== 0 || !existsSync(outWav)) {
     throw new Error(`TTS lỗi (${tpl}): ${r.stderr?.toString().slice(0, 300) || r.error?.message}`);

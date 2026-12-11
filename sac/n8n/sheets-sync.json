@@ -1,0 +1,66 @@
+{
+ "name": "SAC - Đồng bộ Google Sheets",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 30
+      }
+     ]
+    }
+   },
+   "name": "Mỗi 30 phút",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://host.docker.internal:3100/api/jobs/sheets.sync",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "x-sac-token",
+       "value": "DAN_SAC_ADMIN_TOKEN"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{}"
+   },
+   "name": "Chạy sheets.sync",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    260,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Mỗi 30 phút": {
+   "main": [
+    [
+     {
+      "node": "Chạy sheets.sync",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Asia/Ho_Chi_Minh"
+ }
+}

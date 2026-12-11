@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { writeFileSync } from "node:fs";
 import { db } from "../db.js";
 
@@ -12,7 +13,7 @@ const COST_USD = { image: Number(process.env.AI_IMAGE_COST_USD ?? 0.0398), video
 
 type Fetch = typeof fetch;
 
-export async function falRun<T>(model: string, input: unknown, fetchImpl: Fetch = fetch, pollMs = 4000): Promise<T> {
+export async function falRun<T>(model: string, input: unknown, fetchImpl: Fetch = gwFetch("fal"), pollMs = 4000): Promise<T> {
   const headers = { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" };
   const sub = await fetchImpl(`${process.env.FAL_QUEUE_BASE ?? "https://queue.fal.run"}/${model}`, { method: "POST", headers, body: JSON.stringify(input) });
   const job = (await sub.json()) as { status_url?: string; response_url?: string; detail?: unknown };

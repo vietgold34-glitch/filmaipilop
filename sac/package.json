@@ -11,7 +11,9 @@
     "sac": "tsx src/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "web": "tsx src/server.ts"
+    "web": "tsx src/server.ts",
+    "backup": "tsx src/backup.ts backup",
+    "restore": "tsx src/backup.ts restore"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",
@@ -20,6 +22,8 @@
     "bullmq": "^5.58.0",
     "csv-parse": "^6.1.0",
     "dotenv": "^17.2.0",
+    "graphql": "^16.15.0",
+    "graphql-request": "^7.4.0",
     "ioredis": "^5.7.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -1,3 +1,4 @@
+import { gwFetch } from "../gateway.js";
 import { readFileSync, statSync } from "node:fs";
 import type { Platform } from "@prisma/client";
 import { db, log } from "../db.js";
@@ -27,7 +28,7 @@ async function prepare(contentId: string, platform: Platform, handle: string) {
 }
 
 /** YouTube Shorts via resumable upload to the CEO's own channel. AI scenes are disclosed (containsSyntheticMedia). */
-export async function publishYouTube(contentId: string, fetchImpl: typeof fetch = fetch) {
+export async function publishYouTube(contentId: string, fetchImpl: typeof fetch = gwFetch("youtube")) {
   const { content, video, acc, link } = await prepare(contentId, "YOUTUBE", "youtube");
   const token = await accessToken("youtube", fetchImpl);
   const ai = hasStoryboard(content.shotPlan);
@@ -55,7 +56,7 @@ export async function publishYouTube(contentId: string, fetchImpl: typeof fetch 
 
 /** TikTok: upload to the creator's inbox as a draft (Content Posting API, video.upload).
  *  The CEO opens the TikTok app notification, pastes the caption, ticks "AI-generated" if needed, and posts. */
-export async function publishTikTok(contentId: string, fetchImpl: typeof fetch = fetch) {
+export async function publishTikTok(contentId: string, fetchImpl: typeof fetch = gwFetch("tiktok")) {
   const { content, video, acc, link } = await prepare(contentId, "TIKTOK", "tiktok");
   const token = await accessToken("tiktok", fetchImpl);
   const size = statSync(video.filePath).size;
