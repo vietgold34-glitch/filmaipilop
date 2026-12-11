@@ -497,7 +497,7 @@ function paintScreen(c) {
   const lastJob = e.map(x => x.last).filter(Boolean).sort((a, z) => a.at < z.at ? 1 : -1)[0];
   O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: !!b.on,
     status: b.on ? "⚙ Đang làm: " + b.task : lastJob ? `${lastJob.ok?"✓":"⚠"} Gần nhất: ${jobVi(lastJob.job)} ${new Date(lastJob.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}` : "Đang rảnh, chờ việc",
-    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...L.lines.slice(-2).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`), ...(r?.items || []).slice(0, 2).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
+    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...L.lines.slice(-4).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`), ...(r?.items || []).slice(0, 1).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
 }
 async function refreshScreens(force) {
   if (!O3 || current !== "dept" || (!force && Date.now() - scrAt < 20000)) return; scrAt = Date.now();
@@ -750,20 +750,43 @@ async function radioSay(m) {
   await radioSpeak(m);
   floorBubble(m.from, null); floorHome(m.from);
 }
+// Trình duyệt chặn tự phát tiếng khi chưa bấm vào trang: hiện nút "Bật tiếng", bấm 1 lần là mở khoá.
+let soundOk = false;
+addEventListener("pointerdown", () => { soundOk = true; document.getElementById("sndGate")?.remove(); }, { once: false });
+function soundGate() {
+  if (soundOk || document.getElementById("sndGate")) return;
+  document.body.insertAdjacentHTML("beforeend", `<button id="sndGate" class="btn" style="position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99" onclick="soundOk=true;this.remove()">🔊 Bấm để bật tiếng bộ đàm</button>`);
+}
+// Giọng trình duyệt: chia câu ngắn (Chrome tự cắt câu dài > ~15 giây và không báo kết thúc).
+function browserSay(text, from, cb) {
+  if (!("speechSynthesis" in window)) return cb();
+  const sp = radioState.sp[from] || {}, vs = viVoices(), h = [...from].reduce((x, c) => x + c.charCodeAt(0), 0);
+  const parts = String(text).match(/[^.!?;:…]+[.!?;:…]*/g)?.map(x => x.trim()).filter(Boolean) || [String(text)];
+  speechSynthesis.cancel(); let i = 0;
+  const next = () => {
+    if (i >= parts.length) return cb();
+    const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = "vi-VN"; if (vs.length) u.voice = vs[h % vs.length];
+    u.pitch = sp.pitch || 1; u.rate = sp.rate || 1;
+    u.onend = next; u.onerror = (e) => { if (e.error === "not-allowed") soundGate(); cb(); };
+    speechSynthesis.speak(u);
+  };
+  next();
+}
 function radioSpeak(m) {
   if (current === "dept") roomTalk(m);
   return new Promise(res => {
     document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.add("talk");
     let ended = false, fell = false; // chống đọc 2 lần: lỗi audio và play() bị từ chối đều gọi dự phòng
-    const done = () => { if (ended) return; ended = true; document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); roomTalk(null); res(); };
+    const text = m.speak || m.text;
+    // Chốt an toàn: không câu nào được giữ hàng đợi quá lâu (trước đây kẹt là im luôn).
+    const guard = setTimeout(() => { try { a.pause(); speechSynthesis.cancel(); } catch {} done(); }, 9000 + text.length * 110);
+    const done = () => { if (ended) return; ended = true; clearTimeout(guard); document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); roomTalk(null); res(); };
     const a = new Audio(`/api/radio/${m.id}/audio?token=${encodeURIComponent(token)}`);
     a.onended = done;
-    a.onerror = () => { // không có Piper: giọng trình duyệt, mỗi phòng cao độ/tốc độ riêng
+    a.onerror = (e) => { // không có Piper hoặc bị chặn tự phát: giọng trình duyệt
       if (fell) return; fell = true;
-      if (!("speechSynthesis" in window)) return done();
-      const sp = radioState.sp[m.from] || {}; const u = new SpeechSynthesisUtterance(m.speak || m.text); u.lang = "vi-VN";
-      const vs = viVoices(); if (vs.length) { const h=[...m.from].reduce((x,c)=>x+c.charCodeAt(0),0); u.voice = vs[h % vs.length]; }
-      u.pitch = sp.pitch || 1; u.rate = sp.rate || 1; u.onend = u.onerror = done; speechSynthesis.speak(u);
+      if (e?.name === "NotAllowedError") soundGate();
+      browserSay(text, m.from, done);
     };
     a.play().catch(a.onerror);
   });

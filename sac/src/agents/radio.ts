@@ -155,11 +155,11 @@ export async function say(from: string, to: string | null, kind: Kind, text: str
   // Bắt buộc gọi tên người nghe (anh/chị + tên) nếu câu chưa gọi.
   // Gọi thẳng tên, không "ơi" (luật của anh Việt Anh): "Nam, viết kịch bản này cho anh".
   t = t.replace(/^((?:anh|chị|em)\s+)?([^\s,]+)\s+ơi\s*[,!]?\s*/i, (_m, _p, n) => `${n}, `).replace(/\s+ơi\s*,/g, ",");
-  if (t && to && to !== from && SPEAKERS[to] && !t.slice(0, 30).includes(SPEAKERS[to].person)) t = `${SPEAKERS[to].person}, ${t.charAt(0).toLowerCase() + t.slice(1)}`;
+  if (t && to && to !== from && SPEAKERS[to] && !t.slice(0, 30).includes(SPEAKERS[to].person)) t = `${SPEAKERS[to].person}, ${Object.values(SPEAKERS).some((v) => t.startsWith(v.person)) ? t : t.charAt(0).toLowerCase() + t.slice(1)}`;
   if (!t) return null;
   const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
-  // Không lặp: cùng người nói đúng câu này trong RADIO_DEDUPE_MIN phút gần đây (mặc định 180) thì im lặng.
-  const win = Number(process.env.RADIO_DEDUPE_MIN ?? 180) * 60_000;
+  // Không lặp: cùng người nói đúng câu này trong RADIO_DEDUPE_MIN phút gần đây (mặc định 20) thì im lặng.
+  const win = Number(process.env.RADIO_DEDUPE_MIN ?? 20) * 60_000;
   if (win > 0 && (await db.agentMessage.findFirst({ where: { from, text: t, createdAt: { gt: new Date(Date.now() - win) } }, select: { id: true } }))) return null;
   const m = await db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
   void import("../live.js").then((l) => l.live(`📻 ${t}`, from));

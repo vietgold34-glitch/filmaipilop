@@ -30,8 +30,9 @@ async function dispatch(name: string, data: Record<string, unknown> = {}) {
     // Chống chạy trùng ca: đang chờ/đang chạy, hoặc vừa xong trong JOB_COOLDOWN_MIN phút (mặc định 30) thì bỏ qua.
     if (name.startsWith("pipeline.") || name.startsWith("radio.")) {
       const cd = Number(process.env.JOB_COOLDOWN_MIN ?? 30) * 60_000;
-      const js = await q.queue.getJobs(["waiting", "active", "delayed", "completed"], 0, 100);
-      const dup = js.find((j) => j?.name === name && (!j.finishedOn || j.finishedOn > Date.now() - cd));
+      // Không tính job lịch hẹn (07:00/21:00 nằm ở trạng thái delayed): trước đây nó làm nút bấm luôn bị "Bỏ qua".
+      const js = await q.queue.getJobs(["waiting", "active", "completed"], 0, 100);
+      const dup = js.find((j) => j?.name === name && (j.finishedOn ? j.finishedOn > Date.now() - cd : !!j.processedOn || !j.repeatJobKey));
       if (dup) return { skipped: name, reason: dup.finishedOn ? "vừa chạy xong" : "đang chạy" };
     }
     await Promise.race([enqueueFn(name, data), new Promise((_, rej) => setTimeout(() => rej(new Error("redis timeout")), 3000))]);
