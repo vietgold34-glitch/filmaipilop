@@ -11,6 +11,12 @@ const toWorld = ([px, py]) => new THREE.Vector3((px / 100 - 0.5) * W, 0, (py / 1
 const X0 = -32, X1 = 23, Z0 = -15, Z1 = 15; // sàn trong nhà; ban công ở x < X0
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 
+function signTexture(title, sub) { // biển sảnh: tên lớn + slogan
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 380; const g = c.getContext("2d");
+  g.fillStyle = "#ee4d2d"; g.fillRect(0, 0, 1024, 380); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "900 150px Segoe UI, Arial"; g.fillText(title, 512, 150); g.font = "italic 600 44px Segoe UI, Arial"; g.fillText(sub, 512, 290);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 function textTexture(text, { bg = "#1f2937", fg = "#fff", w = 1024, h = 190, font = "bold 88px Segoe UI, Arial" } = {}) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -28,7 +34,7 @@ async function loadAssets() {
   return (ASSETS = { ch, fu });
 }
 
-export async function createOffice(el, { desks, colors, people, deptName }) {
+export async function createOffice(el, { desks, colors, people, deptName, brand = "VIỆT ANH", slogan = "AI làm việc thật · Hoa hồng về thật", boss = "Việt Anh điều hành" }) {
   const { ch, fu } = await loadAssets();
   el.innerHTML = "";
   if (getComputedStyle(el).position === "static") el.style.position = "relative";
@@ -126,7 +132,7 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   floorTag("PHÒNG HỌP", mz.x, mz.z + 3.4);
   // Sảnh + biển SAC
   const sign = new THREE.Mesh(new THREE.BoxGeometry(6, 2.2, 0.3), [mat("#111827"), mat("#111827"), mat("#111827"), mat("#111827"),
-    new THREE.MeshStandardMaterial({ map: textTexture("SAC 2.0 · AI OS", { bg: "#ee4d2d", w: 1024, h: 380, font: "bold 120px Segoe UI, Arial" }) }), mat("#111827")]);
+    new THREE.MeshStandardMaterial({ map: signTexture(brand, slogan) }), mat("#111827")]);
   sign.position.set(X1 - 6, 1.6, Z0 + 1); sign.castShadow = true; scene.add(sign);
   scene.add(box(5, 1, 1.4, mat("#f5f5f4", { roughness: 0.4 }), X1 - 6, 0.5, Z0 + 3.2)); put("PlantBig", X1 - 1.5, Z0 + 1.5); put("PlantSmall", X1 - 1.5, 4);
   floorTag("SẢNH", X1 - 6, Z0 + 5.4);
@@ -142,7 +148,7 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
     d.traverse((m) => { if (m.isMesh && m.material?.name === "Screen") { m.material = m.material.clone(); screen = m.material; } });
     if (screen) { screen.emissive = new THREE.Color(col); screen.emissiveIntensity = 0.05; }
     const no = code === "CEO" ? "CEO" : "P." + String(i).padStart(2, "0");
-    floorTag(`${no} ${String(deptName(code)).toUpperCase()}`, p.x - 1.2, p.z + 3.2);
+    floorTag(code === "CEO" ? `CEO · ${boss.toUpperCase()}` : `${no} ${String(deptName(code)).toUpperCase()}`, p.x - 1.2, p.z + 3.2);
     deskObj[code] = { screen, seat: { p: V(p.x, p.z - 1.25), ry: 0, y: 0.11 } };
     deskObj[code].seat.via = [V(p.x, p.z < -7 ? -12.6 : p.z < 3 ? -3.8 : 7.4)];
 
