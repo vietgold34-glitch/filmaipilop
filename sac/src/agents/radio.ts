@@ -61,6 +61,51 @@ const SAY_VI: [RegExp, string][] = [
   [/TikTok/gi, "tíc tốc"], [/YouTube/gi, "diu túp"], [/Facebook/gi, "phây búc"], [/Shopee/gi, "sô pi"], [/Remotion/gi, "ri mô sần"], [/\bfal\b/gi, "phan"], [/Kling/gi, "clinh"], [/Telegram/gi, "tê lê gờ ram"], [/Sheets?/g, "sít"],
   [/\[[^\]]*\]|【[^】]*】/g, " "], [/(\d)[.,](\d{1,2})k\b/gi, "$1 phẩy $2 nghìn"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)k\b/gi, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)\s?đ(?!\p{L})/gu, "$1 đồng"], [/[._]/g, " "],
 ];
+/** Bỏ dấu tiếng Việt: dùng làm khóa tra cứu (vd "áo định hình" -> "ao dinh hinh"). */
+export const noAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
+
+/** Âm tiết tiếng Việt viết không dấu (ao, dinh, hinh, kich, ban...). */
+const VI_SYL = /^(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdghklmnprstvx])?(uye|uya|ieu|uoi|oai|oay|uay|ie|ye|uo|ua|oa|oe|uy|ai|ao|au|ay|eo|eu|ia|iu|oi|ui|uu|[aeiouy])(ng|nh|ch|[cmnpt]|[iouy])?$/;
+/** Các cụm >= 2 từ liền nhau viết không dấu, trông như tiếng Việt. */
+export function unaccentedRuns(text: string) {
+  const runs: string[] = [];
+  let cur: string[] = [];
+  for (const w of text.split(/[^A-Za-zÀ-ỹđĐ0-9]+/)) {
+    if (w && /^[a-z]+$/i.test(w) && VI_SYL.test(w.toLowerCase()) && !/^[A-Z]{2,}$/.test(w)) cur.push(w);
+    else { if (cur.length >= 2) runs.push(cur.join(" ")); cur = []; }
+  }
+  if (cur.length >= 2) runs.push(cur.join(" "));
+  return [...new Set(runs)];
+}
+
+/** Thêm dấu cho cụm không dấu: tra từ khóa có dấu đã lưu (sản phẩm, xu hướng, bộ nhớ), không có thì nhờ LLM một lần rồi nhớ lại. */
+export async function addAccents(text: string) {
+  let out = text;
+  for (const run of unaccentedRuns(text)) {
+    const key = noAccent(run);
+    let fixed: string | null = null;
+    const ps = await db.product.findMany({ where: { trendKeyword: { not: null } }, select: { trendKeyword: true }, take: 300, orderBy: { discoveredAt: "desc" } });
+    const known = [...ps.map((x) => x.trendKeyword), ...(await db.trendSignal.findMany({ select: { keyword: true }, take: 300, orderBy: { createdAt: "desc" } })).map((s) => s.keyword)]
+      .find((k) => k && k !== noAccent(k) && noAccent(k) === key);
+    if (known) fixed = known;
+    if (!fixed) {
+      const mem = await db.agentMemory.findUnique({ where: { key: `vi.accent:${key}` } });
+      if (mem) fixed = mem.text;
+    }
+    if (!fixed) {
+      try {
+        const r = (await chat("Thêm dấu tiếng Việt đúng cho cụm từ không dấu. Chỉ trả lại đúng cụm từ đã thêm dấu, không giải thích.", run, "radio.accent")).trim().split("\n")[0].replace(/["'.]/g, "");
+        if (r && noAccent(r) === key) {
+          fixed = r;
+          await db.agentMemory.upsert({ where: { key: `vi.accent:${key}` }, create: { key: `vi.accent:${key}`, dept: "SYSTEM", topic: "vi.accent", text: r }, update: { text: r } });
+        }
+      } catch { /* LLM lỗi: đọc như cũ */ }
+    }
+    if (fixed) out = out.split(run).join(fixed);
+  }
+  return out;
+}
+
 export function speakable(text: string) {
   return SAY_VI.reduce((t, [re, v]) => t.replace(re, v), text).replace(/\s+/g, " ").trim();
 }
@@ -82,6 +127,8 @@ export async function say(from: string, to: string | null, kind: Kind, text: str
   if (!t) return null;
   const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
   const m = await db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
+  // Bản để đọc: thêm dấu cho cụm không dấu (vd "ao dinh hinh", tab "Kich ban") rồi phiên âm từ tiếng Anh. Chạy nền để không chậm việc.
+  if (unaccentedRuns(t).length) addAccents(t).then((a) => db.agentMessage.update({ where: { id: m.id }, data: { speak: speakable(a) } })).catch(() => {});
   // Cảnh báo quan trọng gửi thêm Telegram cho CEO thật.
   if (kind === "ALERT") (await import("../social/telegram.js")).notify(`${SPEAKERS[from]?.name ?? from}: ${t}`).catch(() => {});
   return m;
@@ -99,7 +146,7 @@ export async function audioFile(id: string) {
   const f = join(dir, `${id}.wav`);
   if (!existsSync(f)) {
     const sp = SPEAKERS[m.from] ?? SPEAKERS.CEO;
-    tts(speakable(m.text), f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
+    tts(m.speak ?? speakable(m.text), f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
   }
   return f;
 }

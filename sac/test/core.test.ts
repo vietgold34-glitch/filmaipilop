@@ -247,3 +247,11 @@ describe("đọc giọng Việt", () => {
     expect(speakable("QA bác hook, CEO xem video trên TikTok, hoa hồng 28.5k, giá 190.000đ [BẢO HÀNH]")).toBe("kiểm duyệt bác câu mở đầu, giám đốc xem vi đi ô trên tíc tốc, hoa hồng 28 phẩy 5 nghìn, giá 190000 đồng");
   });
 });
+
+import { noAccent, unaccentedRuns } from "../src/agents/radio.js";
+describe("có dấu / không dấu", () => {
+  it("tìm cụm không dấu, giữ khóa không dấu", () => {
+    expect(unaccentedRuns("Tab Kich ban đã có ao dinh hinh, Base Primer")).toEqual(["Kich ban", "ao dinh hinh"]);
+    expect(noAccent("Áo định hình")).toBe("ao dinh hinh");
+  });
+});

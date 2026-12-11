@@ -52,7 +52,9 @@ export async function saveSignal(source: string, keyword: string, series: number
 
 /** Tín hiệu nhập tay gần nhất khớp từ khóa (cho TikTok hoặc khi Google chặn). */
 export async function manualSignal(keyword: string) {
-  const words = keyword.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  // So khớp không dấu: "ao dinh hinh" (nhập tay) khớp "áo định hình".
+  const { noAccent } = await import("./agents/radio.js");
+  const words = noAccent(keyword).split(/\s+/).filter((w) => w.length > 1);
   const recent = await db.trendSignal.findMany({ where: { source: { not: "GOOGLE_TRENDS" }, createdAt: { gte: new Date(Date.now() - 30 * 86400_000) } }, orderBy: { createdAt: "desc" }, take: 200 });
-  return recent.find((s) => words.length && s.keyword.split(/\s+/).filter((w) => words.includes(w)).length >= Math.min(2, words.length)) ?? null;
+  return recent.find((s) => words.length && noAccent(s.keyword).split(/\s+/).filter((w) => words.includes(w)).length >= Math.min(2, words.length)) ?? null;
 }

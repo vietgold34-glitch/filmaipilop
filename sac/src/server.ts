@@ -201,7 +201,7 @@ route("GET", "/api/radio", async (req) => {
   const { recent, SPEAKERS } = await import("./agents/radio.js");
   const { spentTodayVnd, dailyCap } = await import("./budget.js");
   const { speakable } = await import("./agents/radio.js");
-  return { speakers: SPEAKERS, messages: (await recent(u.searchParams.get("after") ?? undefined)).map((m) => ({ ...m, speak: speakable(m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
+  return { speakers: SPEAKERS, messages: (await recent(u.searchParams.get("after") ?? undefined)).map((m) => ({ ...m, speak: m.speak ?? speakable(m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
 });
 route("GET", "/api/system", async () => {
   const { gatewayStatus } = await import("./gateway.js");

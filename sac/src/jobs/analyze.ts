@@ -15,7 +15,7 @@ export function keywordFromName(name: string) {
 
 const SYSTEM = `Bạn là Product Intelligence của SAC (Shopee Affiliate). Đánh giá một sản phẩm để làm video affiliate.
 Dùng đúng số liệu đưa vào, không bịa. Thiếu số thì nói thiếu.
-Trả về DUY NHẤT JSON: {"keyword": "từ khóa người Việt hay gõ tìm sản phẩm này, 2-4 từ, không dấu câu", "think": "<= 20 từ", "verdict": "CHỌN|CÂN NHẮC|BỎ", "why": "<= 30 từ: hoa hồng/đơn, nhu cầu, xu hướng, rủi ro (mùa vụ, cạnh tranh, luật)", "angle": "góc nội dung nên làm, <= 15 từ"}`;
+Trả về DUY NHẤT JSON: {"keyword": "từ khóa người Việt hay gõ tìm sản phẩm này, 2-4 từ, tiếng Việt CÓ DẤU đầy đủ, không dấu câu", "think": "<= 20 từ", "verdict": "CHỌN|CÂN NHẮC|BỎ", "why": "<= 30 từ: hoa hồng/đơn, nhu cầu, xu hướng, rủi ro (mùa vụ, cạnh tranh, luật)", "angle": "góc nội dung nên làm, <= 15 từ"}`;
 
 export async function analyzeProduct(productId: string) {
   const p = await db.product.findUniqueOrThrow({ where: { id: productId } });

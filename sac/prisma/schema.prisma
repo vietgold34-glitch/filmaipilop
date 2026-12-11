@@ -419,6 +419,7 @@ model AgentMessage {
   to        String? // null = cả công ty
   kind      String // REPORT | CRITIQUE | REMIND | REPLY | ALERT
   think     String? // suy nghĩ nội tâm trước khi nói (hiện trên dashboard, không đọc)
+  speak     String? // bản để đọc: đã thêm dấu cho từ không dấu, phiên âm từ tiếng Anh
   text      String
   refId     String? // contentId / job liên quan
   createdAt DateTime @default(now())
