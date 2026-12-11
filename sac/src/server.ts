@@ -200,8 +200,16 @@ route("GET", "/api/radio", async (req) => {
   const u = new URL(req.url!, "http://x");
   const { recent, SPEAKERS } = await import("./agents/radio.js");
   const { spentTodayVnd, dailyCap } = await import("./budget.js");
-  const { speakable } = await import("./agents/radio.js");
-  return { speakers: SPEAKERS, messages: (await recent(u.searchParams.get("after") ?? undefined)).map((m) => ({ ...m, speak: m.speak ?? speakable(m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
+  const { speakable, addAccents, unaccentedRuns } = await import("./agents/radio.js");
+  // Câu cũ hoặc câu mà bước thêm dấu nền chưa xong: thêm dấu ngay (có cache trong bộ nhớ nên chỉ gọi LLM một lần mỗi cụm) và lưu lại.
+  const msgs = await recent(u.searchParams.get("after") ?? undefined);
+  for (const m of msgs.slice(0, 15)) {
+    if (!m.speak && unaccentedRuns(m.text).length) {
+      m.speak = speakable(await addAccents(m.text));
+      await db.agentMessage.update({ where: { id: m.id }, data: { speak: m.speak } }).catch(() => {});
+    }
+  }
+  return { speakers: SPEAKERS, messages: msgs.map((m) => ({ ...m, speak: m.speak ?? speakable(m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
 });
 route("GET", "/api/system", async () => {
   const { gatewayStatus } = await import("./gateway.js");

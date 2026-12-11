@@ -43,7 +43,8 @@ async function chatOnce(system: string, user: string, jobType: string | undefine
       outputTokens: body.usage?.completion_tokens ?? 0,
     },
   });
-  return body.choices[0]?.message.content ?? "";
+  // Một số model (qua FreeLLMAPI auto) trả kèm khối suy luận <think>...</think>: bỏ đi.
+  return (body.choices[0]?.message.content ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
 
 export function extractJson<T>(text: string): T {

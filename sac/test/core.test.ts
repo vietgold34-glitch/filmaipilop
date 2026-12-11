@@ -252,6 +252,7 @@ import { noAccent, unaccentedRuns } from "../src/agents/radio.js";
 describe("có dấu / không dấu", () => {
   it("tìm cụm không dấu, giữ khóa không dấu", () => {
     expect(unaccentedRuns("Tab Kich ban đã có ao dinh hinh, Base Primer")).toEqual(["Kich ban", "ao dinh hinh"]);
+    expect(speakable("4.8 sao")).toBe("4 phẩy 8 sao");
     expect(noAccent("Áo định hình")).toBe("ao dinh hinh");
   });
 });

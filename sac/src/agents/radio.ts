@@ -59,7 +59,7 @@ const SAY_VI: [RegExp, string][] = [
   [/\bhooks?\b/gi, "câu mở đầu"], [/\bvideos?\b/gi, "vi đi ô"], [/\blinks?\b/gi, "đường dẫn"], [/\bjobs?\b/gi, "việc"], [/\btrends?\b/gi, "xu hướng"], [/\bkeywords?\b/gi, "từ khóa"],
   [/\bscripts?\b/gi, "kịch bản"], [/\bscore\b/gi, "điểm"], [/\bpipeline\b/gi, "dây chuyền"], [/\bcaption\b/gi, "chú thích"], [/\bok\b/gi, "ổn"], [/\bsubID\b/gi, "mã theo dõi"],
   [/TikTok/gi, "tíc tốc"], [/YouTube/gi, "diu túp"], [/Facebook/gi, "phây búc"], [/Shopee/gi, "sô pi"], [/Remotion/gi, "ri mô sần"], [/\bfal\b/gi, "phan"], [/Kling/gi, "clinh"], [/Telegram/gi, "tê lê gờ ram"], [/Sheets?/g, "sít"],
-  [/\[[^\]]*\]|【[^】]*】/g, " "], [/(\d)[.,](\d{1,2})k\b/gi, "$1 phẩy $2 nghìn"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)k\b/gi, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)\s?đ(?!\p{L})/gu, "$1 đồng"], [/[._]/g, " "],
+  [/\[[^\]]*\]|【[^】]*】/g, " "], [/(\d)[.,](\d{1,2})k\b/gi, "$1 phẩy $2 nghìn"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)[.,](\d{1,2})(?!\d)/g, "$1 phẩy $2"], [/(\d)k\b/gi, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)\s?đ(?!\p{L})/gu, "$1 đồng"], [/[._]/g, " "],
 ];
 /** Bỏ dấu tiếng Việt: dùng làm khóa tra cứu (vd "áo định hình" -> "ao dinh hinh"). */
 export const noAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
@@ -94,12 +94,15 @@ export async function addAccents(text: string) {
     }
     if (!fixed) {
       try {
-        const r = (await chat("Thêm dấu tiếng Việt đúng cho cụm từ không dấu. Chỉ trả lại đúng cụm từ đã thêm dấu, không giải thích.", run, "radio.accent")).trim().split("\n")[0].replace(/["'.]/g, "");
-        if (r && noAccent(r) === key) {
+        const raw = await chat("Thêm dấu tiếng Việt đúng cho cụm từ không dấu. Chỉ trả lại đúng cụm từ đã thêm dấu, giữ nguyên số từ, không giải thích.", run, "radio.accent");
+        // Lấy dòng (hoặc đoạn trong ngoặc kép) khớp đúng cụm khi bỏ dấu.
+        const cands = [...raw.split(/\n/), ...(raw.match(/"[^"]+"/g) ?? [])].map((x) => x.replace(/["'.*:]/g, "").replace(/^.*?:\s*/, "").trim());
+        const r = cands.find((x) => noAccent(x) === key) ?? null;
+        if (r) {
           fixed = r;
           await db.agentMemory.upsert({ where: { key: `vi.accent:${key}` }, create: { key: `vi.accent:${key}`, dept: "SYSTEM", topic: "vi.accent", text: r }, update: { text: r } });
         }
-      } catch { /* LLM lỗi: đọc như cũ */ }
+      } catch (e) { console.error("addAccents:", (e as Error).message); }
     }
     if (fixed) out = out.split(run).join(fixed);
   }
