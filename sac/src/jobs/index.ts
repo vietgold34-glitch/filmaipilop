@@ -30,7 +30,8 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
     scripts: (await writeScripts()).length,
   }),
   "pipeline.evening": async () => {
-    const r = { orders: await syncConversions(7), ...(await rollup(31)) };
+    // Không có Shopee API (Shopee từ chối cấp): bỏ qua kéo đơn tự động, đơn nhập tay/CSV vẫn được tính.
+    const r = { orders: shopeeConfigured() ? await syncConversions(7) : "bỏ qua: chưa có key Shopee", ...(await rollup(31)) };
     // Phân tích nhắc nhở/chỉ trích các phòng trên bộ đàm, CEO chốt.
     const conversion = await (await import("../agents/conversion.js")).conversionReview().catch((e) => ({ error: String(e.message ?? e) }));
     return { ...r, conversion, radioLines: await (await import("../agents/radio.js")).eveningTalk() };

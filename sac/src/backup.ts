@@ -25,7 +25,7 @@ export function backup() {
   mkdirSync(BACKUP_DIR, { recursive: true });
   const stamp = new Date(Date.now() + 7 * 3600_000).toISOString().slice(2, 16).replace(/[-:]/g, "").replace("T", "-");
   const file = join(BACKUP_DIR, `sac-${stamp}.dump`);
-  const r = spawnSync(bin("pg_dump"), ["-Fc", "-f", file, dbUrl()], { shell: process.platform === "win32" });
+  const r = spawnSync(bin("pg_dump"), ["-Fc", "-f", file, dbUrl()]);
   if (r.status !== 0) throw new Error(`pg_dump lỗi: ${r.stderr?.toString().slice(0, 300) || r.error?.message}. Đặt PG_DUMP=<đường dẫn pg_dump> trong .env nếu chưa có trong PATH.`);
   const keep = Number(process.env.BACKUP_KEEP ?? 14);
   for (const old of listBackups().slice(keep)) unlinkSync(join(BACKUP_DIR, old.file));
@@ -35,7 +35,7 @@ export function backup() {
 export function restore(file: string) {
   const f = existsSync(file) ? file : join(BACKUP_DIR, file);
   if (!existsSync(f)) throw new Error(`Không có file ${file}`);
-  const r = spawnSync(bin("pg_restore"), ["--clean", "--if-exists", "--no-owner", "-d", dbUrl(), f], { shell: process.platform === "win32", stdio: "inherit" });
+  const r = spawnSync(bin("pg_restore"), ["--clean", "--if-exists", "--no-owner", "-d", dbUrl(), f], { stdio: "inherit" });
   if (r.status !== 0) throw new Error("pg_restore lỗi");
   return { restored: f };
 }
