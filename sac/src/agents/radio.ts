@@ -66,7 +66,7 @@ export const VI_ONLY = `Chỉ viết tiếng Việt, KHÔNG chen từ tiếng An
 
 /** Phiên âm những từ tiếng Anh còn sót để giọng Việt đọc đúng. Chỉ dùng cho phần đọc, chữ hiển thị giữ nguyên. */
 const SAY_VI: [RegExp, string][] = [
-  [/(\d+)\s?s\b/g, "$1 giây"], [/(giảm|sụt|tăng)\s*[-+](\d)/g, "$1 $2"],
+  [/(\d+)\s?s\b/g, "$1 giây"], [/\breviews?\b/gi, "đánh giá"], [/\bsize\b/gi, "cỡ"], [/\bsale\b/gi, "giảm giá"], [/\bfreeship\b/gi, "miễn phí giao hàng"], [/(giảm|sụt|tăng)\s*[-+](\d)/g, "$1 $2"],
   [/Google Trends/gi, "gu gồ chen"], [/Product Intelligence/gi, "phòng phân tích sản phẩm"], [/Market Intelligence/gi, "phòng thị trường"], [/Conversion Intelligence/gi, "phòng tối ưu chuyển đổi"],
   [/\bQA\b/g, "kiểm duyệt"], [/\bCEO\b/g, "giám đốc"], [/\bCTA\b/g, "lời kêu gọi"], [/\bCVR\b/g, "tỉ lệ chuyển đổi"], [/\bDLQ\b/g, "hàng chờ lỗi"], [/\bAI\b/g, "ây ai"], [/\bAPI\b/g, "ây pi ai"],
   [/\bhooks?\b/gi, "câu mở đầu"], [/\bvideos?\b/gi, "vi đi ô"], [/\blinks?\b/gi, "đường dẫn"], [/\bjobs?\b/gi, "việc"], [/\btrends?\b/gi, "xu hướng"], [/\bkeywords?\b/gi, "từ khóa"],

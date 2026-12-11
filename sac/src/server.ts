@@ -211,7 +211,7 @@ route("GET", "/api/radio", async (req) => {
       await db.agentMessage.update({ where: { id: m.id }, data: { speak: m.speak } }).catch(() => {});
     }
   }
-  return { speakers: SPEAKERS, messages: msgs.map((m) => ({ ...m, speak: m.speak ?? speakable(m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
+  return { speakers: SPEAKERS, messages: msgs.map((m) => ({ ...m, speak: speakable(m.speak && unaccentedRuns(m.text).length ? m.speak : m.text) })), spentToday: await spentTodayVnd(), cap: dailyCap() };
 });
 route("GET", "/api/system", async () => {
   const { gatewayStatus } = await import("./gateway.js");
