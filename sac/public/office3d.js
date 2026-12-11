@@ -30,7 +30,7 @@ async function loadAssets() {
   return (ASSETS = { ch, fu });
 }
 
-export async function createOffice(el, { colors, people, deptName, brand = "VIỆT ANH", slogan = "AI làm việc thật · Hoa hồng về thật", boss = "Việt Anh điều hành" }) {
+export async function createOffice(el, { colors, people, deptName, onPick, brand = "VIỆT ANH", slogan = "AI làm việc thật · Hoa hồng về thật", boss = "Việt Anh điều hành" }) {
   const { ch, fu } = await loadAssets();
   el.innerHTML = "";
   if (getComputedStyle(el).position === "static") el.style.position = "relative";
@@ -44,7 +44,7 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
   el.appendChild(renderer.domElement);
   const labels = document.createElement("div"); labels.className = "o3-labels"; el.appendChild(labels);
 
-  const scene = new THREE.Scene(); scene.background = new THREE.Color("#e9edf3");
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#0b1220");
   const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // phản chiếu cho sàn bóng
 
   // ---------- Camera kiểu game ----------
@@ -58,13 +58,13 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
   homeFit(); cam.position.copy(HOME.pos);
   const controls = new OrbitControls(cam, renderer.domElement);
   controls.target.copy(HOME.target);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 5, maxDistance: 120, maxPolarAngle: Math.PI * 0.47, zoomSpeed: 0.9, rotateSpeed: 0.6, panSpeed: 0.9, autoRotateSpeed: 0.5 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 1.5, maxDistance: 120, maxPolarAngle: Math.PI * 0.47, zoomSpeed: 0.9, rotateSpeed: 0.6, panSpeed: 0.9, autoRotateSpeed: 0.5 });
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.update();
   const keys = new Set();
   const onKey = (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; const k = e.key.toLowerCase(); if (!"wasdqe".includes(k) && !k.startsWith("arrow")) return; if (e.type === "keydown") { keys.add(k); if (k.startsWith("arrow")) e.preventDefault(); } else keys.delete(k); };
   addEventListener("keydown", onKey); addEventListener("keyup", onKey);
-  const clampTarget = () => { controls.target.x = THREE.MathUtils.clamp(controls.target.x, X0 - 4, X1 + 4); controls.target.z = THREE.MathUtils.clamp(controls.target.z, Z0 - 4, Z1 + 4); controls.target.y = 0; };
+  const clampTarget = () => { controls.target.x = THREE.MathUtils.clamp(controls.target.x, X0 - 4, X1 + 4); controls.target.z = THREE.MathUtils.clamp(controls.target.z, Z0 - 4, Z1 + 4); controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 2); };
   function keyMove(dt) {
     if (!keys.size) return;
     const dist = cam.position.distanceTo(controls.target), sp = Math.max(8, dist * 0.9) * dt;
@@ -130,7 +130,7 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
   // Phòng giám đốc (góc trái trên): sàn gỗ, vách kính, cửa ở lối -13
   flat(X0, Z0, -20, -8, 0.01, mat("#d9b48a", { roughness: 0.45 }));
   put("Partition", -20, -16, Math.PI / 2); put("Partition", -20, -9.9, Math.PI / 2); put("Partition", -28, -8); put("Partition", -24.1, -8);
-  put("Desk", -25, -15.8); put("Chair", -25, -14.55, Math.PI); put("PlantBig", -28.8, -16.8); put("PlantSmall", -21, -16.8);
+  const ceoDesk = put("Desk", -25, -15.8); put("Chair", -25, -14.55, Math.PI); put("PlantBig", -28.8, -16.8); put("PlantSmall", -21, -16.8);
   scene.add(box(1.6, 2.2, 0.5, wood, -29.3, 1.1, -12)); // kệ sách
   const motto = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.3), new THREE.MeshStandardMaterial({ map: cnv(1024, 220, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 1024, 220); g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; fitText(g, "💡 Sáng tạo không giới hạn", 90, 980); g.fillText("💡 Sáng tạo không giới hạn", 512, 110); }) }));
   motto.position.set(-25, 2.1, Z0 + 0.02); scene.add(motto);
@@ -188,18 +188,44 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
     zone(p.x - 1.95, p.z - 0.95, p.x + 1.95, p.z + 2.6, col, 0.12);
     let screen = null; d.traverse((m) => { if (m.isMesh && m.material?.name === "Screen") { m.material = m.material.clone(); screen = m.material; } });
     if (screen) { screen.emissive = new THREE.Color(col); screen.emissiveIntensity = 0.08; }
-    return screen;
+    return { screen, desk: d };
+  }
+  // Màn hình máy tính sống: canvas vẽ việc đang làm + kết quả, dán phẳng lên mặt trước màn hình của bàn.
+  const monitors = {};
+  function monitor(code, desk) {
+    desk.updateMatrixWorld(true); let sm = null; desk.traverse((m) => { if (m.isMesh && m.material?.name === "Screen") sm = m; });
+    if (!sm) return;
+    const bb = new THREE.Box3().setFromObject(sm), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const cv = document.createElement("canvas"); cv.width = 640; cv.height = Math.round(640 * sz.y / Math.max(sz.x, 0.01));
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 0.94, sz.y * 0.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    pl.position.set(c.x, c.y, bb.max.z + 0.006); pl.userData.code = code; scene.add(pl);
+    monitors[code] = { cv, tex, mesh: pl, center: c };
+    drawScreen(code, { title: deptName(code), lines: ["Đang chờ việc…"] });
+  }
+  function wrap(g, t, w) { const out = []; let cur = ""; for (const wd of String(t).split(/\s+/)) { const n = cur ? cur + " " + wd : wd; if (g.measureText(n).width > w && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; }
+  function drawScreen(code, { title, status, lines = [], on }) {
+    const m = monitors[code]; if (!m) return; const g = m.cv.getContext("2d"), W = m.cv.width, H = m.cv.height, col = colors[code] || "#2fa8ff";
+    g.fillStyle = "#0b1220"; g.fillRect(0, 0, W, H);
+    g.fillStyle = col; g.fillRect(0, 0, W, 54); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.font = "bold 30px Segoe UI, Arial"; g.fillText(String(title).slice(0, 34), 16, 28);
+    g.fillStyle = on ? "#22c55e" : "#64748b"; g.beginPath(); g.arc(W - 26, 27, 10, 0, 7); g.fill();
+    let y = 82; if (status) { g.fillStyle = on ? "#fbbf24" : "#94a3b8"; g.font = "bold 28px Segoe UI, Arial"; for (const l of wrap(g, status, W - 32).slice(0, 2)) { g.fillText(l, 16, y); y += 34; } y += 6; }
+    g.font = "24px Segoe UI, Arial";
+    for (const ln of lines) { g.fillStyle = "#dbeafe"; for (const l of wrap(g, ln, W - 32).slice(0, 2)) { if (y > H - 14) break; g.fillText(l, 16, y); y += 30; } y += 4; }
+    if (on) { g.fillStyle = col; g.fillRect(0, H - 8, ((performance.now() / 40) % W), 8); }
+    m.tex.needsUpdate = true; m.last = { title, status, lines, on };
   }
   codes.forEach((code) => {
     const col = colors[code] || "#2fa8ff";
     let seat = { p: V(-25, -14.55), ry: Math.PI, y: 0.11 }, screen = null;
     if (code !== "CEO") {
       const i = FLOW.indexOf(code), p = slots[i];
-      screen = cubicle(p, col);
+      const cb = cubicle(p, col); screen = cb.screen; monitor(code, cb.desk);
       seat = { p: V(p.x, p.z + 1.25), ry: Math.PI, y: 0.11 };
       const who = String((people[code] || {}).label || "").split(" · ")[0];
       tag(`P.${String(i + 1).padStart(2, "0")} ${String(deptName(code)).toUpperCase()}`, who.toUpperCase(), p.x, p.z + 2.95, 3.6);
     }
+    if (code === "CEO") monitor(code, ceoDesk);
     deskObj[code] = { screen, seat };
     const v = people[code] || {}, man = SkeletonUtils.clone(ch.scene);
     let mouth = null;
@@ -258,6 +284,19 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
   const seatOf = (c) => deskObj[c].seat;
   const atDesk = (c) => people3[c].seated && people3[c].spot === seatOf(c);
 
+  let flyAnim = null;
+  function fly(pos, target) { flyAnim = { p0: cam.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: target.clone(), s: performance.now() }; }
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let downAt = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!downAt || e.button !== 0 || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+    const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const objs = [...Object.values(monitors).map((m) => m.mesh), ...Object.values(people3).map((p) => p.obj)];
+    const hit = ray.intersectObjects(objs, true)[0]; if (!hit) return;
+    let o = hit.object, code = null; while (o && !code) { code = o.userData.code || Object.values(people3).find((p) => p.obj === o)?.code; o = o.parent; }
+    if (code) { api.focus(code); onPick?.(code); }
+  });
   const api = {
     // Đang làm việc: ngồi yên tại bàn, nói qua bộ đàm (không đi sang bàn người khác). Chỉ xong việc mới đứng dậy đi lại.
     async visit(from, to) { const p = people3[from], q = people3[to]; if (p) p.radio = true; if (q) q.listen = true; },
@@ -280,18 +319,22 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
       if (on && !atDesk(c) && !p.talk) api.home(c);
       if (was && !on) setTimeout(() => { if (!p.busy && atDesk(c) && !p.talk) api.rest(c).then(() => setTimeout(() => { if (!p.busy && !p.talk && p.restSpot) api.home(c); }, 25000 + Math.random() * 20000)); }, 1500);
     },
-    reset() { cam.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update(); },
+    reset() { fly(HOME.pos, HOME.target); },
+    screen(c, data) { drawScreen(c, data); },
+    // Bay camera tới sát màn hình máy tính của nhân viên.
+    focus(c) { const m = monitors[c]; if (!m) return; const t = m.center.clone(); fly(t.clone().add(new THREE.Vector3(0, 0.9, 3.2)), t); },
     rotate(on) { controls.autoRotate = on; },
     labels(on) { labels.style.display = on ? "" : "none"; },
     dispose() { stop = true; removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); renderer.dispose(); el.innerHTML = ""; },
   };
 
   // ---------- Vòng vẽ ----------
-  let stop = false, last = performance.now(); const v3 = new THREE.Vector3();
+  let stop = false, scrAt = 0, last = performance.now(); const v3 = new THREE.Vector3();
   function frame(now) {
     if (stop) return;
     requestAnimationFrame(frame);
     if (!el.isConnected) { api.dispose(); return; }
+    if (keys.size) flyAnim = null;
     const dt = Math.min(0.1, (now - last) / 1000); last = now; const t = now / 1000;
     keyMove(dt);
     for (const p of Object.values(people3)) {
@@ -314,7 +357,9 @@ export async function createOffice(el, { colors, people, deptName, brand = "VI�
       const task = p.talk ? (p.seated && atDesk(p.code) ? "📻 " : "") + p.talk : p.listen ? "📻 …" : (p.busy && p.task ? "⚙ " + p.task : p.restSpot ? "☕ Nghỉ giải lao" : "");
       const tk = p.lb.firstChild; if (tk.textContent !== task) { tk.textContent = task; tk.className = "o3-task" + (p.talk ? " talk" : p.busy ? " on" : ""); }
     }
-    controls.update(); clampTarget(); renderer.render(scene, cam);
+    if (flyAnim) { const k = Math.min(1, (now - flyAnim.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(flyAnim.p0, flyAnim.p1, e); controls.target.lerpVectors(flyAnim.t0, flyAnim.t1, e); if (k >= 1) flyAnim = null; }
+    if (now - scrAt > 400) { scrAt = now; for (const [c, m] of Object.entries(monitors)) if (m.last?.on) drawScreen(c, m.last); }
+    controls.update(); if (!flyAnim) clampTarget(); renderer.render(scene, cam);
   }
   requestAnimationFrame(frame);
   new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); homeFit(); }).observe(el);

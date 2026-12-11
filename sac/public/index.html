@@ -76,7 +76,7 @@
   .o3-panel input { flex:1; min-width:0; padding:5px 8px; } .o3-panel select { flex:1; padding:4px 6px; } .o3-panel .btn { padding:5px 9px; font-size:12px; }
   .o3-panel .it { padding:4px 0; border-bottom:1px solid #ffffff10; } .o3-panel .it small { color:var(--muted); display:block; }
   #floor.floorplan { height:calc(100vh - 48px); margin:0; }
-  .floorplan.o3 { height:600px; overflow:hidden; background:#eef1f5; } .floorplan.o3 canvas { display:block; border-radius:18px; }
+  .floorplan.o3 { height:600px; overflow:hidden; background:#0b1220; } .floorplan.o3 canvas { display:block; border-radius:18px; }
   .o3-labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .o3-lb { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
   .o3-name { background:#111827e6; color:#fff; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:8px; white-space:nowrap; } .o3-name { text-shadow:none; }
@@ -279,6 +279,7 @@ const views = {
     const deps = await api("/api/departments");
     return `<div class="floorplan" id="floor"></div>
       <div class="o3-panel" id="o3panel">
+        <div id="o3desk"></div>
         <div class="row"><b>🎙 Họp giao ban</b></div>
         <div class="row"><input id="mTopic" placeholder="Chủ đề (trống = giao ban)"><button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
         <div class="row" id="mActs"></div>
@@ -455,12 +456,43 @@ async function build3d(el) {
     const people = Object.fromEntries(Object.keys(DESKS).map(c => [c, { female: !!SP[c]?.female, label: SP[c]?.person ? (c==="CEO"?"Giám đốc ":SP[c].female?"Chị ":"Anh ")+SP[c].person+" · "+(c==="CEO"?"Điều hành":SP[c].name) : c }]));
     const host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0";
     el.innerHTML = ""; el.appendChild(host);
-    O3 = await m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c });
-    el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Lời thoại</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button><span style="align-self:center;font-size:11.5px;color:#334155;background:#ffffffcc;padding:5px 9px;border-radius:8px">🖱 Trái: xoay · Phải / W A S D: di chuyển · Cuộn: phóng to · Q/E: quay</span></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
+    O3 = await m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c, onPick: c => deskView(c) });
+    el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset();deskView()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Lời thoại</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button><span style="align-self:center;font-size:11.5px;color:#cbd5e1;background:#0f172acc;padding:5px 9px;border-radius:8px">🖱 Trái: xoay · Phải / W A S D: di chuyển · Cuộn: phóng to · Q/E: quay</span></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
     for (const [c, on] of Object.entries(lastBusy)) O3.setBusy(c, on.on, on.task);
+    refreshScreens(true);
   } catch (e) { console.error(e); localStorage.sacFloor = "2d"; O3 = null; el.className = "floorplan"; delete el.dataset.ok; buildFloor(); toast("Máy không chạy được 3D, dùng bản 2D"); }
 }
 const lastBusy = {};
+// Màn hình máy tính của từng nhân viên trong 3D: việc đang làm + kết quả thật (từ Kết quả phòng). Bấm người/màn hình để phóng tới.
+const scrRes = {}; let scrAt = 0, deskCode = null;
+const whoOf = c => SP[c]?.person ? `${c==="CEO"?"Giám đốc":SP[c].female?"Chị":"Anh"} ${SP[c].person}` : c;
+function paintScreen(c) {
+  if (!O3) return; const r = scrRes[c], b = lastBusy[c] || {};
+  const e = r?.employees || [], done = e.reduce((a, x) => a + x.doneToday, 0), fail = e.reduce((a, x) => a + x.failedToday, 0);
+  const lastJob = e.map(x => x.last).filter(Boolean).sort((a, z) => a.at < z.at ? 1 : -1)[0];
+  O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: !!b.on,
+    status: b.on ? "⚙ Đang làm: " + b.task : lastJob ? `${lastJob.ok?"✓":"⚠"} Gần nhất: ${jobVi(lastJob.job)} ${new Date(lastJob.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}` : "Đang rảnh, chờ việc",
+    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...(r?.items || []).slice(0, 4).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
+}
+async function refreshScreens(force) {
+  if (!O3 || current !== "dept" || (!force && Date.now() - scrAt < 20000)) return; scrAt = Date.now();
+  await Promise.all(Object.keys(DESKS).map(async c => { try { scrRes[c] = await api(`/api/departments/${c}/results`); } catch {} paintScreen(c); }));
+}
+setInterval(() => refreshScreens(), 5000);
+window.deskView = async (c) => {
+  deskCode = c || null; const el = document.getElementById("o3desk"); if (!el) return;
+  if (!c) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="row"><b>🖥 Màn hình ${esc(whoOf(c))}</b><button class="btn ghost" onclick="O3?.reset();deskView()">← Toàn cảnh</button></div><div class="muted">Đang tải…</div>`;
+  const [r, rd] = await Promise.all([api(`/api/departments/${c}/results`), api("/api/radio")]); scrRes[c] = r; paintScreen(c);
+  if (deskCode !== c) return; const b = lastBusy[c] || {};
+  const said = rd.messages.filter(m => m.from === c || m.to === c).slice(0, 6);
+  el.innerHTML = `<div class="row"><b>🖥 Màn hình ${esc(whoOf(c))}</b><button class="btn ghost" onclick="O3?.reset();deskView()">← Toàn cảnh</button></div>
+    <div class="it"><b>${b.on ? "⚙ Đang làm: " + esc(b.task) : "Đang rảnh"}</b></div>
+    ${r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay${e.last?`<small>Gần nhất: ${esc(jobVi(e.last.job))} ${e.last.ok?"✅":"⚠"} ${new Date(e.last.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>`).join("")}
+    <b style="margin-top:4px">📦 Kết quả</b>${r.items.length ? r.items.slice(0, 8).map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`}
+    <b style="margin-top:4px">📻 Bộ đàm gần đây</b>${said.length ? said.map(m => `<div class="it"><b>${esc(spName(m.from))}</b>: ${esc(m.text)}</div>`).join("") : `<div class="it muted">Chưa có.</div>`}
+    <hr style="border-color:#ffffff14;width:100%">`;
+};
 function buildFloor() {
   const el = document.getElementById("floor"); if (!el || el.dataset.ok) return; el.dataset.ok = 1;
   if (use3d()) return build3d(el);
@@ -503,7 +535,7 @@ function updateFloor(deps) {
   for (const d of deps) {
     const e = d.employees.find(e => e.status==="ONLINE" && e.currentTask), on = !!e;
     lastBusy[d.code] = { on, task: e ? jobVi(e.currentTask) : "" };
-    if (O3) O3.setBusy(d.code, on, lastBusy[d.code].task);
+    if (O3) { O3.setBusy(d.code, on, lastBusy[d.code].task); paintScreen(d.code); }
     document.getElementById("dk_" + d.code)?.classList.toggle("busy", on);
   }
 }
