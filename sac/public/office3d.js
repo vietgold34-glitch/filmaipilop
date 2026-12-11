@@ -17,10 +17,17 @@ function signTexture(title, sub) { // biển sảnh: tên lớn + slogan
   g.font = "900 150px Segoe UI, Arial"; g.fillText(title, 512, 150); g.font = "italic 600 44px Segoe UI, Arial"; g.fillText(sub, 512, 290);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+function twoLine(a, b) { // bảng phòng: tên phòng + tên người phụ trách
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 290; const g = c.getContext("2d");
+  g.fillStyle = "#1f2937"; g.fillRect(0, 0, 1024, 290); g.textAlign = "center"; g.textBaseline = "middle";
+  const fitFont = (t, px, w) => { g.font = `bold ${px}px Segoe UI, Arial`; while (g.measureText(t).width > w && px > 24) g.font = `bold ${(px -= 4)}px Segoe UI, Arial`; };
+  g.fillStyle = "#fff"; fitFont(a, 92, 980); g.fillText(a, 512, 95); g.fillStyle = "#fbbf24"; fitFont(b, 80, 980); g.fillText(b, 512, 210);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 function textTexture(text, { bg = "#1f2937", fg = "#fff", w = 1024, h = 190, font = "bold 88px Segoe UI, Arial" } = {}) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  g.fillStyle = fg; g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, w / 2, h / 2);
+  g.fillStyle = fg; g.font = font; for (let px = parseInt(font.match(/(\d+)px/)[1]); g.measureText(text).width > w - 40 && px > 20; px -= 4) g.font = font.replace(/\d+px/, px + "px"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, w / 2, h / 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
@@ -86,7 +93,7 @@ export async function createOffice(el, { desks, colors, people, deptName, brand 
   // Ban công: lan can kính dọc mép trái, cây chậu
   for (let z = Z0 + 1; z <= Z1 - 1; z += 4) put("Railing", X0 - 4, z, Math.PI / 2);
   put("PlantBig", X0 - 2.5, Z0 + 1); put("PlantSmall", X0 - 2.5, 6); put("PlantBig", X0 - 2.5, Z1 - 1);
-  const floorTag = (text, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshStandardMaterial({ map: textTexture(text) })); m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); m.receiveShadow = true; m.position.set(x, 0.026, z); scene.add(m); };
+  const floorTag = (text, x, z, sub) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, sub ? 1.7 : 1.1), new THREE.MeshStandardMaterial({ map: sub ? twoLine(text, sub) : textTexture(text) })); m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); m.receiveShadow = true; m.position.set(x, 0.026, z); scene.add(m); };
 
   // ---------- Phân khu màu sàn + vạch kẻ lối đi ----------
   const flat = (x0, z0, x1, z1, y, material) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0)), material); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m; };
@@ -148,7 +155,8 @@ export async function createOffice(el, { desks, colors, people, deptName, brand 
     d.traverse((m) => { if (m.isMesh && m.material?.name === "Screen") { m.material = m.material.clone(); screen = m.material; } });
     if (screen) { screen.emissive = new THREE.Color(col); screen.emissiveIntensity = 0.05; }
     const no = code === "CEO" ? "CEO" : "P." + String(i).padStart(2, "0");
-    floorTag(code === "CEO" ? `CEO · ${boss.toUpperCase()}` : `${no} ${String(deptName(code)).toUpperCase()}`, p.x - 1.2, p.z + 3.2);
+    const who = String((people[code] || {}).label || "").split(" · ")[0];
+    floorTag(code === "CEO" ? "CEO · ĐIỀU HÀNH" : `${no} ${String(deptName(code)).toUpperCase()}`, p.x - 1.2, p.z + 3.4, code === "CEO" ? boss.toUpperCase() : who.toUpperCase());
     deskObj[code] = { screen, seat: { p: V(p.x, p.z - 1.25), ry: 0, y: 0.11 } };
     deskObj[code].seat.via = [V(p.x, p.z < -7 ? -12.6 : p.z < 3 ? -3.8 : 7.4)];
 
@@ -167,7 +175,7 @@ export async function createOffice(el, { desks, colors, people, deptName, brand 
     for (const c of ch.animations) acts[c.name] = mixer.clipAction(c);
     acts.Wave?.setLoop(THREE.LoopRepeat, 2);
     const lb = document.createElement("div"); lb.className = "o3-lb"; lb.style.setProperty("--c", col);
-    lb.innerHTML = `<div class="o3-task"></div><div class="o3-name">● ${v.label || code}</div>`; labels.appendChild(lb);
+    lb.innerHTML = `<div class="o3-task"></div>`; labels.appendChild(lb); // tên chỉ ghi ở bảng phòng dưới sàn; trên đầu chỉ hiện lời thoại / việc đang làm
     const P = people3[code] = { obj: man, lb, mixer, acts, mouth, cur: null, path: null, busy: false, talk: null, spot: deskObj[code].seat, seated: true };
     placeAt(P, P.spot);
   });
