@@ -24,15 +24,28 @@ export async function linkForContent(contentId: string, platform: Platform, camp
   return link;
 }
 
+/** Link affiliate dán tay cho cả sản phẩm (chưa gắn video nào). subId tuỳ chọn = Sub_id1 anh điền trên Shopee. */
+export async function setProductLink(productId: string, url: string, subId?: string) {
+  const u = url.trim();
+  if (!/^https:\/\/(s\.shopee\.vn|shope\.ee|shp\.ee|vn\.shp\.ee|shopee\.vn)\//.test(u)) throw new Error("Link phải là link Shopee (s.shopee.vn/...)");
+  await db.product.findUniqueOrThrow({ where: { id: productId } });
+  const subIds = subId?.trim() ? [subId.trim()] : [];
+  const link = await db.affiliateLink.upsert({ where: { shortLink: u }, create: { source: "MANUAL", productId, shortLink: u, subIds }, update: { subIds } });
+  await log("link.manual", { productId, shortLink: u }, "AFFILIATE");
+  return link;
+}
+
 /** CEO pastes an affiliate link created by hand on affiliate.shopee.vn (legit Custom Link tool). */
 export async function setManualLink(contentId: string, url: string) {
   const u = url.trim();
   if (!/^https:\/\/(s\.shopee\.vn|shope\.ee|shp\.ee|vn\.shp\.ee|shopee\.vn)\//.test(u)) throw new Error("Link phải là link Shopee (s.shopee.vn/...)");
   const content = await db.content.findUniqueOrThrow({ where: { id: contentId } });
+  // Sub_id1 = mã nội dung (anh điền khi tạo Custom Link) để báo cáo CSV khớp đơn/click về đúng video.
+  const subIds = content.code ? [content.code] : [];
   const link = await db.affiliateLink.upsert({
     where: { shortLink: u },
-    create: { source: "MANUAL", productId: content.productId, campaignId: content.campaignId, shortLink: u, subIds: [] },
-    update: {},
+    create: { source: "MANUAL", productId: content.productId, campaignId: content.campaignId, shortLink: u, subIds },
+    update: { subIds },
   });
   await log("link.manual", { contentId, shortLink: u }, "AFFILIATE");
   return link;

@@ -307,7 +307,7 @@ const views = {
         <input id="pImg" placeholder="Link ảnh sản phẩm (chuột phải ảnh > Sao chép địa chỉ hình ảnh)" style="flex:2"><input id="pRate" placeholder="Sao" style="width:70px"><input id="pSold" placeholder="Đã bán" style="width:90px"></div></details></div>`;
     return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + addBox + `<div class="card"><table>
       <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Xu hướng</th><th>Phân tích</th><th>Nguồn</th></tr>
-      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${p.trendScore!=null?Math.round(p.trendScore)+(p.trendKeyword?` <span class="muted" style="font-size:11px">${esc(p.trendKeyword)}</span>`:""):"-"}</td><td style="max-width:280px;font-size:12px">${esc(p.analysis||"")}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=10 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
+      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${p.trendScore!=null?Math.round(p.trendScore)+(p.trendKeyword?` <span class="muted" style="font-size:11px">${esc(p.trendKeyword)}</span>`:""):"-"}</td><td style="max-width:280px;font-size:12px">${esc(p.analysis||"")}</td><td>${srcBadge(p.source)}<br><button class="btn ghost" style="padding:2px 8px;font-size:11.5px;margin-top:4px" onclick="setProdLink('${p.id}')">🔗 Dán link</button></td></tr>`).join("") || `<tr><td colspan=10 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
   },
   async camp() {
     const cs = await api("/api/contents?status=PUBLISHED");
@@ -372,14 +372,14 @@ const views = {
     const s = await api("/api/summary");
     return head("Analytics", `Hiệu quả ${s.period} ${realBadge(s)}`) + `
     <div class="grid k4">${kpi("Lượt click", s.totals.clicks)}${kpi("Đơn", s.totals.orders)}${kpi("GMV", vnd(s.totals.gmvVnd))}${kpi("HH/đơn TB", vnd(s.totals.orders?Math.round(s.totals.commissionVnd/s.totals.orders):0))}</div>
-    <div class="card" style="margin-top:16px">${chart(s.daily)}</div>`;
+    <div class="card" style="margin-top:16px">${chart(s.daily)}</div>` + reportCard();
   },
   async finance() {
     const s = await api("/api/summary"), t = s.totals;
     const roi = t.expenseVnd ? Math.round((t.profitVnd / t.expenseVnd) * 100) + "%" : "Không có chi phí";
     return head("Finance", `Doanh thu, chi phí, lợi nhuận ${s.period}. Hoa hồng chỉ chắc chắn sau khi Shopee đối soát (30–45 ngày).`) + `
     <div class="grid k4">${kpi("Hoa hồng", vnd(t.commissionVnd),"orange")}${kpi("Chi phí", vnd(t.expenseVnd))}${kpi("Lợi nhuận", vnd(t.profitVnd),"neon")}${kpi("ROI", roi)}</div>
-    <div class="card" style="margin-top:16px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hoa hồng</th></tr>${s.daily.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.orders}</td><td>${vnd(d.commissionVnd)}</td></tr>`).join("") || '<tr><td colspan=3 class="empty">Chưa có dữ liệu</td></tr>'}</table></div>`;
+    <div class="card" style="margin-top:16px"><table><tr><th>Ngày</th><th>Đơn</th><th>Hoa hồng</th></tr>${s.daily.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.orders}</td><td>${vnd(d.commissionVnd)}</td></tr>`).join("") || '<tr><td colspan=3 class="empty">Chưa có dữ liệu</td></tr>'}</table></div>` + reportCard();
   },
   async settings() {
     const s = await api("/api/summary");
@@ -868,7 +868,7 @@ const pubButtons = c => {
   const on = p => c.posts?.some(x => x.socialAccount?.platform === p);
   const b = (p, label) => on(p.toUpperCase()) ? `<span class="badge">✓ ${label}</span>` : `<button class="btn blue" onclick="pubTo('${c.id}','${p}')">${label}</button>`;
   return `${b("facebook","Đăng Facebook")}${b("youtube","Đăng YouTube")}${b("tiktok","Gửi TikTok (nháp)")}<button class="btn ghost" onclick="manual('${c.id}')">Đã đăng Shopee Video</button>
-    <button class="btn ghost" onclick="setLink('${c.id}')">Dán link affiliate</button>`;
+    <button class="btn ghost" onclick="setLink('${c.id}','${esc(c.code||"")}')">Dán link affiliate</button>`;
 };
 window.pubTo = act(async (id, p) => {
   if (!confirm(`Đăng video này lên ${p.toUpperCase()}? Video sẽ công khai trên kênh của anh.`)) return;
@@ -876,7 +876,15 @@ window.pubTo = act(async (id, p) => {
   if (p === "tiktok" && r.result) { navigator.clipboard?.writeText(r.result.caption + "\n" + r.result.link).catch(()=>{}); return "Đã gửi vào hộp thư nháp TikTok. Caption + link đã chép, mở app TikTok để đăng."; }
   return r.queued ? `Đang đăng lên ${p}` : `Đã đăng ${p}`;
 });
-window.setLink = act(async id => { const u = prompt("Dán link affiliate tạo ở affiliate.shopee.vn (Custom Link), dạng https://s.shopee.vn/..."); if (!u) return; await post(`/api/contents/${id}/link`, { url: u }); return "Đã lưu link affiliate cho nội dung này"; });
+window.setLink = act(async (id, code) => { const u = prompt(`Dán link affiliate tạo ở affiliate.shopee.vn (Custom Link), dạng https://s.shopee.vn/...${code ? `\nKhi tạo link, điền Sub_id1 = ${code} để báo cáo CSV khớp đơn về video này.` : ""}`); if (!u) return; await post(`/api/contents/${id}/link`, { url: u }); return "Đã lưu link affiliate cho nội dung này"; });
+window.setProdLink = act(async id => { const u = prompt("Dán link affiliate (Custom Link) của sản phẩm này, dạng https://s.shopee.vn/..."); if (!u) return; const sub = prompt("Sub_id1 anh đã điền khi tạo link (bỏ trống nếu không có):") || ""; await post(`/api/products/${id}/link`, { url: u, subId: sub }); return "Đã lưu link affiliate cho sản phẩm"; });
+// Nhập báo cáo CSV tải từ affiliate.shopee.vn (đơn hàng hoặc click): đọc file ngay trong trình duyệt rồi gửi lên.
+window.importReport = act(async () => {
+  const f = document.getElementById("repFile")?.files?.[0]; if (!f) return "Chọn file CSV trước";
+  const r = await post("/api/reports/csv", { csv: await f.text() });
+  return r.type === "orders" ? `Đã nhập ${r.rows} đơn (${r.matched} đơn khớp video)` : `Đã nhập ${r.rows} lượt click (${r.matched} khớp link)`;
+});
+const reportCard = () => `<div class="card" style="margin-top:16px"><h3>📥 Nhập báo cáo CSV từ Shopee Affiliate</h3><p class="muted">Chưa có API Shopee nên dùng chế độ thủ công: vào affiliate.shopee.vn → Báo cáo → Báo cáo chuyển đổi (hoặc Báo cáo click) → Tải xuống CSV, rồi chọn file ở đây. Dữ liệu vào Phân tích, Tài chính và phòng Chuyển đổi.</p><input type="file" id="repFile" accept=".csv,text/csv"> <button class="btn" onclick="importReport()">Nhập báo cáo</button></div>`;
 window.disconnectCh = act(async k => { await post(`/api/channels/${k}/disconnect`); return "Đã ngắt " + k; });
 { const m = new URLSearchParams(location.search).get("msg"); if (m) { setTimeout(() => toast(m), 300); history.replaceState(null, "", location.pathname + location.hash); } }
 

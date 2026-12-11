@@ -21,9 +21,7 @@ export interface OrderRow {
 }
 
 export async function upsertOrder(r: OrderRow, source: DataSource) {
-  const link = r.subIds.length
-    ? await db.affiliateLink.findFirst({ where: { subIds: { equals: r.subIds } } })
-    : null;
+  const link = await matchLink(r.subIds);
   const order = await db.order.upsert({
     where: { shopeeOrderId_source: { shopeeOrderId: r.orderId, source } },
     create: {
@@ -45,8 +43,17 @@ export async function upsertOrder(r: OrderRow, source: DataSource) {
   return order;
 }
 
+/** Tìm link theo Sub_id: khớp đủ trước, rồi khớp một Sub_id bất kỳ (vd mã nội dung SAC-...). */
+export async function matchLink(subIds: string[]) {
+  if (!subIds.length) return null;
+  return (await db.affiliateLink.findFirst({ where: { subIds: { equals: subIds } } })) ??
+    (await db.affiliateLink.findFirst({ where: { subIds: { hasSome: subIds } }, orderBy: { createdAt: "desc" } }));
+}
+
 /** report.sync — pull real conversions from the Shopee Open API for the last `days` days. */
 export async function syncConversions(days = 7) {
+  // Chưa có key Shopee (chưa đủ doanh số để được cấp): chế độ thủ công, dữ liệu vào bằng CSV, không báo lỗi.
+  if (!(await import("../config.js")).shopeeConfigured()) return "chế độ thủ công: nhập báo cáo CSV ở trang Tài chính";
   const end = Math.floor(Date.now() / 1000);
   const start = end - days * 86400;
   let n = 0;

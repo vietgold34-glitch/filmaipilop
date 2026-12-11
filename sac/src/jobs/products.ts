@@ -33,6 +33,7 @@ export function offerToProduct(o: ProductOffer) {
 
 /** product.discover — pull offers for each active niche keyword from the Shopee Open API. */
 export async function discover(pagesPerKeyword = 1) {
+  if (!(await import("../config.js")).shopeeConfigured()) return "chế độ thủ công: thêm sản phẩm bằng link";
   const niches = await db.niche.findMany({ where: { active: true } });
   if (!niches.length) throw new Error("Chưa có ngách nào. Chạy: npm run sac -- niche add <tên> <từ khóa,...>");
   let saved = 0;

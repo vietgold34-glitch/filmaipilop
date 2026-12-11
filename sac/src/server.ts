@@ -117,6 +117,13 @@ route("POST", "/api/contents/:id/publish/:platform", async (_r, [id, platform]) 
   if (P === "TIKTOK") return { ran: "social.publish", result: await (await import("./social/publish.js")).publishTikTok(id) };
   return dispatch("social.publish", { contentId: id, platform: P });
 });
+route("POST", "/api/products/:id/link", async (_r, [id], b) => (await import("./jobs/links.js")).setProductLink(id, String(b.url ?? ""), b.subId ? String(b.subId) : undefined));
+route("POST", "/api/reports/csv", async (_r, _p, b) => {
+  const r = await (await import("./importCsv.js")).importReportText(String(b.csv ?? ""));
+  await (await import("./jobs/reports.js")).rollup(31).catch(() => {}); // cập nhật Phân tích/Tài chính ngay
+  await (await import("./agents/radio.js")).say("FINANCE", "CEO", "REPORT", r.type === "orders" ? `em vừa nhập báo cáo đơn hàng: ${r.rows} đơn, ${r.matched} đơn khớp được với video.` : `em vừa nhập báo cáo click: ${r.rows} lượt, ${r.matched} lượt khớp với link.`).catch(() => {});
+  return r;
+});
 route("POST", "/api/contents/:id/link", async (_r, [id], b) => (await import("./jobs/links.js")).setManualLink(id, String(b.url ?? "")));
 route("GET", "/api/channels", async () => {
   const o = await import("./social/oauth.js");

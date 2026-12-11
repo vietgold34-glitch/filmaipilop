@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
-import { upsertOrder, type OrderRow } from "./jobs/reports.js";
+import { matchLink, upsertOrder, type OrderRow } from "./jobs/reports.js";
+import { db } from "./db.js";
 
 // Header candidates for the conversion CSV exported from affiliate.shopee.vn (VN and EN exports).
 const COLS = {
@@ -40,4 +41,32 @@ export async function importCsv(path: string) {
   const rows = parseShopeeCsv(readFileSync(path, "utf8"));
   for (const r of rows) await upsertOrder(r, "MANUAL");
   return rows.length;
+}
+
+const CLICK = { id: ["Click id", "Click ID", "ID Click", "ID lượt nhấp"], time: ["Thời gian Click", "Click Time", "Thời gian nhấp"] };
+
+/** Nhập báo cáo tải từ affiliate.shopee.vn (dán/tải file): tự nhận báo cáo đơn hàng hay báo cáo click. */
+export async function importReportText(text: string) {
+  const rows = parse(text.replace(/^\uFEFF/, ""), { columns: true, skip_empty_lines: true, relax_column_count: true }) as Record<string, string>[];
+  if (!rows.length) throw new Error("File trống");
+  if (pick(rows[0], COLS.orderId)) {
+    const os = parseShopeeCsv(text); let matched = 0;
+    for (const r of os) if ((await upsertOrder(r, "MANUAL")).affiliateLinkId) matched++;
+    return { type: "orders", rows: os.length, matched };
+  }
+  if (pick(rows[0], CLICK.id) || pick(rows[0], CLICK.time)) {
+    const agg = new Map<string, number>(); let unmatched = 0;
+    for (const r of rows) {
+      const subs = COLS.subIds.map((c) => pick(r, [c])).filter(Boolean).concat((pick(r, ["Sub_id"]) || "").split("-").filter(Boolean));
+      const link = await matchLink(subs); if (!link) { unmatched++; continue; }
+      const d = new Date(pick(r, CLICK.time) || Date.now()); const day = isNaN(+d) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
+      agg.set(`${link.id}|${day}`, (agg.get(`${link.id}|${day}`) ?? 0) + 1);
+    }
+    for (const [k, clicks] of agg) {
+      const [affiliateLinkId, day] = k.split("|"); const date = new Date(day);
+      await db.clickStat.upsert({ where: { affiliateLinkId_date_source: { affiliateLinkId, date, source: "MANUAL" } }, create: { affiliateLinkId, date, source: "MANUAL", clicks }, update: { clicks } });
+    }
+    return { type: "clicks", rows: rows.length, matched: rows.length - unmatched, unmatched };
+  }
+  throw new Error(`Không nhận ra báo cáo. Các cột có: ${Object.keys(rows[0]).slice(0, 8).join(", ")}`);
 }
