@@ -182,7 +182,7 @@ export async function audioFile(id: string) {
   const f = join(dir, `${id}.wav`);
   if (!existsSync(f)) {
     const sp = SPEAKERS[m.from] ?? SPEAKERS.CEO;
-    tts(m.speak ?? speakable(m.text), f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
+    tts(m.speak ?? speakable(m.text), f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale, female: sp.female });
   }
   return f;
 }

@@ -6,6 +6,7 @@ import { newCode, saveScriptVersion } from "../library.js";
 import { bestHook, scoreHook } from "../hookScore.js";
 
 const QA_ROUNDS = Number(process.env.QA_ROUNDS ?? 2);
+const AUTO_APPROVE = process.env.AUTO_APPROVE === "1";
 
 const SYSTEM = `Bạn là biên kịch video viral 60 giây bán hàng tiếng Việt cho Shopee Video, Facebook Reels, TikTok.
 Viết trung thực: không bịa công dụng, không hứa hẹn y tế, không nói "rẻ nhất". Chỉ dùng thông tin được cung cấp.
@@ -117,7 +118,9 @@ export async function writeScripts(limit = 10, productId?: string) {
     });
     for (const d of drafts) await saveScriptVersion(c.id, d.s, (d.hooks ?? []).map((h) => ({ ...h, score: scoreHook(h.text).total })), d.note);
     await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
-      qa.pass ? `kịch bản ${kw} của Linh, câu mở đầu "${s.hook}", đã đạt kiểm duyệt. Anh duyệt giúp em.` : `${qa.line} Bản này chị đánh dấu chưa đạt.`, c.id, qa.think);
+      qa.pass ? `kịch bản ${kw} của Linh, câu mở đầu "${s.hook}", đã đạt kiểm duyệt. ${AUTO_APPROVE ? "Theo luật tự duyệt, em chuyển phòng Video dựng luôn." : "Anh duyệt giúp em."}` : `${qa.line} Bản này chị đánh dấu chưa đạt.`, c.id, qa.think);
+    // AUTO_APPROVE=1: QA đạt là tự duyệt và giao dựng video (Remotion miễn phí, không gọi fal) để dây chuyền chạy liền mạch.
+    if (qa.pass && AUTO_APPROVE) await approve(c.id, true);
     made.push(c);
   }
   await log("content.script", { made: made.length }, "CONTENT");
@@ -127,10 +130,16 @@ export async function writeScripts(limit = 10, productId?: string) {
 
 /** Human approval gate: nothing is published without approvedAt. */
 export async function approve(contentId: string, approve: boolean, reason?: string) {
-  return db.content.update({
+  const c = await db.content.update({
     where: { id: contentId },
     data: approve
       ? { status: "APPROVED", approvedAt: new Date(), rejectReason: null }
       : { status: "REJECTED", rejectReason: reason ?? "" },
   });
+  // Dây chuyền: CEO duyệt kịch bản là giao phòng Video dựng ngay (không chờ ai bấm thêm).
+  if (approve) {
+    await (await import("../queue.js")).enqueue("video.render", { contentId }).catch(() => {});
+    await (await import("../agents/radio.js")).say("CEO", "VIDEO", "REMIND", `anh duyệt kịch bản ${c.code ?? ""} rồi, dựng video ngay cho anh.`).catch(() => {});
+  }
+  return c;
 }
