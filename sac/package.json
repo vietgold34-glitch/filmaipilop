@@ -11,7 +11,9 @@
     "sac": "tsx src/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "web": "tsx src/server.ts"
+    "web": "tsx src/server.ts",
+    "backup": "tsx src/backup.ts backup",
+    "restore": "tsx src/backup.ts restore"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",

@@ -15,13 +15,36 @@ export async function spentTodayVnd() {
   return r._sum.costVnd ?? 0;
 }
 
+/** Chi phí hôm nay theo phòng (map jobType -> phòng). */
+export async function spentByDeptToday() {
+  const { deptOfJob } = await import("./agents/radio.js");
+  const rows = await db.apiUsage.groupBy({ by: ["jobType"], where: { createdAt: { gte: startOfDayVN() } }, _sum: { costVnd: true } });
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    const d = r.jobType?.startsWith("video.") ? "VIDEO" : deptOfJob(r.jobType ?? "", null);
+    out[d] = (out[d] ?? 0) + (r._sum.costVnd ?? 0);
+  }
+  return out;
+}
+/** Trần riêng từng phòng: DEPT_BUDGET_<MÃ> (vd DEPT_BUDGET_VIDEO=80000). 0 hoặc trống = chỉ theo trần chung. */
+export const deptCap = (dept: string) => Number(process.env[`DEPT_BUDGET_${dept}`] ?? 0);
+
 /** Gọi trước mỗi lần tốn tiền. Vượt trần thì ném lỗi (worker dừng việc) và CEO báo trên bộ đàm. */
-export async function guardSpend(usd: number, what: string) {
+export async function guardSpend(usd: number, what: string, dept = "VIDEO") {
+  const est = Math.round(usd * usdVnd());
+  const { say } = await import("./agents/radio.js");
+  const dc = deptCap(dept);
+  if (dc) {
+    const ds = (await spentByDeptToday())[dept] ?? 0;
+    if (ds + est > dc) {
+      await (await import("./agents/memory.js")).remember("CEO", "budget.over", `Phòng ${dept}`);
+      await say("CEO", dept, "ALERT", `Phòng ${dept} hết ngân sách riêng hôm nay: đã tiêu ${ds.toLocaleString("vi-VN")} trên ${dc.toLocaleString("vi-VN")} đồng. Dừng ${what}.`, undefined, "Trần riêng của phòng chặn trước trần chung.");
+      throw new Error(`Vượt trần chi phí phòng ${dept} ${dc}đ`);
+    }
+  }
   const cap = dailyCap();
   if (!cap) return;
   const spent = await spentTodayVnd();
-  const est = Math.round(usd * usdVnd());
-  const { say } = await import("./agents/radio.js");
   if (spent + est > cap) {
     await (await import("./agents/memory.js")).remember("CEO", "budget.over", `Sản xuất video (${what})`);
     await say("CEO", "VIDEO", "ALERT", `Dừng lại. Hôm nay đã tiêu ${spent.toLocaleString("vi-VN")} đồng, làm thêm ${what} sẽ vượt trần ${cap.toLocaleString("vi-VN")} đồng. Mai làm tiếp.`, undefined, `Đã tiêu ${spent}, cần thêm ${est}, trần ${cap}: phải chặn.`);

@@ -210,7 +210,35 @@ route("GET", "/api/system", async () => {
   ]).catch((e) => ({ error: String(e.message ?? e) }));
   const memory = await db.agentMemory.findMany({ orderBy: [{ count: "desc" }, { updatedAt: "desc" }], take: 30 });
   const { winningHooks } = await import("./agents/memory.js");
-  return { gateway: await gatewayStatus(), queue, memory, hooks: await winningHooks(5) };
+  const t = (p: Promise<unknown>, ms = 3000) => Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]).catch(() => false);
+  const lastJob = await db.activityLog.findFirst({ where: { action: { in: ["job.done", "job.failed"] } }, orderBy: { createdAt: "desc" } });
+  const { statfs } = await import("node:fs/promises");
+  const fsInfo = await statfs(ROOT).catch(() => null);
+  const health = {
+    db: await t(db.$queryRaw`SELECT 1`),
+    redis: await t(import("./queue.js").then((q) => q.connection.ping())),
+    llm: await t(fetch(`${process.env.LLM_BASE_URL ?? "http://localhost:3008/v1"}/models`, { headers: { Authorization: `Bearer ${process.env.LLM_API_KEY ?? ""}` } }).then((r) => { if (!r.ok) throw new Error(); })),
+    lastJobAt: lastJob?.createdAt ?? null,
+    diskFreeGb: fsInfo ? +((fsInfo.bavail * fsInfo.bsize) / 1e9).toFixed(1) : null,
+  };
+  const { spentByDeptToday, deptCap, dailyCap, spentTodayVnd } = await import("./budget.js");
+  const byDept = await spentByDeptToday();
+  const { CODES, SPEAKERS } = await import("./agents/radio.js");
+  const budget = { total: await spentTodayVnd(), cap: dailyCap(), depts: CODES.map((c) => ({ code: c, name: SPEAKERS[c].name, spent: byDept[c] ?? 0, cap: deptCap(c) })) };
+  const { listBackups } = await import("./backup.js");
+  return { health, budget, backups: listBackups().slice(0, 10), gateway: await gatewayStatus(), queue, memory, hooks: await winningHooks(5) };
+});
+route("GET", "/api/trends", async () => db.trendSignal.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, source: true, keyword: true, score: true, momentum: true, createdAt: true } }));
+route("POST", "/api/trends/manual", async (_r, _p, b) => {
+  const { saveSignal } = await import("./trends.js");
+  const kw = String(b.keyword ?? "").trim();
+  if (!kw) throw Object.assign(new Error("Thiếu từ khóa"), { status: 400 });
+  return saveSignal(b.source === "GOOGLE_CSV" ? "GOOGLE_CSV" : "TIKTOK_MANUAL", kw, null, Math.max(0, Math.min(100, Number(b.score) || 0)));
+});
+route("POST", "/api/trends/csv", async (_r, _p, b) => {
+  const { parseTrendsCsv, saveSignal } = await import("./trends.js");
+  const { keyword, series } = parseTrendsCsv(String(b.csv ?? ""));
+  return saveSignal("GOOGLE_CSV", keyword, series);
 });
 route("GET", "/api/library", async (req) => (await import("./library.js")).libraryList(new URL(req.url!, "http://x").searchParams.get("q") ?? undefined));
 route("GET", "/api/library/:code", async (_r, [code]) => (await import("./library.js")).history(decodeURIComponent(code)));

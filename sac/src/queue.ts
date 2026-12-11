@@ -45,5 +45,6 @@ export async function retryDead(id: string) {
 export async function installSchedules() {
   const tz = "Asia/Ho_Chi_Minh";
   await queue.upsertJobScheduler("morning", { pattern: "0 7 * * *", tz }, { name: "pipeline.morning" });
+  await queue.upsertJobScheduler("backup", { pattern: "0 3 * * *", tz }, { name: "system.backup" });
   await queue.upsertJobScheduler("evening", { pattern: "0 21 * * *", tz }, { name: "pipeline.evening" });
 }

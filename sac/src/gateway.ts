@@ -3,7 +3,7 @@
  * timeout, thử lại khi 429/5xx/mất mạng, và thống kê lỗi. Chi phí ghi ở ApiUsage (llm.ts, aiScene.ts).
  * Dùng: gwFetch("fal") trả về hàm giống fetch.
  */
-export type Provider = "openai" | "freellmapi" | "fal" | "sheets" | "tiktok" | "youtube" | "facebook" | "shopee" | "telegram";
+export type Provider = "gtrends" | "openai" | "freellmapi" | "fal" | "sheets" | "tiktok" | "youtube" | "facebook" | "shopee" | "telegram";
 
 const env = (k: string) => Boolean(process.env[k]);
 export const PROVIDERS: Record<Provider, { name: string; configured: () => boolean; rpm: number; timeoutMs: number; retries: number; paid: boolean }> = {
@@ -15,6 +15,7 @@ export const PROVIDERS: Record<Provider, { name: string; configured: () => boole
   youtube: { name: "YouTube", configured: () => env("YT_CLIENT_ID"), rpm: 10, timeoutMs: 300_000, retries: 1, paid: false },
   facebook: { name: "Facebook Page", configured: () => env("FB_PAGE_TOKEN"), rpm: 10, timeoutMs: 300_000, retries: 1, paid: false },
   shopee: { name: "Shopee Affiliate", configured: () => env("SHOPEE_APP_ID"), rpm: 30, timeoutMs: 30_000, retries: 2, paid: false },
+  gtrends: { name: "Google Trends", configured: () => true, rpm: 5, timeoutMs: 30_000, retries: 1, paid: false },
   telegram: { name: "Telegram", configured: () => env("TELEGRAM_BOT_TOKEN") && env("TELEGRAM_CHAT_ID"), rpm: 20, timeoutMs: 15_000, retries: 2, paid: false },
 };
 

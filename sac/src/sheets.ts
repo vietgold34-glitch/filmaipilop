@@ -19,8 +19,8 @@ export async function buildTables(days = Number(process.env.SHEETS_DAYS ?? 30)) 
     db.agentMessage.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: "asc" } }),
   ]);
   return [
-    { sheet: "Products", header: ["id", "Nguồn", "Tên", "Giá (đ)", "Hoa hồng %", "Sao", "Đã bán", "Loại shop", "Điểm", "Trạng thái", "Link sản phẩm", "Ngày tìm"],
-      rows: products.map((p) => [p.id, p.source, p.name, p.priceVnd, +(p.commissionRate * 100).toFixed(2), p.rating ?? "", p.sales ?? "", p.shopType ?? "", p.score ?? "", p.status, p.productUrl, d(p.discoveredAt)]) },
+    { sheet: "Products", header: ["id", "Nguồn", "Tên", "Giá (đ)", "Hoa hồng %", "Sao", "Đã bán", "Loại shop", "Điểm", "Trạng thái", "Link sản phẩm", "Ngày tìm", "Từ khóa xu hướng", "Điểm xu hướng", "Phân tích"],
+      rows: products.map((p) => [p.id, p.source, p.name, p.priceVnd, +(p.commissionRate * 100).toFixed(2), p.rating ?? "", p.sales ?? "", p.shopType ?? "", p.score ?? "", p.status, p.productUrl, d(p.discoveredAt), p.trendKeyword ?? "", p.trendScore ?? "", p.analysis ?? ""]) },
     { sheet: "Kich ban", header: ["id", "Sản phẩm", "Hook", "Kịch bản", "Caption", "Hashtag", "Trạng thái", "QA / lý do", "Số video", "Ngày viết", "Ngày duyệt"],
       rows: contents.map((c) => [c.id, c.product.name, c.hook ?? "", c.script, c.caption ?? "", c.hashtags.join(" "), c.status, c.rejectReason ?? "", c.videos.length, d(c.createdAt), d(c.approvedAt)]) },
     { sheet: "Link", header: ["id", "Nguồn", "Sản phẩm", "Link", "Kênh", "SubID", "Ngày tạo"],

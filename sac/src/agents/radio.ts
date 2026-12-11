@@ -13,7 +13,8 @@ export type Kind = "REPORT" | "CRITIQUE" | "REMIND" | "REPLY" | "ALERT";
 /** Mỗi phòng một giọng: Piper dùng lengthScale (>1 chậm hơn) và model riêng nếu có RADIO_VOICE_<MÃ>; trình duyệt dùng pitch/rate. */
 export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch: number; rate: number }> = {
   CEO: { name: "CEO", lengthScale: 1.1, pitch: 0.8, rate: 0.95 },
-  PRODUCT: { name: "Nghiên cứu sản phẩm", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
+  PRODUCT: { name: "Product Intelligence", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
+  MARKET: { name: "Market Intelligence", lengthScale: 1.02, pitch: 1.0, rate: 1.05 },
   CONTENT: { name: "Nội dung", lengthScale: 1.0, pitch: 1.2, rate: 1.05 },
   VIDEO: { name: "Sản xuất video", lengthScale: 0.9, pitch: 1.0, rate: 1.15 },
   QA: { name: "Tuân thủ QA", lengthScale: 1.05, pitch: 0.9, rate: 1.0 },
@@ -27,13 +28,13 @@ export const CODES = Object.keys(SPEAKERS);
 const JOB_VI: Record<string, string> = {
   "pipeline.morning": "ca sáng (tìm hàng, viết kịch bản)", "pipeline.evening": "ca tối (kéo đơn, tính tiền)", "product.discover": "săn sản phẩm",
   "product.score": "chấm điểm sản phẩm", "content.script": "viết kịch bản", "video.keyframes": "tạo khung hình AI", "video.clips": "tạo clip AI hook",
-  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày", "sheets.sync": "ghi Google Sheets", "conversion.review": "soát phễu chuyển đổi",
+  "video.render": "dựng video", "social.publish": "đăng bài", "report.sync": "kéo đơn hàng", "finance.rollup": "tính doanh thu", "radio.evening": "nhận xét cuối ngày", "sheets.sync": "ghi Google Sheets", "conversion.review": "soát phễu chuyển đổi", "product.analyze": "phân tích sản phẩm", "market.trends": "cập nhật xu hướng", "system.backup": "sao lưu dữ liệu",
 };
 /** Phòng nhận bàn giao sau mỗi việc: dây chuyền tìm hàng → kịch bản → QA → video → đăng → link → phân tích. */
-const NEXT: Record<string, string> = { PRODUCT: "CONTENT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CONVERSION", CONVERSION: "CEO", CEO: "CEO" };
+const NEXT: Record<string, string> = { PRODUCT: "CONTENT", MARKET: "PRODUCT", CONTENT: "QA", VIDEO: "QA", QA: "SOCIAL", SOCIAL: "AFFILIATE", AFFILIATE: "FINANCE", FINANCE: "CONVERSION", CONVERSION: "CEO", CEO: "CEO" };
 export const deptOfJob = (job: string, dept?: string | null) =>
   job.startsWith("video.") ? "VIDEO" : job.startsWith("social.") ? "SOCIAL" : job.startsWith("product.") ? "PRODUCT" : job.startsWith("content.") ? "CONTENT"
-    : job.startsWith("conversion.") ? "CONVERSION" : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
+    : job.startsWith("conversion.") ? "CONVERSION" : job.startsWith("market.") ? "MARKET" : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
 const brief = (r: unknown) => {
   if (r == null) return "xong";
   if (Array.isArray(r)) return `${r.length} mục`;
@@ -117,7 +118,7 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
 }
 
 const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các phòng AI của SAC (Shopee Affiliate). Phòng Phân tích (FINANCE) đọc số liệu rồi nhắc nhở hoặc chỉ trích các phòng khác; các phòng đáp lại ngắn; CEO chốt.
-Mã phòng được dùng: ${"CEO, PRODUCT, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE, CONVERSION"}.
+Mã phòng được dùng: ${"CEO, PRODUCT, MARKET, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE, CONVERSION"}.
 Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
 Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown.
 Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","think":"suy nghĩ nội tâm trước khi nói, <= 20 từ","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;

@@ -26,6 +26,7 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
       await (await import("../agents/radio.js")).say("PRODUCT", "CONTENT", "REPORT", n ? `Sáng nay chọn ${n} sản phẩm, giao phòng Nội dung viết kịch bản.` : "Sáng nay chưa có sản phẩm mới đạt chuẩn. Anh thêm sản phẩm bằng link giúp em.", undefined, `Lọc theo sao, giá, hoa hồng: ${n} sản phẩm đạt${shopeeConfigured() ? "" : ", chưa có API Shopee nên chỉ có hàng thêm bằng link"}.`);
       return n;
     })(),
+    trends: (await (await import("./analyze.js")).refreshTrends(3)).length,
     scripts: (await writeScripts()).length,
   }),
   "pipeline.evening": async () => {
@@ -35,6 +36,9 @@ export const jobs: Record<string, (data: any) => Promise<unknown>> = {
     return { ...r, conversion, radioLines: await (await import("../agents/radio.js")).eveningTalk() };
   },
   "sheets.sync": async () => (await import("../sheets.js")).syncSheets(),
+  "product.analyze": async (d) => (await import("./analyze.js")).analyzeProduct(d.productId),
+  "market.trends": async (d) => (await import("./analyze.js")).refreshTrends(d?.limit ?? 5),
+  "system.backup": async () => (await import("../backup.js")).backup(),
   "conversion.review": async () => (await import("../agents/conversion.js")).conversionReview(),
   "radio.evening": async () => (await import("../agents/radio.js")).eveningTalk(),
 };

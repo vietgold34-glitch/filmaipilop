@@ -109,7 +109,7 @@
 <script>
 const PAGES = [
   ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["radio","Bộ đàm nội bộ"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
-  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["lib","Kho nội dung"],["social","Social Media"],["auto","Automation Center"],["sys","Hệ thống"],
+  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["lib","Kho nội dung"],["social","Social Media"],["auto","Automation Center"],["sys","Monitoring"],["market","Market Intelligence"],
   ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
 if (token) localStorage.sacToken = token;
@@ -190,10 +190,22 @@ const views = {
       <div class="card"><table><tr><th>ID</th><th>Sản phẩm</th><th>Hook</th><th>Trạng thái</th>${K.map(k=>`<th>${KV[k]}</th>`).join("")}<th>Bài đăng</th></tr>
       ${items.map(i=>`<tr><td><a href="#" onclick="libOpen('${esc(i.code||i.id)}');return false"><b>${esc(i.code||"(chưa có)")}</b></a></td><td>${esc(i.product)}</td><td style="max-width:240px">${esc(i.hook||"")}</td><td>${esc(i.status)}</td>${K.map(k=>`<td>${i.assets[k]||""}</td>`).join("")}<td>${i.posts}</td></tr>`).join("")}</table></div><div id="libH"></div>`;
   },
+  async market() {
+    const sig = await api("/api/trends"); const SRC = {GOOGLE_TRENDS:"Google Trends",GOOGLE_CSV:"Google (CSV)",TIKTOK_MANUAL:"TikTok (nhập tay)"};
+    return head("Market Intelligence", "Xu hướng từ khóa. Google Trends tự lấy khi có link sản phẩm. TikTok không có API xu hướng hợp lệ nên nhập tay từ TikTok Creative Center.") +
+      `<div class="card"><h3>Nhập xu hướng TikTok</h3><div class="row"><input id="tkKw" placeholder="Từ khóa, vd áo định hình"><input id="tkSc" type="number" min="0" max="100" placeholder="Điểm 0-100" style="width:120px"><button class="btn" onclick="post('/api/trends/manual',{keyword:tkKw.value,score:tkSc.value}).then(()=>{toast('Đã lưu');go('market')})">Lưu</button></div></div>
+      <div class="card"><h3>Dán CSV Google Trends</h3><p class="muted">Khi Google chặn tự lấy: vào trends.google.com, chọn Việt Nam, 3 tháng, bấm tải xuống CSV rồi dán nội dung vào đây.</p><textarea id="gtCsv" rows="4" style="width:100%"></textarea><button class="btn" onclick="post('/api/trends/csv',{csv:gtCsv.value}).then(()=>{toast('Đã lưu');go('market')})">Lưu CSV</button></div>
+      <div class="card"><table><tr><th>Từ khóa</th><th>Nguồn</th><th>Điểm</th><th>Đà</th><th>Lúc</th></tr>${sig.map(s=>`<tr><td>${esc(s.keyword)}</td><td>${SRC[s.source]||s.source}</td><td>${Math.round(s.score)}</td><td>${s.momentum==null?"":(s.momentum>=0?"+":"")+s.momentum+"%"}</td><td>${new Date(s.createdAt).toLocaleString("vi-VN")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Chưa có tín hiệu.</td></tr>'}</table></div>`;
+  },
   async sys() {
     const r = await api("/api/system"); const q = r.queue || {};
     const cnt = c => c ? `chờ ${c.waiting} · chạy ${c.active} · hẹn ${c.delayed} · hỏng ${c.failed} · xong ${c.completed}` : "-";
-    return head("Hệ thống", "Cổng kết nối API, hàng đợi tác vụ và bộ nhớ chung giữa các phòng.") +
+    const H = r.health, ok = b => b ? `<span class="badge">OK</span>` : `<span class="badge warn">LỖI</span>`;
+    return head("Monitoring", "Sức khỏe hệ thống, ngân sách từng phòng, sao lưu, cổng API, hàng đợi và bộ nhớ chung.") +
+      `<div class="card"><h3>Sức khỏe</h3><p>PostgreSQL ${ok(H.db)} · Redis ${ok(H.redis)} · FreeLLMAPI ${ok(H.llm)} · Việc gần nhất: ${H.lastJobAt?new Date(H.lastJobAt).toLocaleString("vi-VN"):"chưa có"} · Ổ đĩa trống: ${H.diskFreeGb??"?"} GB</p></div>
+      <div class="card"><h3>Ngân sách hôm nay: ${vnd(r.budget.total)}${r.budget.cap?` / ${vnd(r.budget.cap)}`:""}</h3><table><tr><th>Phòng</th><th>Đã tiêu</th><th>Trần riêng (DEPT_BUDGET_…)</th></tr>${r.budget.depts.map(d=>`<tr><td>${esc(d.name)}</td><td>${vnd(d.spent)}</td><td>${d.cap?vnd(d.cap):'<span class="muted">theo trần chung</span>'}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3>Sao lưu DB</h3><button class="btn" onclick="post('/api/jobs/system.backup').then(()=>{toast('Đang sao lưu');setTimeout(()=>go('sys'),3000)})">Sao lưu ngay</button> <span class="muted">Tự động 03:00. Khôi phục: <code>npm run restore -- &lt;file&gt;</code> (ghi đè DB, chỉ chạy tay).</span>
+      ${r.backups.length?`<table style="margin-top:8px"><tr><th>File</th><th>Dung lượng</th><th>Lúc</th></tr>${r.backups.map(b=>`<tr><td>${esc(b.file)}</td><td>${b.sizeKb} KB</td><td>${new Date(b.at).toLocaleString("vi-VN")}</td></tr>`).join("")}</table>`:'<div class="muted">Chưa có bản sao lưu.</div>'}</div>` +
       `<div class="card"><h3>API Gateway</h3><table><tr><th>Kết nối</th><th>Trạng thái</th><th>Giới hạn</th><th>OK / lỗi / thử lại / phải chờ</th><th>Hôm nay</th><th>Lỗi gần nhất</th></tr>
       ${r.gateway.map(g=>`<tr><td><b>${esc(g.name)}</b>${g.paid?` <span class="badge warn">trả phí</span>`:""}</td><td>${g.configured?`<span class="badge">đã cấu hình</span>`:`<span class="badge off">chưa có key</span>`}</td><td>${g.rpm}/phút</td><td>${g.ok} / ${g.fail} / ${g.retried} / ${g.limited}</td><td>${g.callsToday} lượt · ${vnd(g.costTodayVnd)}</td><td class="muted" style="font-size:12px">${esc(g.lastError||"")}</td></tr>`).join("")}</table></div>
       <div class="card"><h3>Hàng đợi tác vụ</h3>${q.error?`<div class="muted">${esc(q.error)}</div>`:`<p>Làn nhẹ: ${cnt(q.light)}</p><p>Làn nặng (video, đăng bài): ${cnt(q.heavy)}</p>
@@ -239,8 +251,8 @@ const views = {
         <input id="pName" placeholder="Tên sản phẩm" style="flex:2"><input id="pPrice" placeholder="Giá (đ)" style="width:120px"><input id="pCom" placeholder="Hoa hồng %" style="width:110px">
         <input id="pImg" placeholder="Link ảnh sản phẩm (chuột phải ảnh > Sao chép địa chỉ hình ảnh)" style="flex:2"><input id="pRate" placeholder="Sao" style="width:70px"><input id="pSold" placeholder="Đã bán" style="width:90px"></div></details></div>`;
     return head("Product Database", "Sản phẩm được chọn, xếp theo điểm (hoa hồng mỗi đơn × nhu cầu × chất lượng).") + addBox + `<div class="card"><table>
-      <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Nguồn</th></tr>
-      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=8 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
+      <tr><th>Sản phẩm</th><th>Giá</th><th>Hoa hồng</th><th>HH/đơn</th><th>Sao</th><th>Đã bán</th><th>Điểm</th><th>Xu hướng</th><th>Phân tích</th><th>Nguồn</th></tr>
+      ${ps.map(p=>`<tr><td><a href="${esc(p.productUrl)}" target="_blank">${esc(p.name)}</a></td><td>${vnd(p.priceVnd)}</td><td>${(p.commissionRate*100).toFixed(1)}%</td><td>${vnd(Math.round(p.priceVnd*p.commissionRate))}</td><td>${p.rating??"-"}</td><td>${p.sales??"-"}</td><td>${p.score??"-"}</td><td>${p.trendScore!=null?Math.round(p.trendScore)+(p.trendKeyword?` <span class="muted" style="font-size:11px">${esc(p.trendKeyword)}</span>`:""):"-"}</td><td style="max-width:280px;font-size:12px">${esc(p.analysis||"")}</td><td>${srcBadge(p.source)}</td></tr>`).join("") || `<tr><td colspan=10 class="empty">Chưa có. Dán link sản phẩm Shopee ở ô phía trên.</td></tr>`}</table></div>`;
   },
   async camp() {
     const cs = await api("/api/contents?status=PUBLISHED");
@@ -476,7 +488,7 @@ window.libOpen = async code => {
 // ---------- Bộ đàm nội bộ: lời các phòng, Piper nếu có, không thì giọng trình duyệt ----------
 const radioState = { sp: {}, last: null, q: [], busy: false };
 const KIND_VI = { REPORT:["Báo cáo",""], CRITIQUE:["Chỉ trích","warn"], REMIND:["Nhắc nhở","warn"], REPLY:["Đáp lại","off"], ALERT:["Cảnh báo","warn"] };
-const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308", CONVERSION:"#ec4899" };
+const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308", CONVERSION:"#ec4899", MARKET:"#8b5cf6" };
 const spName = c => radioState.sp[c]?.name || c;
 function radioRows(ms) {
   if (!ms.length) return `<div class="empty muted">Chưa có ai nói gì. Bộ đàm bắt đầu khi worker chạy (07:00 viết kịch bản + QA soát, 21:00 Phân tích nhận xét).</div>`;

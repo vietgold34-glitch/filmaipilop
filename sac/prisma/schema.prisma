@@ -178,6 +178,9 @@ model Product {
   rating         Float?
   sales          Int?
   score          Float? // set by product.score
+  trendKeyword   String? // từ khóa xu hướng (Market Intelligence)
+  trendScore     Float? // 0-100 từ Google Trends / TikTok nhập tay
+  analysis       String? // nhận định của Product Intelligence: CHỌN / CÂN NHẮC / BỎ + lý do
   status         String            @default("NEW") // NEW, SELECTED, REJECTED, USED
   nicheId        String?
   niche          Niche?            @relation(fields: [nicheId], references: [id])
@@ -450,4 +453,18 @@ model Asset {
   createdAt DateTime @default(now())
 
   @@index([contentId, kind])
+}
+
+/// Tín hiệu xu hướng: Google Trends (tự lấy, miễn phí) hoặc TikTok/Google nhập tay/CSV (TikTok không có API xu hướng hợp lệ cho affiliate).
+model TrendSignal {
+  id        String   @id @default(cuid())
+  source    String // GOOGLE_TRENDS | GOOGLE_CSV | TIKTOK_MANUAL
+  keyword   String
+  geo       String   @default("VN")
+  score     Float // 0-100
+  momentum  Float? // % tăng/giảm 4 tuần gần nhất so với trước đó
+  series    Json?
+  createdAt DateTime @default(now())
+
+  @@index([keyword])
 }

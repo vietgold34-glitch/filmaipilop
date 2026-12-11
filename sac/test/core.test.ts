@@ -216,3 +216,27 @@ describe("kho nội dung", () => {
     expect(newCode(new Date("2026-12-10T20:00:00Z"))).toMatch(/^SAC-261211-[A-Z0-9]{4}$/);
   });
 });
+
+import { googleTrends, parseTrendsCsv, trendScore } from "../src/trends.js";
+import { keywordFromName } from "../src/jobs/analyze.js";
+describe("Market Intelligence", () => {
+  it("điểm xu hướng: tăng thì cao hơn giảm", () => {
+    expect(trendScore([10, 10, 10, 10, 40, 40]).momentum).toBe(300);
+    expect(trendScore([40, 40, 40, 40, 10, 10]).score).toBeLessThan(trendScore([10, 10, 10, 10, 40, 40]).score);
+  });
+  it("đọc CSV Google Trends", () => {
+    const r = parseTrendsCsv("Danh mục: Tất cả\n\nTuần,áo định hình: (Việt Nam)\n2026-09-14,45\n2026-09-21,<1\n");
+    expect(r).toEqual({ keyword: "áo định hình", series: [45, 0] });
+  });
+  it("gọi Google Trends 3 bước", async () => {
+    const fake = (async (u: string) => {
+      if (u.includes("/explore")) return new Response(`)]}'\n{"widgets":[{"id":"TIMESERIES","token":"t","request":{}}]}`);
+      if (u.includes("/multiline")) return new Response(`)]}',\n{"default":{"timelineData":[{"value":[20]},{"value":[60]}]}}`);
+      return new Response("", { headers: { "set-cookie": "NID=1; path=/" } });
+    }) as unknown as typeof fetch;
+    expect(await googleTrends("áo", "VN", "today 3-m", fake)).toEqual([20, 60]);
+  });
+  it("từ khóa từ tên shop", () => {
+    expect(keywordFromName("[HÀNG MỚI] Áo định hình nữ cao cấp giảm eo")).toBe("áo định hình nữ");
+  });
+});

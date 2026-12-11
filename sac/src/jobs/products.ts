@@ -167,8 +167,10 @@ export async function addProductFromUrl(url: string, manual: ManualProduct = {},
     update: { ...d, status: "SELECTED", score: score(d) },
   });
   await log("product.add_url", { productId: product.id, source }, "PRODUCT");
+  // Luồng phân tích: xu hướng + kết luận trước khi viết kịch bản. Bị kết luận BỎ thì không viết.
+  const an = await (await import("./analyze.js")).analyzeProduct(product.id).catch(() => null);
   let contentId: string | undefined;
-  if (opts.script !== false) {
+  if (opts.script !== false && an?.verdict !== "BỎ") {
     const { writeScripts } = await import("./content.js");
     contentId = (await writeScripts(1, product.id))[0]?.id;
     contentId ??= (await db.content.findFirst({ where: { productId: product.id }, orderBy: { createdAt: "desc" } }))?.id;
