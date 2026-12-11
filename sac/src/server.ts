@@ -159,6 +159,8 @@ route("POST", "/api/contents/:id/plan", async (_r, [id]) => (await import("./vid
 route("GET", "/api/departments", async () =>
   db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } }));
 
+route("GET", "/api/departments/:code/results", async (_r, [code]) => (await import("./deptResults.js")).deptResults(decodeURIComponent(code)));
+
 route("POST", "/api/employees", async (_r, _p, b) =>
   db.aiEmployee.create({
     data: { name: b.name, title: b.title ?? "AI Employee", rank: b.rank ?? 3, description: b.description ?? "", departmentId: b.departmentId, jobTypes: b.jobTypes ?? [], status: "PAUSED" },

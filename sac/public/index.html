@@ -52,6 +52,8 @@
   .room.listening { outline:2px dashed var(--c); outline-offset:-2px; }
   .room .say { position:absolute; left:10px; right:10px; top:48px; z-index:5; background:#fff; color:#0b1330; border-radius:14px; padding:8px 12px; font-size:13px; line-height:1.4; box-shadow:0 6px 18px #0008; }
   .room .say i { display:block; font-size:11.5px; color:#566; margin-bottom:3px; }
+  .room .rres { padding:0 14px; font-size:12.5px; } .room .rres:not(:empty) { padding:8px 14px; border-top:1px dashed var(--line); max-height:260px; overflow:auto; }
+  .room .rres .it { padding:4px 0; border-bottom:1px solid #ffffff10; } .room .rres .it small { color:var(--muted); display:block; }
   .room .rf { padding:8px 14px 12px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); min-height:34px; }
   .room.busy { border-color:#22c55e77; box-shadow:0 0 30px #22c55e1f; }
   .agent { position:relative; width:118px; text-align:center; font-size:12px; }
@@ -397,15 +399,26 @@ async function officeHtml() {
     const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
     return `<div class="room ${isBusy?"busy":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
       <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
-      <div class="rf">${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
+      <div class="rres" id="rr_${d.code}"></div>
+      <div class="rf"><button class="btn ghost" style="float:right;padding:2px 8px;font-size:11.5px" onclick="event.stopPropagation();roomResults('${d.code}')">📋 Kết quả</button>${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
   }).join("");
   return flow + `<div class="office">${rooms}</div>`;
 }
+// Kết quả làm việc của phòng: mỗi nhân viên (việc xong/lỗi hôm nay, việc gần nhất) + sản phẩm của phòng.
+const openRes = new Set();
+window.roomResults = async (code, keep) => {
+  const el = document.getElementById("rr_" + code); if (!el) return;
+  if (!keep && openRes.has(code)) { openRes.delete(code); el.innerHTML = ""; return; }
+  openRes.add(code);
+  const r = await api(`/api/departments/${code}/results`);
+  el.innerHTML = r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay${e.last?`<small>Gần nhất: ${esc(jobVi(e.last.job))} ${e.last.ok?"✅":"⚠"} ${new Date(e.last.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>`).join("") +
+    (r.items.length ? r.items.map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}${i.at?` · ${new Date(i.at).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}`:""}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`);
+};
 let officeSig = "";
 setInterval(async () => {
   if (current !== "dept" || document.hidden || meetState.on || radioState.busy) return;
   const el = document.getElementById("office"); if (!el) return;
-  try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; } } catch {}
+  try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; for (const c of openRes) roomResults(c, true); } } catch {}
 }, 5000);
 
 // ---------- AI meeting room: text or voice in, spoken answer out (browser speech, free) ----------
