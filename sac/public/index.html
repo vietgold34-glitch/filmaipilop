@@ -449,13 +449,13 @@ let O3 = null;
 const use3d = () => localStorage.sacFloor !== "2d";
 window.toggleFloor = () => { localStorage.sacFloor = use3d() ? "2d" : "3d"; O3?.dispose(); O3 = null; const el = document.getElementById("floor"); if (el) { delete el.dataset.ok; el.className = "floorplan"; } buildFloor(); };
 async function build3d(el) {
-  el.className = "floorplan o3"; el.innerHTML = `<div class="empty" style="padding-top:250px">Đang dựng văn phòng 3D…</div>`;
+  el.className = "floorplan o3"; el.innerHTML = `<div class="empty" style="padding-top:250px">Đang tải văn phòng 3D (nhân vật, nội thất)…</div>`;
   try {
     const m = await import("/office3d.js");
     const people = Object.fromEntries(Object.keys(DESKS).map(c => [c, { female: !!SP[c]?.female, label: SP[c]?.person ? (c==="CEO"?"Giám đốc ":SP[c].female?"Chị ":"Anh ")+SP[c].person+" · "+(c==="CEO"?"Điều hành":SP[c].name) : c }]));
     const host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0";
     el.innerHTML = ""; el.appendChild(host);
-    O3 = m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c });
+    O3 = await m.createOffice(host, { desks: DESKS, colors: DEPT_COLOR, people, deptName: c => c==="CEO" ? "Điều hành" : SP[c]?.name || c });
     el.insertAdjacentHTML("beforeend", `<div class="o3-bar"><button onclick="O3?.reset()">Toàn cảnh</button><button class="on" onclick="this.classList.toggle('on');O3?.labels(this.classList.contains('on'))">Bảng tên</button><button onclick="this.classList.toggle('on');O3?.rotate(this.classList.contains('on'))">▶ Tự xoay</button></div><div class="o3-bar floor-tg" style="left:auto"><button onclick="toggleFloor()">Chuyển 2D</button></div>`);
     for (const [c, on] of Object.entries(lastBusy)) O3.setBusy(c, on.on, on.task);
   } catch (e) { console.error(e); localStorage.sacFloor = "2d"; O3 = null; el.className = "floorplan"; delete el.dataset.ok; buildFloor(); toast("Máy không chạy được 3D, dùng bản 2D"); }
@@ -509,7 +509,7 @@ function updateFloor(deps) {
 // Lúc rảnh: thỉnh thoảng một người đi lấy nước rồi về bàn (không đi khi đang có việc, đang nói hay đang họp).
 setInterval(async () => {
   if (current !== "dept" || document.hidden || meetState.on || radioState.busy || !document.getElementById("floor") || Math.random() < .5) return;
-  if (O3) { const free = Object.keys(DESKS).filter(c => !lastBusy[c]?.on && O3.isHome(c)); const c = free[Math.floor(Math.random()*free.length)]; if (!c) return; await O3.coffee(c); await sleep(2500); if (!meetState.on && !radioState.busy) O3.home(c); return; }
+  if (O3) { const free = Object.keys(DESKS).filter(c => !lastBusy[c]?.on && O3.isHome(c)); const c = free[Math.floor(Math.random()*free.length)]; if (!c) return; await O3.coffee(c); await sleep(20000 + Math.random()*20000); if (!meetState.on && !radioState.busy && !lastBusy[c]?.on) O3.home(c); return; }
   const free = Object.keys(DESKS).filter(c => !document.getElementById("dk_"+c)?.classList.contains("busy") && floorPos[c]?.join() === home(c).join());
   const c = free[Math.floor(Math.random() * free.length)]; if (!c) return;
   await sleep(place(c, [SPOTS.cooler[0] + Math.random()*4, SPOTS.cooler[1] + Math.random()*4]) + 2500);
