@@ -25,7 +25,15 @@ let enqueueFn: ((name: string, data?: Record<string, unknown>) => Promise<unknow
 async function dispatch(name: string, data: Record<string, unknown> = {}) {
   if (!jobs[name]) throw Object.assign(new Error(`Không có job ${name}`), { status: 404 });
   try {
-    enqueueFn ??= (await import("./queue.js")).enqueue;
+    const q = await import("./queue.js");
+    enqueueFn ??= q.enqueue;
+    // Chống chạy trùng ca: đang chờ/đang chạy, hoặc vừa xong trong JOB_COOLDOWN_MIN phút (mặc định 30) thì bỏ qua.
+    if (name.startsWith("pipeline.") || name.startsWith("radio.")) {
+      const cd = Number(process.env.JOB_COOLDOWN_MIN ?? 30) * 60_000;
+      const js = await q.queue.getJobs(["waiting", "active", "delayed", "completed"], 0, 100);
+      const dup = js.find((j) => j?.name === name && (!j.finishedOn || j.finishedOn > Date.now() - cd));
+      if (dup) return { skipped: name, reason: dup.finishedOn ? "vừa chạy xong" : "đang chạy" };
+    }
     await Promise.race([enqueueFn(name, data), new Promise((_, rej) => setTimeout(() => rej(new Error("redis timeout")), 3000))]);
     return { queued: name };
   } catch {
@@ -256,7 +264,10 @@ route("GET", "/api/library/:code", async (_r, [code]) => (await import("./librar
 route("POST", "/api/queue/dlq/:id/retry", async (_r, [id]) => (await import("./queue.js")).retryDead(id));
 route("POST", "/api/radio/evening", async () => dispatch("radio.evening"));
 route("GET", "/api/activity", async () => db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { employee: true } }));
-route("POST", "/api/jobs/:name", async (_r, [name], b) => dispatch(name, b ?? {}));
+route("POST", "/api/jobs/:name", async (r, [name], b) => {
+  console.log(new Date().toISOString(), "POST /api/jobs/" + name, "từ", r.headers["user-agent"]?.slice(0, 60) ?? "?", r.headers.referer ?? "");
+  return dispatch(name, b ?? {});
+});
 
 route("GET", "/api/videos/:id/file", async () => null); // handled specially below
 

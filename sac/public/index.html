@@ -797,7 +797,7 @@ window.setLink = act(async id => { const u = prompt("Dán link affiliate tạo �
 window.disconnectCh = act(async k => { await post(`/api/channels/${k}/disconnect`); return "Đã ngắt " + k; });
 { const m = new URLSearchParams(location.search).get("msg"); if (m) { setTimeout(() => toast(m), 300); history.replaceState(null, "", location.pathname + location.hash); } }
 
-window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
+window.runJob = act(async j => { const r = await post(`/api/jobs/${j}`); return r.skipped ? `Bỏ qua ${j}: ${r.reason}` : r.queued ? `Đã giao ${j} cho worker` : `Xong ${j}: ${JSON.stringify(r.result).slice(0,120)}`; });
 window.setEmp = act(async (id, status) => { await patch(`/api/employees/${id}`, { status }); });
 window.addEmp = act(async () => { await post("/api/employees", { name: eName.value, title: eTitle.value, departmentId: eDept.value, jobTypes: eJobs.value.split(",").map(s=>s.trim()).filter(Boolean) }); return "Đã tạo (đang tạm dừng)"; });
 window.addTask = act(async () => { await post("/api/tasks", { title: tTitle.value, toDepartmentId: tDept.value, jobType: tJob.value || undefined }); return "Đã giao việc"; });
