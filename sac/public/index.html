@@ -72,6 +72,10 @@
   .walker .wb { position:absolute; bottom:56px; left:50%; transform:translateX(-50%); width:190px; background:#fff; color:#0b1330; font-size:11.5px; line-height:1.35; border-radius:10px; padding:6px 8px; box-shadow:0 4px 14px #0008; z-index:9; }
   .walker .wn { position:absolute; top:53px; left:50%; transform:translateX(-50%); font-size:10px; white-space:nowrap; color:#fff; }
   main { min-width:0; } .floorplan { min-width:0; max-width:100%; }
+  .o3-panel { position:fixed; right:22px; top:84px; width:300px; z-index:20; background:#0b1533e8; border:1px solid var(--line); border-radius:14px; padding:10px 12px; font-size:12.5px; display:flex; flex-direction:column; gap:6px; max-height:calc(100vh - 120px); overflow:auto; }
+  .o3-panel input { flex:1; min-width:0; padding:5px 8px; } .o3-panel select { flex:1; padding:4px 6px; } .o3-panel .btn { padding:5px 9px; font-size:12px; }
+  .o3-panel .it { padding:4px 0; border-bottom:1px solid #ffffff10; } .o3-panel .it small { color:var(--muted); display:block; }
+  #floor.floorplan { height:calc(100vh - 48px); margin:0; }
   .floorplan.o3 { height:600px; overflow:hidden; background:#eef1f5; } .floorplan.o3 canvas { display:block; border-radius:18px; }
   .o3-labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .o3-lb { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
@@ -271,15 +275,17 @@ const views = {
       <div class="card" id="radioList" style="display:flex;flex-direction:column;gap:8px">${radioRows(r.messages)}</div>`;
   },
   async dept() {
-    return head("Phòng ban AI", "CEO điều phối 10 phòng chuyên môn trên hạ tầng dùng chung. Nhân viên chỉ chuyển động khi có việc thật đang chạy; tự cập nhật mỗi 5 giây.") +
-      `<div class="legend"><span style="--c:#22c55e">Đang làm việc</span><span style="--c:#2fa8ff">Sẵn sàng</span><span style="--c:#8fa2cc">Tạm dừng (ngủ)</span><span style="--c:#ef4444">Lỗi</span></div>
-      <div class="card meet"><div class="row"><b>🎙 Họp giao ban</b><span class="muted" style="font-size:12px">Các trưởng phòng AI trao đổi bằng giọng nói, dựa trên số liệu thật</span></div>
-        <div class="row" style="margin-top:8px"><input id="mTopic" placeholder="Chủ đề (để trống = giao ban hằng ngày)" style="flex:1">
-        <button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
-        <div class="log" id="mLog"></div><div class="row" id="mActs" style="margin-top:8px"></div></div>
-      <div class="card"><b>🔊 Bộ đàm làm việc</b> <span class="muted" style="font-size:12px">Các phòng nói với nhau khi làm việc, chỉ đọc thành tiếng ở trang này</span><div id="radioList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;margin-top:8px">${radioRows((await api("/api/radio")).messages.slice(0,8))}</div></div>
-      <div class="floorplan" id="floor"></div>
-      <div id="office">${await officeHtml()}</div>`;
+    // Chỉ còn văn phòng 3D: hội thoại, giọng nói, họp giao ban và kết quả từng phòng đều nằm trong cảnh.
+    const deps = await api("/api/departments");
+    return `<div class="floorplan" id="floor"></div>
+      <div class="o3-panel" id="o3panel">
+        <div class="row"><b>🎙 Họp giao ban</b></div>
+        <div class="row"><input id="mTopic" placeholder="Chủ đề (trống = giao ban)"><button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
+        <div class="row" id="mActs"></div>
+        <div class="row" style="margin-top:6px"><b>📋 Kết quả phòng</b><select onchange="deptRes(this.value)"><option value="">Chọn phòng…</option>${deps.map(d=>`<option value="${d.code}">${esc(d.name)}</option>`).join("")}</select></div>
+        <div id="o3res"></div>
+      </div>
+      <div style="display:none"><div class="log" id="mLog"></div><div id="radioList"></div><div id="office">${await officeHtml()}</div></div>`;
   },
   async emp() {
     const deps = await api("/api/departments");
@@ -543,6 +549,12 @@ async function officeHtml() {
 }
 // Kết quả làm việc của phòng: mỗi nhân viên (việc xong/lỗi hôm nay, việc gần nhất) + sản phẩm của phòng.
 const openRes = new Set();
+window.deptRes = async (code) => {
+  const el = document.getElementById("o3res"); if (!el) return; if (!code) { el.innerHTML = ""; return; }
+  const r = await api(`/api/departments/${code}/results`);
+  el.innerHTML = r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay</div>`).join("") +
+    (r.items.length ? r.items.slice(0, 8).map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`);
+};
 window.roomResults = async (code, keep) => {
   const el = document.getElementById("rr_" + code); if (!el) return;
   if (!keep && openRes.has(code)) { openRes.delete(code); el.innerHTML = ""; return; }
@@ -661,7 +673,7 @@ function roomTalk(m) {
   const r = document.getElementById("rm_" + m.from); if (!r) return;
   r.classList.add("talking"); if (m.to) document.getElementById("rm_" + m.to)?.classList.add("listening");
   const to = m.to && document.getElementById("rm_" + m.to);
-  if (to && to !== r) { // hiệu ứng bàn giao: đốm sáng bay từ phòng nói sang phòng nghe
+  if (to && to !== r && r.offsetParent) { // hiệu ứng bàn giao: đốm sáng bay từ phòng nói sang phòng nghe
     const a = r.getBoundingClientRect(), z = to.getBoundingClientRect(), f = document.createElement("div");
     f.className = "handoff"; f.style.setProperty("--c", DEPT_COLOR[m.from] || "#2fa8ff");
     f.style.left = a.left + a.width/2 + "px"; f.style.top = a.top + 30 + "px"; document.body.appendChild(f);
@@ -670,7 +682,7 @@ function roomTalk(m) {
   }
   const b = document.createElement("div"); b.className = "say";
   b.innerHTML = `${m.think ? `<i>💭 ${esc(m.think)}</i>` : ""}${m.to ? `<b>→ ${esc(spName(m.to))}:</b> ` : ""}${esc(m.text)}`;
-  r.appendChild(b); r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  r.appendChild(b); if (r.offsetParent) r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 async function radioSay(m) {
   if (current === "dept" && document.getElementById("floor")) await floorVisit(m.from, m.to);

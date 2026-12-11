@@ -52,7 +52,7 @@ export function createOffice(el, { desks, colors, people, deptName }) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color("#eef1f5");
   const aspect = el.clientWidth / el.clientHeight, S = 17;
   const cam = new THREE.OrthographicCamera(-S * aspect, S * aspect, S, -S, 0.1, 500);
-  const HOME_CAM = new THREE.Vector3(30, 32, 30); cam.position.copy(HOME_CAM); cam.zoom = 1.1; cam.updateProjectionMatrix();
+  const HOME_CAM = new THREE.Vector3(30, 32, 30); cam.position.copy(HOME_CAM); cam.zoom = 0.9; cam.updateProjectionMatrix();
   const controls = new OrbitControls(cam, renderer.domElement);
   controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.3; controls.minZoom = 0.6; controls.maxZoom = 4; controls.autoRotateSpeed = 0.6;
 
@@ -140,7 +140,7 @@ export function createOffice(el, { desks, colors, people, deptName }) {
     isHome: (c) => people3[c] && people3[c].obj.position.distanceTo(seatOf(c)) < 0.1,
     bubble(c, text) { const p = people3[c]; if (p) p.talk = text; },
     setBusy(c, on, task) { const p = people3[c]; if (!p) return; p.busy = on; p.task = task || ""; deskObj[c].screen.emissiveIntensity = on ? 0.9 : 0; },
-    reset() { cam.position.copy(HOME_CAM); cam.zoom = 1.1; cam.updateProjectionMatrix(); controls.target.set(0, 0, 0); },
+    reset() { cam.position.copy(HOME_CAM); cam.zoom = 0.9; cam.updateProjectionMatrix(); controls.target.set(0, 0, 0); },
     rotate(on) { controls.autoRotate = on; },
     labels(on) { labels.style.display = on ? "" : "none"; },
     dispose() { stop = true; renderer.dispose(); el.innerHTML = ""; },
