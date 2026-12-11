@@ -783,10 +783,11 @@ window.startMeeting = async () => {
   const run = ++meetState.run; meetState.on = true;
   const btn = document.getElementById("mBtn"), log = document.getElementById("mLog"), acts = document.getElementById("mActs");
   btn.textContent = "Đang triệu tập…"; log.innerHTML = `<div class="muted">AI CEO đang gọi các trưởng phòng vào họp…</div>`; acts.innerHTML = "";
+  toast("Triệu tập họp: mọi người vào phòng họp"); floorMeet(Object.keys(DESKS)); // bấm là đi ngay, không chờ AI soạn nội dung
   try {
     const r = await post("/api/meeting", { topic: document.getElementById("mTopic").value });
     log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${l.think?`<div class="think">💭 ${esc(l.think)}</div>`:""}${esc(l.text)}</div>`).join("");
-    btn.textContent = "Đang họp…"; await floorMeet([...new Set(r.lines.map(l => l.dept))]);
+    btn.textContent = "Đang họp…"; await sleep(1500);
     for (let i = 0; i < r.lines.length && meetState.run === run; i++) {
       document.querySelectorAll(".meet .ln.now").forEach(x => x.classList.remove("now"));
       const el = document.getElementById("ln" + i); el.classList.add("now"); el.scrollIntoView({ block: "nearest" });
@@ -795,7 +796,7 @@ window.startMeeting = async () => {
     }
     if (meetState.run === run && r.actions.length) acts.innerHTML = `<span class="muted" style="font-size:13px">Cuộc họp đề xuất:</span>` +
       r.actions.map(j => `<button class="btn" style="padding:5px 10px;font-size:12px" onclick="this.disabled=true;runJob('${j}')">▶ ${esc(jobVi(j))}</button>`).join("");
-  } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; }
+  } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; toast("Họp lỗi: " + e.message); }
   if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; floorAllHome(); }
 };
 window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); floorAllHome(); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };

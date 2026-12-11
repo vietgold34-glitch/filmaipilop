@@ -304,8 +304,8 @@ export async function createOffice(el, { colors, people, deptName, onPick, brand
     // Đang làm việc: ngồi yên tại bàn, nói qua bộ đàm (không đi sang bàn người khác). Chỉ xong việc mới đứng dậy đi lại.
     async visit(from, to) { const p = people3[from], q = people3[to]; if (p) p.radio = true; if (q) q.listen = true; },
     async home(c) { const p = people3[c]; if (!p) return; p.radio = false; for (const q of Object.values(people3)) q.listen = false; if (!atDesk(c)) await sitAt(c, seatOf(c)); },
-    allHome() { Object.keys(people3).forEach((c) => api.home(c)); },
-    async meet(codes) { const cs = codes.filter((c) => people3[c]), ceo = cs.includes("CEO"); await Promise.all([...(ceo ? [sitAt("CEO", HEAD[0])] : []), ...cs.filter((c) => c !== "CEO").slice(0, MEET.length).map((c, i) => sitAt(c, MEET[i]))]); },
+    allHome() { Object.values(people3).forEach((p) => (p.meeting = false)); Object.keys(people3).forEach((c) => api.home(c)); },
+    async meet(codes) { const cs = codes.filter((c) => people3[c]); cs.forEach((c) => { people3[c].meeting = true; people3[c].restSpot = null; }); const ceo = cs.includes("CEO"); await Promise.all([...(ceo ? [sitAt("CEO", HEAD[0])] : []), ...cs.filter((c) => c !== "CEO").slice(0, MEET.length).map((c, i) => sitAt(c, MEET[i]))]); },
     async rest(c) {
       const p = people3[c]; if (!p) return;
       const free = REST.filter((r) => !r.used); if (!free.length) return;
@@ -319,8 +319,9 @@ export async function createOffice(el, { colors, people, deptName, onPick, brand
       const p = people3[c]; if (!p) return;
       const was = p.busy; p.busy = on; p.task = task || "";
       if (deskObj[c].screen) deskObj[c].screen.emissiveIntensity = on ? 0.9 : 0.08;
+      if (p.meeting) return; // đang họp: anh Việt Anh triệu tập thì ở lại phòng họp
       if (on && !atDesk(c) && !p.talk) api.home(c);
-      if (was && !on) setTimeout(() => { if (!p.busy && atDesk(c) && !p.talk) api.rest(c).then(() => setTimeout(() => { if (!p.busy && !p.talk && p.restSpot) api.home(c); }, 25000 + Math.random() * 20000)); }, 1500);
+      if (was && !on) setTimeout(() => { if (!p.busy && !p.meeting && atDesk(c) && !p.talk) api.rest(c).then(() => setTimeout(() => { if (!p.busy && !p.talk && p.restSpot) api.home(c); }, 25000 + Math.random() * 20000)); }, 1500);
     },
     reset() { fly(HOME.pos, HOME.target); },
     screen(c, data) { drawScreen(c, data); },
