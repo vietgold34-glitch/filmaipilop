@@ -244,6 +244,6 @@ describe("Market Intelligence", () => {
 import { speakable } from "../src/agents/radio.js";
 describe("đọc giọng Việt", () => {
   it("phiên âm từ tiếng Anh", () => {
-    expect(speakable("QA bác hook, CEO xem video trên TikTok, hoa hồng 28.5k")).toBe("kiểm duyệt bác câu mở đầu, giám đốc xem vi đi ô trên tíc tốc, hoa hồng 28 5 nghìn");
+    expect(speakable("QA bác hook, CEO xem video trên TikTok, hoa hồng 28.5k, giá 190.000đ [BẢO HÀNH]")).toBe("kiểm duyệt bác câu mở đầu, giám đốc xem vi đi ô trên tíc tốc, hoa hồng 28 phẩy 5 nghìn, giá 190000 đồng");
   });
 });

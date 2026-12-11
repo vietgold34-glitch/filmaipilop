@@ -114,7 +114,7 @@ export async function writeScripts(limit = 10, productId?: string) {
     });
     for (const d of drafts) await saveScriptVersion(c.id, d.s, (d.hooks ?? []).map((h) => ({ ...h, score: scoreHook(h.text).total })), d.note);
     await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
-      qa.pass ? `Kịch bản ${c.code} (${p.name.slice(0, 30)}) đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id, qa.think);
+      qa.pass ? `Kịch bản ${c.code} cho ${p.trendKeyword ?? p.name.replace(/\[[^\]]*\]/g, "").slice(0, 30)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id, qa.think);
     const hs = scoreHook(s.hook);
     await say("CONTENT", "QA", "REPORT", `Hook chọn: "${s.hook}". Điểm ${hs.total}, ${hs.verdict}, yếu nhất là ${ATTR_VI[hs.weakest]}.`, c.id, "Chấm các hook theo yt-script, giữ cái điểm cao nhất.");
     made.push(c);

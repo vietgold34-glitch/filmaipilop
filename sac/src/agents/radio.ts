@@ -59,7 +59,7 @@ const SAY_VI: [RegExp, string][] = [
   [/\bhooks?\b/gi, "câu mở đầu"], [/\bvideos?\b/gi, "vi đi ô"], [/\blinks?\b/gi, "đường dẫn"], [/\bjobs?\b/gi, "việc"], [/\btrends?\b/gi, "xu hướng"], [/\bkeywords?\b/gi, "từ khóa"],
   [/\bscripts?\b/gi, "kịch bản"], [/\bscore\b/gi, "điểm"], [/\bpipeline\b/gi, "dây chuyền"], [/\bcaption\b/gi, "chú thích"], [/\bok\b/gi, "ổn"], [/\bsubID\b/gi, "mã theo dõi"],
   [/TikTok/gi, "tíc tốc"], [/YouTube/gi, "diu túp"], [/Facebook/gi, "phây búc"], [/Shopee/gi, "sô pi"], [/Remotion/gi, "ri mô sần"], [/\bfal\b/gi, "phan"], [/Kling/gi, "clinh"], [/Telegram/gi, "tê lê gờ ram"], [/Sheets?/g, "sít"],
-  [/(\d)k\b/g, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)đ\b/g, "$1 đồng"], [/[._]/g, " "],
+  [/\[[^\]]*\]|【[^】]*】/g, " "], [/(\d)[.,](\d{1,2})k\b/gi, "$1 phẩy $2 nghìn"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)\.(\d{3})/g, "$1$2"], [/(\d)k\b/gi, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)\s?đ(?!\p{L})/gu, "$1 đồng"], [/[._]/g, " "],
 ];
 export function speakable(text: string) {
   return SAY_VI.reduce((t, [re, v]) => t.replace(re, v), text).replace(/\s+/g, " ").trim();

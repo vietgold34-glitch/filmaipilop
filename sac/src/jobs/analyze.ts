@@ -51,7 +51,7 @@ export async function analyzeProduct(productId: string) {
   const verdict = ai.verdict ?? (final > base ? "CHỌN" : "CÂN NHẮC");
   const analysis = `${verdict}: ${ai.why ?? `điểm ${final}`}${ai.angle ? ` · Góc: ${ai.angle}` : ""}`;
   await db.product.update({ where: { id: productId }, data: { trendKeyword: keyword, trendScore: trend?.score ?? null, score: final, analysis, ...(verdict === "BỎ" ? { status: "REJECTED" } : {}) } });
-  await say("PRODUCT", verdict === "BỎ" ? "CEO" : "CONTENT", "REPORT", `${p.name.slice(0, 40)}: ${analysis}`, productId, ai.think ?? `Điểm gốc ${base}, sau xu hướng ${final}.`);
+  await say("PRODUCT", verdict === "BỎ" ? "CEO" : "CONTENT", "REPORT", `Sản phẩm ${keyword}: ${analysis}`, productId, ai.think ?? `Điểm gốc ${base}, sau xu hướng ${final}.`);
   if (ai.angle) await remember("PRODUCT", "product.angle", `${keyword}: ${ai.angle}`);
   await log("product.analyze", { productId, keyword, trend: trend?.score, final, verdict }, "PRODUCT");
   return { keyword, trend, base, final, verdict, analysis };
