@@ -78,6 +78,7 @@ export function unaccentedRuns(text: string) {
   return [...new Set(runs)];
 }
 
+const triedAccent = new Set<string>();
 /** Thêm dấu cho cụm không dấu: tra từ khóa có dấu đã lưu (sản phẩm, xu hướng, bộ nhớ), không có thì nhờ LLM một lần rồi nhớ lại. */
 export async function addAccents(text: string) {
   let out = text;
@@ -90,16 +91,18 @@ export async function addAccents(text: string) {
     if (known) fixed = known;
     if (!fixed) {
       const mem = await db.agentMemory.findUnique({ where: { key: `vi.accent:${key}` } });
-      if (mem) fixed = mem.text;
+      // Bỏ qua bản nhớ chưa có dấu (model từng trả nguyên văn); mỗi tiến trình chỉ thử lại 1 lần.
+      if (mem && (mem.text !== noAccent(mem.text) || triedAccent.has(key))) fixed = mem.text;
     }
     if (!fixed) {
+      triedAccent.add(key);
       try {
-        const raw = await chat("Thêm dấu tiếng Việt đúng cho cụm từ không dấu. Chỉ trả lại đúng cụm từ đã thêm dấu, giữ nguyên số từ, không giải thích.", run, "radio.accent");
+        const raw = await chat('Bạn chuyển tiếng Việt không dấu thành có dấu. Ví dụ: "ao dinh hinh" -> "áo định hình", "kich ban" -> "kịch bản", "gen nit bung" -> "gen nịt bụng". Chỉ trả lại cụm từ đã thêm dấu, giữ nguyên số từ, không giải thích.', `"${run}"`, "radio.accent");
         // Lấy dòng (hoặc đoạn trong ngoặc kép) khớp đúng cụm khi bỏ dấu.
         const cands = [...raw.split(/\n/), ...(raw.match(/"[^"]+"/g) ?? [])].map((x) => x.replace(/["'.*:]/g, "").replace(/^.*?:\s*/, "").trim());
         // Khớp đúng khi bỏ dấu; không thì chấp nhận dòng cùng số từ (model hay sửa nhẹ chính tả); vẫn không có thì nhớ cụm gốc để khỏi gọi lại mãi.
         const n = run.split(" ").length;
-        const r = cands.find((x) => noAccent(x) === key) ?? cands.find((x) => x && x.split(/\s+/).length === n && x !== noAccent(x)) ?? run;
+        const r = cands.find((x) => noAccent(x) === key && x !== noAccent(x)) ?? cands.find((x) => x && x.split(/\s+/).length === n && x !== noAccent(x)) ?? run;
         {
           if (r === run) console.error(`addAccents: không thêm được dấu cho "${run}", LLM trả: ${raw.slice(0, 80)}`);
           fixed = r;
