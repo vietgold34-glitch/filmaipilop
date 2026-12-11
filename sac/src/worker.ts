@@ -3,6 +3,7 @@ import { connection, dlq, installSchedules } from "./queue.js";
 import { jobs } from "./jobs/index.js";
 import { db, log } from "./db.js";
 import { jobDone, jobStart, jobVi, say } from "./agents/radio.js";
+import { ctx, draft, live } from "./live.js";
 
 async function employeeFor(jobType: string) {
   return db.aiEmployee.findFirst({ where: { jobTypes: { has: jobType } }, orderBy: { rank: "desc" } });
@@ -21,14 +22,18 @@ async function processJob(job: Job) {
     const deptCode = emp ? (await db.department.findUnique({ where: { id: emp.departmentId } }))?.code : null;
     // Bắt buộc nói: mọi việc đều có lời trao đổi được đọc thành tiếng trên dashboard.
     await jobStart(job.name, deptCode).catch(() => {});
+    const dc = deptCode ?? "CEO";
+    await live(`▶ Bắt đầu: ${jobVi(job.name)}`, dc);
     try {
-      const result = await run(job.data);
+      const result = await ctx.run({ dept: dc, job: job.name }, () => run(job.data));
+      await draft(null, dc); await live(`✓ Xong: ${jobVi(job.name)}`, dc);
       await jobDone(job.name, result, deptCode).catch(() => {});
       // Ghi kết quả về Google Sheets sau mỗi việc (nếu đã cấu hình).
       if (job.name !== "sheets.sync") (await import("./sheets.js")).syncSheets().catch((e) => console.error("Sheets:", e.message));
       await log("job.done", { job: job.name, result }, undefined, emp?.id);
       return result;
     } catch (e) {
+      await draft(null, dc); await live(`⚠ Lỗi: ${String((e as Error).message ?? e).slice(0, 120)}`, dc);
       await log("job.failed", { job: job.name, error: String(e) }, undefined, emp?.id);
       if (emp) await db.aiEmployee.update({ where: { id: emp.id }, data: { status: "ERROR" } });
       // CEO nhắc phòng phụ trách trên bộ đàm (lỗi vượt trần đã được báo riêng).
@@ -50,6 +55,8 @@ const workers = [
 ];
 
 await installSchedules();
+// Worker vừa khởi động thì không còn việc nào đang chạy: xoá trạng thái "đang làm" cũ để màn hình không báo sai.
+await db.aiEmployee.updateMany({ where: { currentTask: { not: null } }, data: { currentTask: null } }).catch(() => {});
 console.log("SAC worker đang chạy. Lịch: 07:00 tìm sản phẩm + viết kịch bản, 21:00 kéo đơn + tính doanh thu.");
 for (const w of workers) {
   w.on("failed", async (job, err) => {

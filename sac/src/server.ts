@@ -167,6 +167,7 @@ route("POST", "/api/contents/:id/plan", async (_r, [id]) => (await import("./vid
 route("GET", "/api/departments", async () =>
   db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } }));
 
+route("GET", "/api/live", async () => (await import("./live.js")).liveAll((await db.department.findMany({ select: { code: true } })).map((d) => d.code)));
 route("GET", "/api/departments/:code/results", async (_r, [code]) => (await import("./deptResults.js")).deptResults(decodeURIComponent(code)));
 
 route("POST", "/api/employees", async (_r, _p, b) =>

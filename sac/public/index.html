@@ -466,13 +466,38 @@ const lastBusy = {};
 // Màn hình máy tính của từng nhân viên trong 3D: việc đang làm + kết quả thật (từ Kết quả phòng). Bấm người/màn hình để phóng tới.
 const scrRes = {}; let scrAt = 0, deskCode = null;
 const whoOf = c => SP[c]?.person ? `${c==="CEO"?"Giám đốc":SP[c].female?"Chị":"Anh"} ${SP[c].person}` : c;
+const liveD = {}, typed = {};
+const hms = t => new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+async function pollLive() {
+  if (!O3 || current !== "dept" || document.hidden) return;
+  try { Object.assign(liveD, await api("/api/live")); } catch { return; }
+  for (const c of Object.keys(DESKS)) { const d = liveD[c]; if (!d?.draft) typed[c] = 0; else if ((typed[c] || 0) > d.draft.length) typed[c] = 0; paintScreen(c); }
+  if (deskCode) paintDeskLive(deskCode);
+}
+setInterval(pollLive, 2000);
+// Hiệu ứng gõ chữ: lộ dần phần chữ LLM vừa viết thêm.
+setInterval(() => { for (const c of Object.keys(DESKS)) { const d = liveD[c]?.draft; if (d && (typed[c] || 0) < d.length) { typed[c] = Math.min(d.length, (typed[c] || 0) + Math.max(3, Math.ceil((d.length - (typed[c] || 0)) / 10))); paintScreen(c); } } }, 90);
+function paintDeskLive(c) {
+  const el = document.getElementById("o3live"); if (!el) return; const d = liveD[c] || { lines: [] };
+  el.innerHTML = (d.draft ? `<div class="it" style="font-family:Consolas,monospace;color:#a7f3d0;white-space:pre-wrap;max-height:160px;overflow:auto">✍ ${esc(d.draft.slice(-900))}</div>` : "") +
+    (d.lines.length ? d.lines.slice(-10).reverse().map(l => `<div class="it"><small>${hms(l.at)}</small>${esc(l.text)}</div>`).join("") : `<div class="it muted">Chưa có hoạt động.</div>`);
+}
 function paintScreen(c) {
-  if (!O3) return; const r = scrRes[c], b = lastBusy[c] || {};
+  if (!O3) return; const r = scrRes[c], b = lastBusy[c] || {}, L = liveD[c] || { lines: [] };
+  const startAt = [...L.lines].reverse().find(l => l.text.startsWith("▶"))?.at;
+  if (b.on || L.draft) {
+    const tail = L.lines.slice(-4).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`);
+    O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: true,
+      status: `⚙ ${b.task || "Đang làm"}${startAt ? " · " + mmss(Date.now() - startAt) : ""}`,
+      body: L.draft ? "✍ " + L.draft.slice(0, typed[c] || 0).slice(-600) : null, lines: L.draft ? tail.slice(-1) : tail });
+    return;
+  }
   const e = r?.employees || [], done = e.reduce((a, x) => a + x.doneToday, 0), fail = e.reduce((a, x) => a + x.failedToday, 0);
   const lastJob = e.map(x => x.last).filter(Boolean).sort((a, z) => a.at < z.at ? 1 : -1)[0];
   O3.screen(c, { title: `${whoOf(c)} · ${c==="CEO"?"Điều hành":SP[c]?.name||c}`, on: !!b.on,
     status: b.on ? "⚙ Đang làm: " + b.task : lastJob ? `${lastJob.ok?"✓":"⚠"} Gần nhất: ${jobVi(lastJob.job)} ${new Date(lastJob.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}` : "Đang rảnh, chờ việc",
-    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...(r?.items || []).slice(0, 4).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
+    lines: [`Hôm nay: ${done} việc xong, ${fail} lỗi`, ...L.lines.slice(-2).map(l => `${hms(l.at).slice(0, 5)} ${l.text}`), ...(r?.items || []).slice(0, 2).map(i => "• " + i.title + (i.sub ? " · " + i.sub : ""))] });
 }
 async function refreshScreens(force) {
   if (!O3 || current !== "dept" || (!force && Date.now() - scrAt < 20000)) return; scrAt = Date.now();
@@ -489,9 +514,11 @@ window.deskView = async (c) => {
   el.innerHTML = `<div class="row"><b>🖥 Màn hình ${esc(whoOf(c))}</b><button class="btn ghost" onclick="O3?.reset();deskView()">← Toàn cảnh</button></div>
     <div class="it"><b>${b.on ? "⚙ Đang làm: " + esc(b.task) : "Đang rảnh"}</b></div>
     ${r.employees.map(e => `<div class="it">👤 <b>${esc(e.name)}</b>: ${e.doneToday} việc xong, ${e.failedToday} lỗi hôm nay${e.last?`<small>Gần nhất: ${esc(jobVi(e.last.job))} ${e.last.ok?"✅":"⚠"} ${new Date(e.last.at).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>`).join("")}
+    <b style="margin-top:4px">🔴 Trực tiếp</b><div id="o3live"></div>
     <b style="margin-top:4px">📦 Kết quả</b>${r.items.length ? r.items.slice(0, 8).map(i => `<div class="it">${esc(i.title)}<small>${esc(i.sub||"")}</small></div>`).join("") : `<div class="it muted">Chưa có kết quả.</div>`}
     <b style="margin-top:4px">📻 Bộ đàm gần đây</b>${said.length ? said.map(m => `<div class="it"><b>${esc(spName(m.from))}</b>: ${esc(m.text)}</div>`).join("") : `<div class="it muted">Chưa có.</div>`}
     <hr style="border-color:#ffffff14;width:100%">`;
+  paintDeskLive(c);
 };
 function buildFloor() {
   const el = document.getElementById("floor"); if (!el || el.dataset.ok) return; el.dataset.ok = 1;

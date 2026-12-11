@@ -1,3 +1,4 @@
+import { live } from "./live.js";
 /**
  * API Gateway: một cửa cho mọi kết nối ra ngoài. Quản lý xác thực (đã cấu hình chưa), giới hạn tốc độ,
  * timeout, thử lại khi 429/5xx/mất mạng, và thống kê lỗi. Chi phí ghi ở ApiUsage (llm.ts, aiScene.ts).
@@ -45,6 +46,7 @@ export function gwFetch(p: Provider, base: typeof fetch = fetch): typeof fetch {
     let last: unknown;
     for (let attempt = 0; attempt <= cfg.retries; attempt++) {
       await takeSlot(p);
+      const t0 = Date.now(); void live(`→ Gọi ${cfg.name}${attempt ? ` (thử lại ${attempt})` : ""}…`);
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), cfg.timeoutMs);
       try {
@@ -56,6 +58,7 @@ export function gwFetch(p: Provider, base: typeof fetch = fetch): typeof fetch {
           continue;
         }
         if (res.ok) s.ok++; else { s.fail++; s.lastError = `HTTP ${res.status}`; }
+        void live(`${res.ok ? "←" : "⚠"} ${cfg.name} trả ${res.status} sau ${((Date.now() - t0) / 1000).toFixed(1)} giây`);
         s.lastAt = new Date().toISOString();
         return res;
       } catch (e) {

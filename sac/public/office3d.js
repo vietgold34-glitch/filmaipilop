@@ -207,16 +207,22 @@ export async function createOffice(el, { colors, people, deptName, onPick, brand
     drawScreen(code, { title: deptName(code), lines: ["Đang chờ việc…"] });
   }
   function wrap(g, t, w) { const out = []; let cur = ""; for (const wd of String(t).split(/\s+/)) { const n = cur ? cur + " " + wd : wd; if (g.measureText(n).width > w && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; }
-  function drawScreen(code, { title, status, lines = [], on }) {
+  function drawScreen(code, { title, status, lines = [], on, body }) {
     const m = monitors[code]; if (!m) return; const g = m.cv.getContext("2d"), W = m.cv.width, H = m.cv.height, col = colors[code] || "#2fa8ff";
     g.fillStyle = "#0b1220"; g.fillRect(0, 0, W, H);
     g.fillStyle = col; g.fillRect(0, 0, W, 54); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.font = "bold 30px Segoe UI, Arial"; g.fillText(String(title).slice(0, 34), 16, 28);
     g.fillStyle = on ? "#22c55e" : "#64748b"; g.beginPath(); g.arc(W - 26, 27, 10, 0, 7); g.fill();
     let y = 82; if (status) { g.fillStyle = on ? "#fbbf24" : "#94a3b8"; g.font = "bold 28px Segoe UI, Arial"; for (const l of wrap(g, status, W - 32).slice(0, 2)) { g.fillText(l, 16, y); y += 34; } y += 6; }
     g.font = "24px Segoe UI, Arial";
+    if (body) { // chữ đang viết ra: hiện các dòng cuối vừa khung, kèm con trỏ nhấp nháy
+      g.font = "23px Consolas, Menlo, monospace"; const room = Math.max(1, Math.floor((H - y - 44) / 28));
+      const ws = String(body).split("\n").flatMap((p) => wrap(g, p, W - 32)).slice(-room);
+      g.fillStyle = "#a7f3d0"; ws.forEach((l, i) => { g.fillText(l + (i === ws.length - 1 && Math.floor(performance.now() / 450) % 2 ? "▌" : ""), 16, y); y += 28; });
+      g.font = "24px Segoe UI, Arial"; y += 4;
+    }
     for (const ln of lines) { g.fillStyle = "#dbeafe"; for (const l of wrap(g, ln, W - 32).slice(0, 2)) { if (y > H - 14) break; g.fillText(l, 16, y); y += 30; } y += 4; }
     if (on) { g.fillStyle = col; g.fillRect(0, H - 8, ((performance.now() / 40) % W), 8); }
-    m.tex.needsUpdate = true; m.last = { title, status, lines, on };
+    m.tex.needsUpdate = true; m.last = { title, status, lines, on, body };
   }
   codes.forEach((code) => {
     const col = colors[code] || "#2fa8ff";

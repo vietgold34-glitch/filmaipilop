@@ -162,6 +162,7 @@ export async function say(from: string, to: string | null, kind: Kind, text: str
   const win = Number(process.env.RADIO_DEDUPE_MIN ?? 180) * 60_000;
   if (win > 0 && (await db.agentMessage.findFirst({ where: { from, text: t, createdAt: { gt: new Date(Date.now() - win) } }, select: { id: true } }))) return null;
   const m = await db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
+  void import("../live.js").then((l) => l.live(`📻 ${t}`, from));
   // Bản để đọc: thêm dấu cho cụm không dấu (vd "ao dinh hinh", tab "Kich ban") rồi phiên âm từ tiếng Anh. Chạy nền để không chậm việc.
   if (unaccentedRuns(t).length) addAccents(t).then((a) => db.agentMessage.update({ where: { id: m.id }, data: { speak: speakable(a) } })).catch(() => {});
   // Cảnh báo quan trọng gửi thêm Telegram cho CEO thật.
