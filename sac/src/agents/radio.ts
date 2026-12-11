@@ -12,14 +12,14 @@ export type Kind = "REPORT" | "CRITIQUE" | "REMIND" | "REPLY" | "ALERT";
 
 /** Mỗi phòng một giọng: Piper dùng lengthScale (>1 chậm hơn) và model riêng nếu có RADIO_VOICE_<MÃ>; trình duyệt dùng pitch/rate. */
 export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch: number; rate: number }> = {
-  CEO: { name: "CEO", lengthScale: 1.1, pitch: 0.8, rate: 0.95 },
-  PRODUCT: { name: "Product Intelligence", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
-  MARKET: { name: "Market Intelligence", lengthScale: 1.02, pitch: 1.0, rate: 1.05 },
+  CEO: { name: "Giám đốc", lengthScale: 1.1, pitch: 0.8, rate: 0.95 },
+  PRODUCT: { name: "Phân tích sản phẩm", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
+  MARKET: { name: "Thị trường", lengthScale: 1.02, pitch: 1.0, rate: 1.05 },
   CONTENT: { name: "Nội dung", lengthScale: 1.0, pitch: 1.2, rate: 1.05 },
   VIDEO: { name: "Sản xuất video", lengthScale: 0.9, pitch: 1.0, rate: 1.15 },
-  QA: { name: "Tuân thủ QA", lengthScale: 1.05, pitch: 0.9, rate: 1.0 },
+  QA: { name: "Kiểm duyệt", lengthScale: 1.05, pitch: 0.9, rate: 1.0 },
   SOCIAL: { name: "Phân phối", lengthScale: 0.92, pitch: 1.3, rate: 1.1 },
-  AFFILIATE: { name: "Link & tracking", lengthScale: 1.0, pitch: 1.05, rate: 1.05 },
+  AFFILIATE: { name: "Đường dẫn và theo dõi", lengthScale: 1.0, pitch: 1.05, rate: 1.05 },
   FINANCE: { name: "Phân tích", lengthScale: 1.08, pitch: 0.95, rate: 1.0 },
   CONVERSION: { name: "Tối ưu chuyển đổi", lengthScale: 0.97, pitch: 1.15, rate: 1.08 },
 };
@@ -35,12 +35,35 @@ const NEXT: Record<string, string> = { PRODUCT: "CONTENT", MARKET: "PRODUCT", CO
 export const deptOfJob = (job: string, dept?: string | null) =>
   job.startsWith("video.") ? "VIDEO" : job.startsWith("social.") ? "SOCIAL" : job.startsWith("product.") ? "PRODUCT" : job.startsWith("content.") ? "CONTENT"
     : job.startsWith("conversion.") ? "CONVERSION" : job.startsWith("market.") ? "MARKET" : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
+/** Tóm tắt kết quả job bằng tiếng Việt (không đọc tên trường tiếng Anh). */
+const KEY_VI: Record<string, string> = { orders: "đơn", made: "bản", rendered: "video", rows: "dòng", added: "sản phẩm mới", videos: "video", selected: "sản phẩm chọn", scripts: "kịch bản", discovered: "sản phẩm tìm thấy", trends: "xu hướng", keyword: "từ khóa", verdict: "kết luận", final: "điểm", backups: "bản sao lưu", radioLines: "câu nhận xét", queued: "việc xếp hàng" };
 const brief = (r: unknown) => {
   if (r == null) return "xong";
   if (Array.isArray(r)) return `${r.length} mục`;
-  if (typeof r === "object") return Object.entries(r as object).slice(0, 3).map(([k, v]) => `${k} ${typeof v === "object" ? (Array.isArray(v) ? v.length : "ok") : v}`).join(", ");
-  return String(r).slice(0, 60);
+  if (typeof r === "object") {
+    const parts = Object.entries(r as object).filter(([k, v]) => KEY_VI[k] && (typeof v !== "object" || Array.isArray(v))).slice(0, 3)
+      .map(([k, v]) => (typeof v === "number" || Array.isArray(v) ? `${Array.isArray(v) ? v.length : v} ${KEY_VI[k]}` : `${KEY_VI[k]} ${String(v).slice(0, 40)}`));
+    return parts.join(", ") || "xong";
+  }
+  return typeof r === "number" ? `${r} mục` : String(r).slice(0, 60);
 };
+export const jobVi = (job: string) => JOB_VI[job] ?? job.replace(/[._]/g, " ");
+
+/** Quy tắc chung cho mọi lời thoại sẽ đọc thành giọng Việt. */
+export const VI_ONLY = `Chỉ viết tiếng Việt, KHÔNG chen từ tiếng Anh (viết "câu mở đầu" thay hook, "kịch bản" thay script, "đường dẫn" thay link, "lời kêu gọi" thay CTA, "kiểm duyệt" thay QA, "giám đốc" thay CEO, "việc" thay job, "xu hướng" thay trend).`;
+
+/** Phiên âm những từ tiếng Anh còn sót để giọng Việt đọc đúng. Chỉ dùng cho phần đọc, chữ hiển thị giữ nguyên. */
+const SAY_VI: [RegExp, string][] = [
+  [/Google Trends/gi, "gu gồ chen"], [/Product Intelligence/gi, "phòng phân tích sản phẩm"], [/Market Intelligence/gi, "phòng thị trường"], [/Conversion Intelligence/gi, "phòng tối ưu chuyển đổi"],
+  [/\bQA\b/g, "kiểm duyệt"], [/\bCEO\b/g, "giám đốc"], [/\bCTA\b/g, "lời kêu gọi"], [/\bCVR\b/g, "tỉ lệ chuyển đổi"], [/\bDLQ\b/g, "hàng chờ lỗi"], [/\bAI\b/g, "ây ai"], [/\bAPI\b/g, "ây pi ai"],
+  [/\bhooks?\b/gi, "câu mở đầu"], [/\bvideos?\b/gi, "vi đi ô"], [/\blinks?\b/gi, "đường dẫn"], [/\bjobs?\b/gi, "việc"], [/\btrends?\b/gi, "xu hướng"], [/\bkeywords?\b/gi, "từ khóa"],
+  [/\bscripts?\b/gi, "kịch bản"], [/\bscore\b/gi, "điểm"], [/\bpipeline\b/gi, "dây chuyền"], [/\bcaption\b/gi, "chú thích"], [/\bok\b/gi, "ổn"], [/\bsubID\b/gi, "mã theo dõi"],
+  [/TikTok/gi, "tíc tốc"], [/YouTube/gi, "diu túp"], [/Facebook/gi, "phây búc"], [/Shopee/gi, "sô pi"], [/Remotion/gi, "ri mô sần"], [/\bfal\b/gi, "phan"], [/Kling/gi, "clinh"], [/Telegram/gi, "tê lê gờ ram"], [/Sheets?/g, "sít"],
+  [/(\d)k\b/g, "$1 nghìn"], [/(\d)\s?%/g, "$1 phần trăm"], [/(\d)đ\b/g, "$1 đồng"], [/[._]/g, " "],
+];
+export function speakable(text: string) {
+  return SAY_VI.reduce((t, [re, v]) => t.replace(re, v), text).replace(/\s+/g, " ").trim();
+}
 
 /** Bắt buộc: MỌI việc đều có lời trao đổi thành tiếng. Mở việc: phòng làm báo, CEO đáp. Xong việc: báo kết quả, phòng kế tiếp nhận bàn giao. Không gọi LLM (không tốn token). */
 export async function jobStart(job: string, dept?: string | null) {
@@ -76,7 +99,7 @@ export async function audioFile(id: string) {
   const f = join(dir, `${id}.wav`);
   if (!existsSync(f)) {
     const sp = SPEAKERS[m.from] ?? SPEAKERS.CEO;
-    tts(m.text, f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
+    tts(speakable(m.text), f, { model: process.env[`RADIO_VOICE_${m.from}`], lengthScale: sp.lengthScale });
   }
   return f;
 }
@@ -96,7 +119,7 @@ export function ruleIssues(text: string) {
 const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát kịch bản video bán hàng Shopee Affiliate trước khi tốn tiền làm video.
 Chấm thêm theo skill yt-script: hook phải nói ngay sản phẩm giải quyết gì, mở câu hỏi chưa đóng, một ý, cụ thể, gọi đúng người xem; có câu bẻ lái sau hook (không chào hỏi, không xin follow); có cảnh trả thưởng giao đúng thứ hook hứa; kết bằng đúng MỘT lời kêu gọi. Không dùng công thức "tôi đã thử" hay bịa kết quả người khác.
 Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
-Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung.
+Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung. ${VI_ONLY}
 Trả về DUY NHẤT JSON: {"think": string (suy nghĩ nội tâm trước khi nói: thấy gì trong dữ liệu, cân nhắc gì, quyết định gì; <= 20 từ), "pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
 
 export interface QaResult { pass: boolean; issues: string[]; line: string; think?: string }
@@ -120,7 +143,7 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
 const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các phòng AI của SAC (Shopee Affiliate). Phòng Phân tích (FINANCE) đọc số liệu rồi nhắc nhở hoặc chỉ trích các phòng khác; các phòng đáp lại ngắn; CEO chốt.
 Mã phòng được dùng: ${"CEO, PRODUCT, MARKET, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE, CONVERSION"}.
 Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
-Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown.
+Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown. ${VI_ONLY}
 Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","think":"suy nghĩ nội tâm trước khi nói, <= 20 từ","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;
 
 /** 21:00: Phân tích nhắc/chỉ trích các phòng dựa trên số liệu thật, CEO chốt. Một lần gọi LLM. */

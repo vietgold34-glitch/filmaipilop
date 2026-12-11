@@ -48,6 +48,10 @@
   .room .rh b { display:flex; gap:8px; align-items:center; } .room .rh b:before { content:""; width:10px; height:10px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); }
   .room .floor { display:flex; flex-wrap:wrap; justify-content:center; gap:40px 10px; padding:38px 10px 10px; min-height:180px;
     background: repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 40px), repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 40px); }
+  .room.talking { box-shadow:0 0 0 2px var(--c), 0 0 34px var(--c); background:linear-gradient(180deg,color-mix(in srgb,var(--c) 28%,#0f1c46),#0a1333ee); transition:box-shadow .2s; }
+  .room.listening { outline:2px dashed var(--c); outline-offset:-2px; }
+  .room .say { position:absolute; left:10px; right:10px; top:48px; z-index:5; background:#fff; color:#0b1330; border-radius:14px; padding:8px 12px; font-size:13px; line-height:1.4; box-shadow:0 6px 18px #0008; }
+  .room .say i { display:block; font-size:11.5px; color:#566; margin-bottom:3px; }
   .room .rf { padding:8px 14px 12px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); min-height:34px; }
   .room.busy { border-color:#22c55e77; box-shadow:0 0 30px #22c55e1f; }
   .agent { position:relative; width:118px; text-align:center; font-size:12px; }
@@ -343,13 +347,13 @@ const activity = a => a.length ? `<table>${a.map(x=>`<tr><td class="muted">${new
 
 
 // ---------- Virtual office ----------
-const DEPT_COLOR = { CEO:"#f59e0b", PRODUCT:"#ee4d2d", MARKET:"#a855f7", AFFILIATE:"#f97316", CONTENT:"#2fa8ff", SOCIAL:"#ec4899", SALES:"#22c55e", FINANCE:"#eab308" };
+const DEPT_COLOR = { CEO:"#f59e0b", PRODUCT:"#ee4d2d", MARKET:"#a855f7", AFFILIATE:"#f97316", CONTENT:"#2fa8ff", SOCIAL:"#ec4899", SALES:"#22c55e", FINANCE:"#eab308", QA:"#ef4444", VIDEO:"#f59e0b", CONVERSION:"#ec4899" };
 const JOB_VI = { "product.discover":"Săn sản phẩm", "product.score":"Chấm điểm sản phẩm", "product.add_url":"Thêm sản phẩm từ link", "content.script":"Viết kịch bản",
   "video.render":"Dựng video", "video.keyframes":"Tạo ảnh cảnh quay", "video.clips":"Tạo clip AI", "video.plan":"Lên shot list", "social.publish":"Đăng bài",
   "report.sync":"Đồng bộ đơn hàng", "finance.rollup":"Tổng hợp doanh thu", "pipeline.morning":"Điều phối ca sáng", "pipeline.evening":"Điều phối ca tối",
   "link.generate":"Tạo link affiliate", "character.create":"Tạo nhân vật", "job.done":"Xong việc", "job.failed":"Lỗi việc", "job.skipped_paused":"Bỏ qua (đang nghỉ)" };
 const jobVi = j => JOB_VI[j] || j;
-const FLOW = ["PRODUCT","CONTENT","AFFILIATE","SOCIAL","SALES","FINANCE"];
+const FLOW = ["PRODUCT","MARKET","CONTENT","QA","VIDEO","AFFILIATE","SOCIAL","FINANCE","CONVERSION","CEO"];
 function agentSvg(e, c) {
   const shirt = e.rank===1 ? c : e.rank===2 ? "#64748b" : "#334155";
   return `<svg viewBox="0 0 110 104">
@@ -399,7 +403,7 @@ async function officeHtml() {
 }
 let officeSig = "";
 setInterval(async () => {
-  if (current !== "dept" || document.hidden || meetState.on) return;
+  if (current !== "dept" || document.hidden || meetState.on || radioState.busy) return;
   const el = document.getElementById("office"); if (!el) return;
   try { const h = await officeHtml(); if (h !== officeSig) { officeSig = h; el.innerHTML = h; } } catch {}
 }, 5000);
@@ -499,22 +503,37 @@ function radioRows(ms) {
       ${m.think?`<div class="think">💭 ${esc(m.think)}</div>`:""}<div>${esc(m.text)}</div></div>
     <button class="btn ghost" style="padding:3px 9px;font-size:12px" onclick='radioSay(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🔊</button></div>`).join("");
 }
+// Phòng đang nói sáng đèn và hiện lời thoại ngay trong phòng; phòng được nói tới có viền nét đứt.
+function roomTalk(m) {
+  document.querySelectorAll(".room.talking,.room.listening").forEach(r => r.classList.remove("talking","listening"));
+  document.querySelectorAll(".room .say").forEach(b => b.remove());
+  if (!m) return;
+  const r = document.getElementById("rm_" + m.from); if (!r) return;
+  r.classList.add("talking"); if (m.to) document.getElementById("rm_" + m.to)?.classList.add("listening");
+  const b = document.createElement("div"); b.className = "say";
+  b.innerHTML = `${m.think ? `<i>💭 ${esc(m.think)}</i>` : ""}${m.to ? `<b>→ ${esc(spName(m.to))}:</b> ` : ""}${esc(m.text)}`;
+  r.appendChild(b); r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 function radioSay(m) {
+  if (current === "dept") roomTalk(m);
   return new Promise(res => {
     document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.add("talk");
-    const done = () => { document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); res(); };
+    let ended = false, fell = false; // chống đọc 2 lần: lỗi audio và play() bị từ chối đều gọi dự phòng
+    const done = () => { if (ended) return; ended = true; document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.remove("talk"); roomTalk(null); res(); };
     const a = new Audio(`/api/radio/${m.id}/audio?token=${encodeURIComponent(token)}`);
     a.onended = done;
     a.onerror = () => { // không có Piper: giọng trình duyệt, mỗi phòng cao độ/tốc độ riêng
+      if (fell) return; fell = true;
       if (!("speechSynthesis" in window)) return done();
-      const sp = radioState.sp[m.from] || {}; const u = new SpeechSynthesisUtterance(m.text); u.lang = "vi-VN";
+      const sp = radioState.sp[m.from] || {}; const u = new SpeechSynthesisUtterance(m.speak || m.text); u.lang = "vi-VN";
       const vs = viVoices(); if (vs.length) { const h=[...m.from].reduce((x,c)=>x+c.charCodeAt(0),0); u.voice = vs[h % vs.length]; }
       u.pitch = sp.pitch || 1; u.rate = sp.rate || 1; u.onend = u.onerror = done; speechSynthesis.speak(u);
     };
     a.play().catch(a.onerror);
   });
 }
-async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length && current === "dept") await radioSay(radioState.q.shift()); radioState.q.length = 0; radioState.busy = false; }
+const spoken = new Set();
+async function radioPump() { if (radioState.busy) return; radioState.busy = true; while (radioState.q.length && current === "dept") { const m = radioState.q.shift(); if (spoken.has(m.id)) continue; spoken.add(m.id); await radioSay(m); } radioState.q.length = 0; radioState.busy = false; }
 window.playAll = async () => { const r = await api("/api/radio"); radioState.q.push(...r.messages.slice(0,10).reverse()); radioPump(); };
 setInterval(async () => {
   try {

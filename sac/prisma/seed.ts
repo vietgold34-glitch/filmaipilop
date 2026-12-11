@@ -9,6 +9,7 @@ const departments = [
   { code: "MARKET", name: "Market Intelligence", description: "Xu hướng Google Trends, TikTok, ngách, đối thủ", staff: [["Market Analyst", "AI Manager", ["market.trends", "market.niche_report"]]] },
   { code: "AFFILIATE", name: "Affiliate Marketing", description: "Chiến dịch và link có subId", staff: [["Affiliate Manager", "AI Manager", ["link.generate"]]] },
   { code: "CONTENT", name: "Content Production", description: "Kịch bản, hook, caption", staff: [["Content Director", "AI Manager", ["pipeline.morning"]], ["Script Writer", "AI Employee", ["content.script"]]] },
+  { code: "QA", name: "Kiểm duyệt (QA)", description: "Soát luật Shopee/TikTok, bác kịch bản sai trước khi tốn tiền", staff: [["QA Reviewer", "AI Manager", ["qa.review"]]] },
   { code: "VIDEO", name: "Video Production", description: "Khung hình AI, clip, dựng video, thumbnail", staff: [["Video Director", "AI Team Leader", ["video.keyframes", "video.clips", "video.director", "video.plan"]], ["Video Editor", "AI Employee", ["video.render"]]] },
   { code: "SOCIAL", name: "Social Media", description: "Đăng và đo các kênh", staff: [["Social Manager", "AI Manager", ["social.publish"]]] },
   { code: "SALES", name: "Sales & Conversion", description: "Click → đơn, thử biến thể", staff: [["Sales Manager", "AI Manager", ["sales.ab_review"]]] },

@@ -2,7 +2,7 @@ import { Worker, type Job } from "bullmq";
 import { connection, dlq, installSchedules } from "./queue.js";
 import { jobs } from "./jobs/index.js";
 import { db, log } from "./db.js";
-import { jobDone, jobStart, say } from "./agents/radio.js";
+import { jobDone, jobStart, jobVi, say } from "./agents/radio.js";
 
 async function employeeFor(jobType: string) {
   return db.aiEmployee.findFirst({ where: { jobTypes: { has: jobType } }, orderBy: { rank: "desc" } });
@@ -35,7 +35,7 @@ async function processJob(job: Job) {
       if (!String(e).includes("Vượt trần")) {
         const dept = emp ? (await db.department.findUnique({ where: { id: emp.departmentId } }))?.code : null;
         const to = job.name.startsWith("video.") ? "VIDEO" : dept ?? null;
-        await say("CEO", to, "REMIND", `Việc ${job.name} vừa lỗi: ${String((e as Error).message ?? e).slice(0, 120)}. Kiểm tra và báo lại tôi.`, job.name, `Job ${job.name} hỏng, phòng ${to ?? "?"} phụ trách, phải nhắc ngay.`).catch(() => {});
+        await say("CEO", to, "REMIND", `Việc ${jobVi(job.name)} vừa lỗi: ${String((e as Error).message ?? e).slice(0, 120)}. Kiểm tra và báo lại tôi.`, job.name, `Job ${job.name} hỏng, phòng ${to ?? "?"} phụ trách, phải nhắc ngay.`).catch(() => {});
       }
       throw e;
     } finally {
@@ -57,7 +57,7 @@ for (const w of workers) {
     // Hỏng hết số lần thử: chuyển vào Dead Letter Queue, CEO báo trên bộ đàm (+ Telegram).
     if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
       await dlq.add("dead", { name: job.name, data: job.data, error: err.message.slice(0, 300), attempts: job.attemptsMade }).catch(() => {});
-      await say("CEO", null, "ALERT", `Việc ${job.name} hỏng ${job.attemptsMade} lần, đã đưa vào hàng chờ lỗi. Anh xem ở trang Hệ thống.`, job.name, "Thử lại nhiều lần vẫn hỏng, phải để người thật xem.").catch(() => {});
+      await say("CEO", null, "ALERT", `Việc ${jobVi(job.name)} hỏng ${job.attemptsMade} lần, đã đưa vào hàng chờ lỗi. Anh xem ở trang Monitoring.`, job.name, "Thử lại nhiều lần vẫn hỏng, phải để người thật xem.").catch(() => {});
     }
   });
   w.on("completed", (job, res) => console.log(`[${job.name}] xong:`, JSON.stringify(res).slice(0, 200)));

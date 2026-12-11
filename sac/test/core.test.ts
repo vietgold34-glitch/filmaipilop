@@ -240,3 +240,10 @@ describe("Market Intelligence", () => {
     expect(keywordFromName("[HÀNG MỚI] Áo định hình nữ cao cấp giảm eo")).toBe("áo định hình nữ");
   });
 });
+
+import { speakable } from "../src/agents/radio.js";
+describe("đọc giọng Việt", () => {
+  it("phiên âm từ tiếng Anh", () => {
+    expect(speakable("QA bác hook, CEO xem video trên TikTok, hoa hồng 28.5k")).toBe("kiểm duyệt bác câu mở đầu, giám đốc xem vi đi ô trên tíc tốc, hoa hồng 28 5 nghìn");
+  });
+});

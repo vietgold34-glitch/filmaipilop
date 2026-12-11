@@ -1,4 +1,5 @@
 import { db } from "../db.js";
+import { VI_ONLY } from "./radio.js";
 import { chat, extractJson } from "../llm.js";
 import { shopeeConfigured } from "../config.js";
 
@@ -43,7 +44,7 @@ export async function talk(employeeId: string, message: string, history: ChatTur
   const system = [
     `Bạn là ${emp.name}, ${emp.title} của phòng ${emp.department.name} trong công ty SAC (Shopee Affiliate Corporation). Người đang nói với bạn là CEO, xưng "anh", bạn xưng "em".`,
     `Nhiệm vụ của bạn: ${emp.description}. Phòng ban: ${emp.department.description}.`,
-    `Câu trả lời sẽ được ĐỌC THÀNH GIỌNG NÓI: tiếng Việt tự nhiên, tối đa 70 từ, không markdown, không gạch đầu dòng, không emoji, đọc số tiền bằng chữ số kèm "đồng".`,
+    `Câu trả lời sẽ được ĐỌC THÀNH GIỌNG NÓI: tiếng Việt tự nhiên, tối đa 70 từ, không markdown, không gạch đầu dòng, không emoji, đọc số tiền bằng chữ số kèm "đồng". ${VI_ONLY}`,
     `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn hàng, hoa hồng hay kết quả. Không có số liệu thì nói thẳng là chưa có và cần làm gì để có.`,
     `Không tự cam kết thu nhập. Tuân thủ luật Shopee Affiliate: không đơn ảo, không spam, chỉ dùng API hợp lệ.`,
     offer.length ? `Nếu nên chạy một việc ngay, đặt "job" là một trong: ${offer.join(", ")}. CEO sẽ bấm nút xác nhận. Không thì để null.` : `Bạn không tự chạy job; "job" luôn là null.`,
@@ -79,7 +80,7 @@ export async function meeting(topic?: string) {
     `Người tham dự (tên | phòng | việc):\n${roster}`,
     `Quy tắc: 8 đến 12 lượt nói, mỗi lượt 1-2 câu tiếng Việt tự nhiên (tối đa 40 từ), xưng hô đồng nghiệp ("anh", "chị", "em", gọi tên). AI CEO mở đầu và chốt.`,
     `Các phòng phải TRAO ĐỔI với nhau thật sự: hỏi, trả lời, giao việc cho phòng khác, nêu vướng mắc. Theo dây chuyền: tìm sản phẩm → kịch bản/video → link → đăng → đơn → doanh thu.`,
-    `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn, hoa hồng hay kết quả; chưa có thì nói chưa có và cần gì. Không markdown, không emoji.`,
+    `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn, hoa hồng hay kết quả; chưa có thì nói chưa có và cần gì. Không markdown, không emoji. ${VI_ONLY}`,
     `Cuối cùng đề xuất tối đa 3 việc nên chạy, chọn trong: ${offer.join(", ") || "(không có)"}.`,
     `Trả về JSON: {"lines":[{"name":"<tên người nói đúng như danh sách>","think":"suy nghĩ nội tâm trước khi nói, <= 15 từ","text":"..."}],"actions":["job.name"]}`,
   ].join("\n");
