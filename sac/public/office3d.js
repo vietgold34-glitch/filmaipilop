@@ -80,7 +80,26 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   // Ban công: lan can kính dọc mép trái, cây chậu
   for (let z = Z0 + 1; z <= Z1 - 1; z += 4) put("Railing", X0 - 4, z, Math.PI / 2);
   put("PlantBig", X0 - 2.5, Z0 + 1); put("PlantSmall", X0 - 2.5, 6); put("PlantBig", X0 - 2.5, Z1 - 1);
-  const floorTag = (text, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshStandardMaterial({ map: textTexture(text) })); m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); m.receiveShadow = true; m.position.set(x, 0.02, z); scene.add(m); };
+  const floorTag = (text, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshStandardMaterial({ map: textTexture(text) })); m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); m.receiveShadow = true; m.position.set(x, 0.026, z); scene.add(m); };
+
+  // ---------- Phân khu màu sàn + vạch kẻ lối đi ----------
+  const flat = (x0, z0, x1, z1, y, material) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0)), material); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m; };
+  const zone = (x0, z0, x1, z1, color, opacity = 0.16) => {
+    flat(x0, z0, x1, z1, 0.008, new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.9, depthWrite: false }));
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.001, Math.abs(z1 - z0))), new THREE.LineBasicMaterial({ color }));
+    edge.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); scene.add(edge);
+  };
+  const dashTex = (() => { const c = document.createElement("canvas"); c.width = 64; c.height = 8; const g = c.getContext("2d"); g.fillStyle = "#f5b301"; g.fillRect(0, 0, 36, 8); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const PATH = new THREE.MeshStandardMaterial({ color: "#b9c3d1", roughness: 0.85 });
+  /** Lối đi thẳng (ngang hoặc dọc): nền xám đậm hơn sàn, mép trắng, vạch vàng đứt quãng ở giữa. */
+  function walkway(x0, z0, x1, z1, w = 1.5, main = true) {
+    const horiz = Math.abs(x1 - x0) >= Math.abs(z1 - z0), L = horiz ? Math.abs(x1 - x0) : Math.abs(z1 - z0);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? L + w : w, horiz ? w : L + w), PATH); band.rotation.x = -Math.PI / 2; band.position.set(cx, 0.014, cz); band.receiveShadow = true; scene.add(band);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? L + w : 0.06, horiz ? 0.06 : L + w), new THREE.MeshBasicMaterial({ color: "#ffffff" })); e.rotation.x = -Math.PI / 2; e.position.set(cx + (horiz ? 0 : s * w / 2), 0.018, cz + (horiz ? s * w / 2 : 0)); scene.add(e); }
+    if (main) { const t = dashTex.clone(); t.needsUpdate = true; t.repeat.set(L / 1.4, 1); const d = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.12), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+      d.rotation.set(-Math.PI / 2, 0, horiz ? 0 : Math.PI / 2); d.position.set(cx, 0.02, cz); scene.add(d); }
+  }
 
   // Khu nghỉ: sofa, tivi, bàn nước, thảm, quầy cafe, tủ lạnh, bình nước
   const LX = -27;
@@ -89,9 +108,10 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   for (const z of [-8.2, 1.8, 11.6]) put("Partition", -22.6, z, Math.PI / 2);
   floorTag("KHU NGHỈ · CAFE", LX, 8.6); floorTag("BAN CÔNG", X0 - 2, 10);
   const REST = [ // chỗ nghỉ: vị trí, hướng mặt, độ cao ngồi, điểm tiếp cận
-    { p: V(LX - 0.6, 0.25), ry: 0, y: 0.02, via: V(LX - 0.6, 1.3) }, { p: V(LX + 0.6, 0.25), ry: 0, y: 0.02, via: V(LX + 0.6, 1.3) },
-    { p: V(LX - 3, 2.3), ry: Math.PI / 2, y: 0.02, via: V(LX - 1.9, 3.4) },
-    { p: V(LX - 0.6, -8.8), ry: Math.PI, y: 0.24, via: V(LX - 0.6, -7.6) }, { p: V(LX, -8.8), ry: Math.PI, y: 0.24, via: V(LX, -7.6) }, { p: V(LX + 0.6, -8.8), ry: Math.PI, y: 0.24, via: V(LX + 0.6, -7.6) },
+    // sofa: vòng qua bên trái sofa rồi vào chỗ ngồi; quầy cafe: từ lối giữa xuống
+    { p: V(LX - 0.6, 0.25), ry: 0, y: 0.02, via: [V(LX - 2, -3.8), V(LX - 2, 1.3), V(LX - 0.6, 1.3)] }, { p: V(LX + 0.6, 0.25), ry: 0, y: 0.02, via: [V(LX - 2, -3.8), V(LX - 2, 1.3), V(LX + 0.6, 1.3)] },
+    { p: V(LX - 3, 2.3), ry: Math.PI / 2, y: 0.02, via: [V(LX - 2, -3.8), V(LX - 2, 2.3)] },
+    { p: V(LX - 0.6, -8.8), ry: Math.PI, y: 0.24, via: [V(LX, -3.8), V(LX, -6.9), V(LX - 0.6, -6.9)] }, { p: V(LX, -8.8), ry: Math.PI, y: 0.24, via: [V(LX, -3.8), V(LX, -6.9)] }, { p: V(LX + 0.6, -8.8), ry: Math.PI, y: 0.24, via: [V(LX, -3.8), V(LX, -6.9), V(LX + 0.6, -6.9)] },
   ];
 
   // Phòng họp góc phải dưới
@@ -100,7 +120,8 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   const MEET = [];
   for (const sx of [-1.2, 0, 1.2]) for (const sz of [-1, 1]) {
     put("Chair", mz.x + sx, mz.z + sz * 1.35, sz < 0 ? 0 : Math.PI);
-    MEET.push({ p: V(mz.x + sx, mz.z + sz * 1.35), ry: sz < 0 ? 0 : Math.PI, y: 0.11 });
+    MEET.push({ p: V(mz.x + sx, mz.z + sz * 1.35), ry: sz < 0 ? 0 : Math.PI, y: 0.11,
+      via: sz < 0 ? [V(mz.x + sx, 7.4)] : [V(mz.x - 2.6, 7.4), V(mz.x - 2.6, 12.3), V(mz.x + sx, 12.3)] });
   }
   floorTag("PHÒNG HỌP", mz.x, mz.z + 3.4);
   // Sảnh + biển SAC
@@ -115,13 +136,15 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   Object.entries(desks).forEach(([code, pct], i) => {
     const p = toWorld(pct), col = colors[code] || "#2fa8ff";
     const d = put("Desk", p.x, p.z, Math.PI); put("Chair", p.x, p.z - 1.25, 0); // ngồi sau bàn, mặt nhìn ra camera
-    for (const sx of [-1.9, 1.9]) put("Partition", p.x + sx, p.z - 0.4, Math.PI / 2);
+    for (const sx of [-1.9, 1.9]) put("Partition", p.x + sx, p.z + 0.2, Math.PI / 2);
+    zone(p.x - 1.9, p.z - 1.8, p.x + 1.9, p.z + 2.6, col);
     let screen = null;
     d.traverse((m) => { if (m.isMesh && m.material?.name === "Screen") { m.material = m.material.clone(); screen = m.material; } });
     if (screen) { screen.emissive = new THREE.Color(col); screen.emissiveIntensity = 0.05; }
     const no = code === "CEO" ? "CEO" : "P." + String(i).padStart(2, "0");
     floorTag(`${no} ${String(deptName(code)).toUpperCase()}`, p.x - 1.2, p.z + 3.2);
     deskObj[code] = { screen, seat: { p: V(p.x, p.z - 1.25), ry: 0, y: 0.11 } };
+    deskObj[code].seat.via = [V(p.x, p.z < -7 ? -12.6 : p.z < 3 ? -3.8 : 7.4)];
 
     const v = people[code] || {}, man = SkeletonUtils.clone(ch.scene);
     let mouth = null;
@@ -155,6 +178,13 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   const SPEED = 5;
   const AISLES = [-12.6, -3.8, 7.4], CORR = [-12.6, -4.2, 4.2, 12.6];
   const aisleOf = (v) => (v.z < -7 ? AISLES[0] : v.z < 3 ? AISLES[1] : AISLES[2]);
+  const aisleZ = (v) => aisleOf(v);
+  for (const z of AISLES) walkway(X0 + 0.6, z, X1 - 0.6, z, 1.3);            // 3 lối ngang chính
+  for (const x of CORR) walkway(x, AISLES[0], x, AISLES[2], 1.3);              // 4 lối dọc nối các lối ngang
+  for (const d of Object.values(deskObj)) walkway(d.seat.p.x, d.seat.p.z, d.seat.p.x, d.seat.via[0].z, 0.8, false); // rẽ vào từng bàn
+  walkway(LX - 2, -3.8, LX - 2, 2.3, 0.8, false); walkway(LX - 2, 1.3, LX + 0.6, 1.3, 0.8, false); walkway(LX, -3.8, LX, -6.9, 0.8, false); // khu nghỉ
+  walkway(mz.x - 2.6, 7.4, mz.x - 2.6, 12.3, 0.8, false); walkway(mz.x - 2.6, 12.3, mz.x + 1.2, 12.3, 0.8, false); // phòng họp
+  zone(-31.6, -11.6, -22.9, 7.2, "#c08a52", 0.2); zone(mz.x - 4.4, mz.z - 3.9, X1 - 0.6, Z1 - 0.6, "#64748b", 0.14); zone(X1 - 9.5, Z0 + 0.4, X1 - 0.6, Z0 + 6.4, "#ee4d2d", 0.1);
   function route(a, b) {
     const za = aisleOf(a), zb = aisleOf(b);
     if (za === zb) return [V(a.x, za), V(b.x, zb), b];
@@ -172,7 +202,8 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
     const run = (p.run = (p.run || 0) + 1);
     if (p.restSpot) { p.restSpot.used = false; p.restSpot = null; }
     p.seated = false; p.obj.position.y = 0;
-    const pts = route(p.obj.position, via || target); if (via) pts.push(target);
+    const vs = via ? [].concat(via) : [];
+    const pts = route(p.obj.position, vs[0] || target); pts.push(...vs.slice(1)); if (vs.length) pts.push(target);
     for (const pt of pts) { if (p.run !== run) return false; await seg(p, pt); }
     return p.run === run;
   }
@@ -183,7 +214,7 @@ export async function createOffice(el, { desks, colors, people, deptName }) {
   const api = {
     async visit(from, to) {
       if (!deskObj[to] || from === to) return; const s = seatOf(to).p;
-      if (await walkTo(from, V(s.x + 1.2, s.z + 0.9))) { const p = people3[from]; p.obj.lookAt(s.x, 0, s.z); p.waveUntil = performance.now() + 1500; }
+      if (await walkTo(from, V(s.x + 1.2, s.z), V(s.x + 1.2, aisleZ(s)))) { const p = people3[from]; p.obj.lookAt(s.x, 0, s.z); p.waveUntil = performance.now() + 1500; }
     },
     async home(c) { if (people3[c]) await sitAt(c, seatOf(c)); },
     allHome() { Object.keys(people3).forEach((c) => api.home(c)); },
