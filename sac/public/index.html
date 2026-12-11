@@ -71,7 +71,8 @@
   .walker.flip.walking svg { animation:bobf .35s infinite alternate; } @keyframes bobf { from { transform:scaleX(-1); } to { transform:scaleX(-1) translateY(-2px); } }
   .walker .wb { position:absolute; bottom:56px; left:50%; transform:translateX(-50%); width:190px; background:#fff; color:#0b1330; font-size:11.5px; line-height:1.35; border-radius:10px; padding:6px 8px; box-shadow:0 4px 14px #0008; z-index:9; }
   .walker .wn { position:absolute; top:53px; left:50%; transform:translateX(-50%); font-size:10px; white-space:nowrap; color:#fff; }
-  .floorplan.o3 { height:600px; background:#eef1f5; } .floorplan.o3 canvas { display:block; border-radius:18px; }
+  main { min-width:0; } .floorplan { min-width:0; max-width:100%; }
+  .floorplan.o3 { height:600px; overflow:hidden; background:#eef1f5; } .floorplan.o3 canvas { display:block; border-radius:18px; }
   .o3-labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .o3-lb { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
   .o3-name { background:#111827e6; color:#fff; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:8px; white-space:nowrap; } .o3-name { text-shadow:none; }
@@ -79,7 +80,7 @@
   .o3-task:empty { display:none; } .o3-task { max-width:230px; background:#fff; color:#111827; border:2px solid var(--c); font-size:11.5px; padding:3px 9px; border-radius:9px; box-shadow:0 2px 8px #0003; }
   .o3-task.on { background:#fde68a; border-color:#f59e0b; } .o3-task.talk { font-size:12px; line-height:1.35; }
   .o3-bar { position:absolute; left:12px; bottom:12px; display:flex; gap:6px; z-index:4; } .o3-bar button { background:#fff; color:#111827; border:1px solid #11182733; border-radius:8px; padding:6px 11px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; } .o3-bar button.on { background:#111827; color:#fff; }
-  .floor-tg { position:absolute; right:12px; top:12px; z-index:4; }
+  .floor-tg { position:absolute; right:12px; top:12px; bottom:auto !important; z-index:4; }
   .navsec { color:#5f7299; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; padding:12px 12px 4px; }
   .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }

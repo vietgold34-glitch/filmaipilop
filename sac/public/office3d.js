@@ -42,16 +42,17 @@ function person(color, female) {
 
 export function createOffice(el, { desks, colors, people, deptName }) {
   el.innerHTML = "";
-  el.style.position = "relative";
+  if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  if (!el.clientWidth || !el.clientHeight) throw new Error("Khung 3D chưa có kích thước");
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
-  renderer.setSize(el.clientWidth, el.clientHeight); el.appendChild(renderer.domElement);
+  renderer.setSize(el.clientWidth, el.clientHeight, false); renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; el.appendChild(renderer.domElement);
   const labels = document.createElement("div"); labels.className = "o3-labels"; el.appendChild(labels);
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color("#eef1f5");
   const aspect = el.clientWidth / el.clientHeight, S = 17;
   const cam = new THREE.OrthographicCamera(-S * aspect, S * aspect, S, -S, 0.1, 500);
-  const HOME_CAM = new THREE.Vector3(30, 32, 30); cam.position.copy(HOME_CAM); cam.zoom = 1.35; cam.updateProjectionMatrix();
+  const HOME_CAM = new THREE.Vector3(30, 32, 30); cam.position.copy(HOME_CAM); cam.zoom = 1.1; cam.updateProjectionMatrix();
   const controls = new OrbitControls(cam, renderer.domElement);
   controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.3; controls.minZoom = 0.6; controls.maxZoom = 4; controls.autoRotateSpeed = 0.6;
 
@@ -139,7 +140,7 @@ export function createOffice(el, { desks, colors, people, deptName }) {
     isHome: (c) => people3[c] && people3[c].obj.position.distanceTo(seatOf(c)) < 0.1,
     bubble(c, text) { const p = people3[c]; if (p) p.talk = text; },
     setBusy(c, on, task) { const p = people3[c]; if (!p) return; p.busy = on; p.task = task || ""; deskObj[c].screen.emissiveIntensity = on ? 0.9 : 0; },
-    reset() { cam.position.copy(HOME_CAM); cam.zoom = 1.35; cam.updateProjectionMatrix(); controls.target.set(0, 0, 0); },
+    reset() { cam.position.copy(HOME_CAM); cam.zoom = 1.1; cam.updateProjectionMatrix(); controls.target.set(0, 0, 0); },
     rotate(on) { controls.autoRotate = on; },
     labels(on) { labels.style.display = on ? "" : "none"; },
     dispose() { stop = true; renderer.dispose(); el.innerHTML = ""; },
@@ -181,7 +182,7 @@ export function createOffice(el, { desks, colors, people, deptName }) {
   requestAnimationFrame(frame);
   new ResizeObserver(() => {
     const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-    const a = w / h; Object.assign(cam, { left: -S * a, right: S * a }); cam.updateProjectionMatrix(); renderer.setSize(w, h);
+    const a = w / h; Object.assign(cam, { left: -S * a, right: S * a }); cam.updateProjectionMatrix(); renderer.setSize(w, h, false);
   }).observe(el);
   return api;
 }
