@@ -54,6 +54,23 @@
   .room.busy .rh .no, .room.talking .rh .no { animation:lamp 1s ease-in-out infinite; } @keyframes lamp { 50% { background:var(--c); color:#04122e; box-shadow:0 0 14px var(--c); } }
   .room .rh .lead { font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
   .handoff { position:fixed; z-index:50; width:16px; height:16px; border-radius:50%; background:var(--c); box-shadow:0 0 18px 6px var(--c); pointer-events:none; transition:left 1.1s cubic-bezier(.5,0,.3,1), top 1.1s cubic-bezier(.5,0,.3,1), opacity .3s 1.1s; }
+  /* Mặt bằng văn phòng: nhân vật đi lại thật giữa các bàn */
+  .floorplan { position:relative; height:470px; border-radius:18px; border:1px solid var(--line); overflow:hidden; margin-bottom:16px;
+    background:linear-gradient(#ffffff06 1px,transparent 1px) 0 0/28px 28px, linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/28px 28px, linear-gradient(180deg,#0f1c46,#0a1333); }
+  .fp-zone { position:absolute; border:1px dashed #8fa2cc55; border-radius:14px; color:var(--muted); font-size:11px; padding:6px 8px; }
+  .fp-desk { position:absolute; width:118px; transform:translate(-50%,0); text-align:center; font-size:10.5px; color:var(--muted); }
+  .fp-desk .tb { height:26px; border-radius:7px; background:#3a2a1e; border:1px solid #5b4330; position:relative; box-shadow:0 4px 0 #0006; }
+  .fp-desk .mon { position:absolute; left:50%; top:-15px; width:30px; height:19px; margin-left:-15px; border-radius:3px; background:#16244f; border:2px solid #0b1533; }
+  .fp-desk.busy .mon { animation:glow2 1s infinite; } @keyframes glow2 { 50% { background:var(--c); box-shadow:0 0 14px var(--c); } }
+  .fp-desk .lb { margin-top:5px; white-space:nowrap; } .fp-desk .lb b { color:var(--c); }
+  .fp-desk.busy .lb b { animation:lamp2 1s infinite; } @keyframes lamp2 { 50% { text-shadow:0 0 8px var(--c); } }
+  .walker { position:absolute; width:34px; height:52px; margin:-52px 0 0 -17px; z-index:3; transition:left var(--t,1.4s) linear, top var(--t,1.4s) linear; }
+  .walker svg { width:34px; height:52px; overflow:visible; } .walker.flip svg { transform:scaleX(-1); }
+  .walker .lg1,.walker .lg2 { transform-origin:17px 38px; } .walker.walking .lg1 { animation:leg .35s infinite alternate; } .walker.walking .lg2 { animation:leg .35s infinite alternate-reverse; }
+  .walker.walking svg { animation:bob .35s infinite alternate; } @keyframes leg { from { transform:rotate(22deg); } to { transform:rotate(-22deg); } } @keyframes bob { to { transform:translateY(-2px); } }
+  .walker.flip.walking svg { animation:bobf .35s infinite alternate; } @keyframes bobf { from { transform:scaleX(-1); } to { transform:scaleX(-1) translateY(-2px); } }
+  .walker .wb { position:absolute; bottom:56px; left:50%; transform:translateX(-50%); width:190px; background:#fff; color:#0b1330; font-size:11.5px; line-height:1.35; border-radius:10px; padding:6px 8px; box-shadow:0 4px 14px #0008; z-index:9; }
+  .walker .wn { position:absolute; top:53px; left:50%; transform:translateX(-50%); font-size:10px; white-space:nowrap; color:#fff; }
   .navsec { color:#5f7299; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; padding:12px 12px 4px; }
   .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }
@@ -250,6 +267,7 @@ const views = {
         <button class="btn" id="mBtn" onclick="startMeeting()">Bắt đầu họp</button><button class="btn ghost" onclick="stopMeeting()">Dừng</button></div>
         <div class="log" id="mLog"></div><div class="row" id="mActs" style="margin-top:8px"></div></div>
       <div class="card"><b>🔊 Bộ đàm làm việc</b> <span class="muted" style="font-size:12px">Các phòng nói với nhau khi làm việc, chỉ đọc thành tiếng ở trang này</span><div id="radioList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;margin-top:8px">${radioRows((await api("/api/radio")).messages.slice(0,8))}</div></div>
+      <div class="floorplan" id="floor"></div>
       <div id="office">${await officeHtml()}</div>`;
   },
   async emp() {
@@ -400,11 +418,67 @@ function agentHtml(e, c) {
     ${agentSvg(e, c)}<div class="nm">${esc(e.name)}</div><div class="tt">${esc(e.title)}</div>
     <div style="margin-top:4px">${toggleBtn(e).replace('class="btn','style="padding:3px 9px;font-size:11px" class="btn')}</div></div>`;
 }
+// ---------- Mặt bằng văn phòng: mỗi trưởng phòng là một nhân vật, đi sang bàn người được hỏi rồi về chỗ ----------
+const DESKS = { CEO:[50,17], PRODUCT:[12,47], MARKET:[31,47], CONTENT:[50,47], QA:[69,47], VIDEO:[88,47], AFFILIATE:[12,86], SOCIAL:[31,86], FINANCE:[50,86], CONVERSION:[69,86] };
+const SPOTS = { cooler:[7,16], meet:[[82,78],[88,78],[94,78],[82,92],[88,92],[94,92],[85,70],[91,70],[85,98],[91,98]] };
+const floorPos = {};
+const fpWalker = c => document.getElementById("wk_" + c);
+function walkerSvg(c) {
+  const v = SP[c] || {}, col = DEPT_COLOR[c] || "#2fa8ff", hair = v.female ? `<path d="M8 12 Q17 -2 26 12 L27 24 Q24 18 23 12 Q17 8 11 12 Q10 18 7 24 Z" fill="#2b1a10"/>` : `<path d="M9 11 Q17 1 25 11 Q21 7 17 8 Q12 7 9 11 Z" fill="#1d130c"/>`;
+  return `<svg viewBox="0 0 34 52"><g class="lg1"><rect x="12" y="36" width="4" height="14" rx="2" fill="#1e2a4a"/></g><g class="lg2"><rect x="18" y="36" width="4" height="14" rx="2" fill="#1e2a4a"/></g>
+    <rect x="9" y="20" width="16" height="19" rx="6" fill="${col}"/><circle cx="17" cy="13" r="8" fill="#f2c9a0"/>${hair}<circle cx="20" cy="13" r="1.1" fill="#222"/></svg>`;
+}
+function buildFloor() {
+  const el = document.getElementById("floor"); if (!el || el.dataset.ok) return; el.dataset.ok = 1;
+  const order = c => c==="CEO" ? 0 : FLOW.indexOf(c)+1;
+  el.innerHTML = `<div class="fp-zone" style="left:76%;top:62%;width:23%;height:36%">🪑 Phòng họp</div><div class="fp-zone" style="left:1%;top:3%;width:12%;height:22%">🚰 Pantry</div>
+    <div class="fp-zone" style="left:36%;top:3%;width:28%;height:27%">👔 Phòng giám đốc</div>` +
+    Object.entries(DESKS).map(([c,[x,y]]) => `<div class="fp-desk" id="dk_${c}" style="left:${x}%;top:${y}%;--c:${DEPT_COLOR[c]}"><div class="tb"><div class="mon"></div></div><div class="lb"><b>${c==="CEO"?"":String(order(c)).padStart(2,"0")+" "}${esc(SP[c]?.name||c)}</b></div></div>`).join("") +
+    Object.keys(DESKS).map(c => `<div class="walker" id="wk_${c}"><div class="wn">${esc(SP[c]?.person ? (c==="CEO"?"Giám đốc ":SP[c].female?"Chị ":"Anh ")+SP[c].person : c)}</div>${walkerSvg(c)}</div>`).join("");
+  for (const c of Object.keys(DESKS)) place(c, home(c), 0);
+}
+const home = c => [DESKS[c][0], DESKS[c][1] - 1];
+function place(c, [x, y], t) {
+  const w = fpWalker(c); if (!w) return 0;
+  const [ox, oy] = floorPos[c] || [x, y], el = document.getElementById("floor");
+  const px = el ? Math.hypot((x-ox)*el.clientWidth/100, (y-oy)*el.clientHeight/100) : 0;
+  const dur = t === 0 ? 0 : Math.max(.4, px / 170);
+  w.style.setProperty("--t", dur + "s"); if (x !== ox) w.classList.toggle("flip", x < ox);
+  if (dur) w.classList.add("walking");
+  w.style.left = x + "%"; w.style.top = y + "%"; floorPos[c] = [x, y];
+  clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove("walking"), dur * 1000);
+  return dur * 1000;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function floorVisit(from, to) {
+  if (!fpWalker(from) || !to || to === from || !DESKS[to]) return;
+  const [x, y] = DESKS[to]; await sleep(place(from, [x + (x > 80 ? -7 : 7), y - 1]));
+}
+function floorHome(c) { if (fpWalker(c) && !meetState.on) place(c, home(c)); }
+function floorAllHome() { for (const c of Object.keys(DESKS)) place(c, home(c)); }
+async function floorMeet(codes) { if (!document.getElementById("floor")) return; let ms = 0; codes.filter(c => DESKS[c]).forEach((c, i) => { ms = Math.max(ms, place(c, SPOTS.meet[i % SPOTS.meet.length])); }); await sleep(ms); }
+function floorBubble(c, text) {
+  const w = fpWalker(c); if (!w) return; w.querySelector(".wb")?.remove();
+  if (text) { const b = document.createElement("div"); b.className = "wb"; b.textContent = text.length > 140 ? text.slice(0, 137) + "…" : text; w.appendChild(b); }
+}
+function updateFloor(deps) {
+  buildFloor();
+  for (const d of deps) document.getElementById("dk_" + d.code)?.classList.toggle("busy", d.employees.some(e => e.status==="ONLINE" && e.currentTask));
+}
+// Lúc rảnh: thỉnh thoảng một người đi lấy nước rồi về bàn (không đi khi đang có việc, đang nói hay đang họp).
+setInterval(async () => {
+  if (current !== "dept" || document.hidden || meetState.on || radioState.busy || !document.getElementById("floor") || Math.random() < .5) return;
+  const free = Object.keys(DESKS).filter(c => !document.getElementById("dk_"+c)?.classList.contains("busy") && floorPos[c]?.join() === home(c).join());
+  const c = free[Math.floor(Math.random() * free.length)]; if (!c) return;
+  await sleep(place(c, [SPOTS.cooler[0] + Math.random()*4, SPOTS.cooler[1] + Math.random()*4]) + 2500);
+  if (!meetState.on && !radioState.busy) place(c, home(c));
+}, 7000);
 const sysCache = { at: 0, v: null };
 let SP = {};
 async function officeHtml() {
   const [deps, acts] = await Promise.all([api("/api/departments"), api("/api/activity")]);
   if (!Object.keys(SP).length) SP = Object.keys(radioState.sp).length ? radioState.sp : (await api("/api/radio")).speakers || {};
+  setTimeout(() => updateFloor(deps), 0);
   const last = {};
   for (const a of acts) { const code = a.department || deps.find(d=>d.employees.some(e=>e.id===a.employeeId))?.code; if (code && !last[code]) last[code] = a; }
   const busy = code => deps.find(d=>d.code===code)?.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
@@ -562,7 +636,13 @@ function roomTalk(m) {
   b.innerHTML = `${m.think ? `<i>💭 ${esc(m.think)}</i>` : ""}${m.to ? `<b>→ ${esc(spName(m.to))}:</b> ` : ""}${esc(m.text)}`;
   r.appendChild(b); r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
-function radioSay(m) {
+async function radioSay(m) {
+  if (current === "dept" && document.getElementById("floor")) await floorVisit(m.from, m.to);
+  floorBubble(m.from, m.text);
+  await radioSpeak(m);
+  floorBubble(m.from, null); floorHome(m.from);
+}
+function radioSpeak(m) {
   if (current === "dept") roomTalk(m);
   return new Promise(res => {
     document.getElementById("rm-"+m.id)?.querySelector(".av")?.classList.add("talk");
@@ -625,19 +705,19 @@ window.startMeeting = async () => {
   try {
     const r = await post("/api/meeting", { topic: document.getElementById("mTopic").value });
     log.innerHTML = r.lines.map((l, i) => `<div class="ln" id="ln${i}" style="--c:${DEPT_COLOR[l.dept]||"#2fa8ff"}"><b>${esc(l.name)}:</b> ${l.think?`<div class="think">💭 ${esc(l.think)}</div>`:""}${esc(l.text)}</div>`).join("");
-    btn.textContent = "Đang họp…";
+    btn.textContent = "Đang họp…"; await floorMeet([...new Set(r.lines.map(l => l.dept))]);
     for (let i = 0; i < r.lines.length && meetState.run === run; i++) {
       document.querySelectorAll(".meet .ln.now").forEach(x => x.classList.remove("now"));
       const el = document.getElementById("ln" + i); el.classList.add("now"); el.scrollIntoView({ block: "nearest" });
-      spotlight(r.lines[i]); await sayLine(r.lines[i].text, r.lines[i].employeeId);
+      spotlight(r.lines[i]); floorBubble(r.lines[i].dept, r.lines[i].text); await sayLine(r.lines[i].text, r.lines[i].employeeId); floorBubble(r.lines[i].dept, null);
       await new Promise(x => setTimeout(x, 250));
     }
     if (meetState.run === run && r.actions.length) acts.innerHTML = `<span class="muted" style="font-size:13px">Cuộc họp đề xuất:</span>` +
       r.actions.map(j => `<button class="btn" style="padding:5px 10px;font-size:12px" onclick="this.disabled=true;runJob('${j}')">▶ ${esc(jobVi(j))}</button>`).join("");
   } catch (e) { log.innerHTML = `<div class="muted">Lỗi: ${esc(e.message)}</div>`; }
-  if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; }
+  if (meetState.run === run) { spotlight(null); meetState.on = false; btn.textContent = "Họp lại"; floorAllHome(); }
 };
-window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
+window.stopMeeting = () => { meetState.run++; meetState.on = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); spotlight(null); floorAllHome(); const b = document.getElementById("mBtn"); if (b) b.textContent = "Bắt đầu họp"; };
 
 
 let current = location.hash.slice(1) || "cmd";
