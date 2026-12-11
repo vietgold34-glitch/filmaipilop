@@ -206,7 +206,7 @@ route("GET", "/api/radio", async (req) => {
   // Câu cũ hoặc câu mà bước thêm dấu nền chưa xong: thêm dấu ngay (có cache trong bộ nhớ nên chỉ gọi LLM một lần mỗi cụm) và lưu lại.
   const msgs = await recent(u.searchParams.get("after") ?? undefined);
   for (const m of msgs.slice(0, 15)) {
-    if (!m.speak && unaccentedRuns(m.text).length) {
+    if (unaccentedRuns(m.speak ?? m.text).filter((r) => r.split(" ").length >= 2).length && unaccentedRuns(m.text).length) {
       m.speak = speakable(await addAccents(m.text));
       await db.agentMessage.update({ where: { id: m.id }, data: { speak: m.speak } }).catch(() => {});
     }

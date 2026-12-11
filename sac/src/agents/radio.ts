@@ -97,14 +97,17 @@ export async function addAccents(text: string) {
         const raw = await chat("Thêm dấu tiếng Việt đúng cho cụm từ không dấu. Chỉ trả lại đúng cụm từ đã thêm dấu, giữ nguyên số từ, không giải thích.", run, "radio.accent");
         // Lấy dòng (hoặc đoạn trong ngoặc kép) khớp đúng cụm khi bỏ dấu.
         const cands = [...raw.split(/\n/), ...(raw.match(/"[^"]+"/g) ?? [])].map((x) => x.replace(/["'.*:]/g, "").replace(/^.*?:\s*/, "").trim());
-        const r = cands.find((x) => noAccent(x) === key) ?? null;
-        if (r) {
+        // Khớp đúng khi bỏ dấu; không thì chấp nhận dòng cùng số từ (model hay sửa nhẹ chính tả); vẫn không có thì nhớ cụm gốc để khỏi gọi lại mãi.
+        const n = run.split(" ").length;
+        const r = cands.find((x) => noAccent(x) === key) ?? cands.find((x) => x && x.split(/\s+/).length === n && x !== noAccent(x)) ?? run;
+        {
+          if (r === run) console.error(`addAccents: không thêm được dấu cho "${run}", LLM trả: ${raw.slice(0, 80)}`);
           fixed = r;
           await db.agentMemory.upsert({ where: { key: `vi.accent:${key}` }, create: { key: `vi.accent:${key}`, dept: "SYSTEM", topic: "vi.accent", text: r }, update: { text: r } });
         }
       } catch (e) { console.error("addAccents:", (e as Error).message); }
     }
-    if (fixed) out = out.split(run).join(fixed);
+    if (fixed && fixed !== run) out = out.split(run).join(fixed);
   }
   return out;
 }
