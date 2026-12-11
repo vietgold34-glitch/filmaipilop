@@ -161,14 +161,17 @@ export async function createOffice(el, { colors, people, deptName, onPick, brand
   tag("SẢNH LỄ TÂN", null, 24, -10.6, 4.4);
 
   // 2 phòng họp kính (phải giữa, phải dưới)
-  const MEET = [];
+  const MEET = [], HEAD = [];
   function meetingRoom(cz, z0, z1, doorZ) {
     zone(18.4, z0 + 0.2, X1 - 0.4, z1 - 0.2, "#64748b", 0.1);
     for (const x of [20, 24, 28]) { put("Partition", x, z0); put("Partition", x, z1); }
     for (let z = z0 + 2; z <= z1 - 2 + 0.01; z += 4) if (Math.abs(z - doorZ) > 2.2) put("Partition", 18, z, Math.PI / 2);
-    put("MeetingTable", 24, cz); put("PlantSmall", 24, cz, 0, 0.82, 0.45); put("PlantBig", 29, z0 + 1.2);
+    const tb = put("MeetingTable", 24, cz), tw = new THREE.Box3().setFromObject(tb).getSize(new THREE.Vector3()).x || 3.6; tb.scale.x *= 6.4 / tw; // bàn dài đủ 10 ghế
+    put("PlantSmall", 24, cz, 0, 0.82, 0.45);
     const nearZ = doorZ > cz ? 1 : -1, farZ = cz - nearZ * 2.7;
-    for (const sx of [-1.2, 0, 1.2]) for (const sz of [-1, 1]) {
+    // Ghế giám đốc ở đầu bàn (phía phải), quay mặt vào bàn.
+    put("Chair", 28.2, cz, -Math.PI / 2); HEAD.push({ p: V(28.2, cz), ry: -Math.PI / 2, y: 0.11, via: [V(28.2, doorZ)] });
+    for (const sx of [-2.6, -1.3, 0, 1.3, 2.6]) for (const sz of [-1, 1]) {
       put("Chair", 24 + sx, cz + sz * 1.35, sz < 0 ? 0 : Math.PI);
       MEET.push({ p: V(24 + sx, cz + sz * 1.35), ry: sz < 0 ? 0 : Math.PI, y: 0.11, via: sz === nearZ ? [V(24 + sx, doorZ)] : [V(19.5, doorZ), V(19.5, farZ), V(24 + sx, farZ)] });
     }
@@ -302,7 +305,7 @@ export async function createOffice(el, { colors, people, deptName, onPick, brand
     async visit(from, to) { const p = people3[from], q = people3[to]; if (p) p.radio = true; if (q) q.listen = true; },
     async home(c) { const p = people3[c]; if (!p) return; p.radio = false; for (const q of Object.values(people3)) q.listen = false; if (!atDesk(c)) await sitAt(c, seatOf(c)); },
     allHome() { Object.keys(people3).forEach((c) => api.home(c)); },
-    async meet(codes) { await Promise.all(codes.filter((c) => people3[c]).slice(0, MEET.length).map((c, i) => sitAt(c, MEET[i]))); },
+    async meet(codes) { const cs = codes.filter((c) => people3[c]), ceo = cs.includes("CEO"); await Promise.all([...(ceo ? [sitAt("CEO", HEAD[0])] : []), ...cs.filter((c) => c !== "CEO").slice(0, MEET.length).map((c, i) => sitAt(c, MEET[i]))]); },
     async rest(c) {
       const p = people3[c]; if (!p) return;
       const free = REST.filter((r) => !r.used); if (!free.length) return;

@@ -34,7 +34,7 @@ export const self = (from: string) => (from === "CEO" ? (SPEAKERS.CEO.female ? "
 const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Danh sách nhân sự cho prompt LLM. */
 export const ROSTER = Object.entries(SPEAKERS).map(([c, v]) => `${c}: ${v.female ? "chị" : "anh"} ${v.person} (${v.name})`).join("; ");
-export const CALL_RULE = `Mỗi câu nói với một người phải mở đầu bằng gọi tên kèm "anh/chị" (vd "Chị Lan ơi, ..."), người nói xưng "em"; giám đốc gọi nhân viên bằng tên và xưng "anh". Nếu báo kết quả thì đọc lại ngắn gọn nội dung mình đã làm để người nghe nắm. Nhân sự: ${ROSTER}.`;
+export const CALL_RULE = `Mỗi câu nói với một người phải mở đầu bằng gọi thẳng tên người nghe, không thêm "ơi", không thêm anh/chị ở đầu (vd "Lan, em gửi chị kịch bản...", "Nam, viết kịch bản này cho anh"); người nói xưng "em", giám đốc xưng "anh". Nếu báo kết quả thì đọc lại ngắn gọn nội dung mình đã làm để người nghe nắm. Nhân sự: ${ROSTER}.`;
 export const CODES = Object.keys(SPEAKERS);
 
 const JOB_VI: Record<string, string> = {
@@ -153,7 +153,9 @@ export async function jobDone(job: string, result: unknown, dept?: string | null
 export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string, think?: string) {
   let t = text.replace(/\s+/g, " ").trim().slice(0, 400);
   // Bắt buộc gọi tên người nghe (anh/chị + tên) nếu câu chưa gọi.
-  if (t && to && to !== from && SPEAKERS[to] && !t.slice(0, 30).includes(SPEAKERS[to].person)) t = `${cap1(callName(from, to))} ơi, ${t.charAt(0).toLowerCase() + t.slice(1)}`;
+  // Gọi thẳng tên, không "ơi" (luật của anh Việt Anh): "Nam, viết kịch bản này cho anh".
+  t = t.replace(/^((?:anh|chị|em)\s+)?([^\s,]+)\s+ơi\s*[,!]?\s*/i, (_m, _p, n) => `${n}, `).replace(/\s+ơi\s*,/g, ",");
+  if (t && to && to !== from && SPEAKERS[to] && !t.slice(0, 30).includes(SPEAKERS[to].person)) t = `${SPEAKERS[to].person}, ${t.charAt(0).toLowerCase() + t.slice(1)}`;
   if (!t) return null;
   const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
   // Không lặp: cùng người nói đúng câu này trong RADIO_DEDUPE_MIN phút gần đây (mặc định 180) thì im lặng.
@@ -199,7 +201,7 @@ export function ruleIssues(text: string) {
 const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát kịch bản video bán hàng Shopee Affiliate trước khi tốn tiền làm video.
 Chấm thêm theo skill yt-script: hook phải nói ngay sản phẩm giải quyết gì, mở câu hỏi chưa đóng, một ý, cụ thể, gọi đúng người xem; có câu bẻ lái sau hook (không chào hỏi, không xin follow); có cảnh trả thưởng giao đúng thứ hook hứa; kết bằng đúng MỘT lời kêu gọi. Không dùng công thức "tôi đã thử" hay bịa kết quả người khác.
 Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
-Bạn là chị Lan, nói với em Linh phòng Nội dung: mở đầu "Linh ơi," hoặc gọi tên, xưng "chị". Được chỉ trích thẳng thắn nhưng lịch sự. ${VI_ONLY}
+Bạn là chị Lan, nói với em Linh phòng Nội dung: mở đầu bằng "Linh," (chỉ gọi tên, không "ơi"), xưng "chị". Được chỉ trích thẳng thắn nhưng lịch sự. ${VI_ONLY}
 Trả về DUY NHẤT JSON: {"think": string (suy nghĩ nội tâm trước khi nói: thấy gì trong dữ liệu, cân nhắc gì, quyết định gì; <= 20 từ), "pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
 
 export interface QaResult { pass: boolean; issues: string[]; line: string; think?: string }
