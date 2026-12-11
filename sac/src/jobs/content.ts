@@ -3,7 +3,7 @@ import { chat, extractJson } from "../llm.js";
 import { qaReview, say } from "../agents/radio.js";
 import { memoryFacts, remember } from "../agents/memory.js";
 import { newCode, saveScriptVersion } from "../library.js";
-import { bestHook, scoreHook, ATTR_VI } from "../hookScore.js";
+import { bestHook, scoreHook } from "../hookScore.js";
 
 const QA_ROUNDS = Number(process.env.QA_ROUNDS ?? 2);
 
@@ -94,15 +94,18 @@ export async function writeScripts(limit = 10, productId?: string) {
     // Mọi bản nháp (kể cả bản bị QA bác) lưu vào Kho nội dung như các phiên bản.
     const drafts: { s: typeof s; hooks: Script["hooks"]; note: string }[] = [{ s, hooks: first.hooks, note: "bản đầu" }];
     // QA soát trước khi tốn tiền làm video; được bác và trả về Nội dung sửa, tối đa QA_ROUNDS vòng.
+    const kw = p.trendKeyword ?? p.name.replace(/\[[^\]]*\]/g, "").slice(0, 30);
+    const hs0 = scoreHook(s.hook);
+    await say("CONTENT", "QA", "REPORT", `em vừa viết xong kịch bản ${kw} với câu mở đầu "${s.hook}", em tự chấm ${hs0.total} điểm. Chị kiểm duyệt giúp em.`, p.id, "Chấm các câu mở đầu theo yt-script, giữ câu điểm cao nhất rồi nhờ kiểm duyệt.");
     let qa = await qaReview(brief, s);
     for (let round = 1; !qa.pass && round <= QA_ROUNDS; round++) {
       await say("QA", "CONTENT", "CRITIQUE", qa.line, undefined, qa.think);
       for (const i of qa.issues) await remember("QA", "qa.issue", i);
-      const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "think": suy nghĩ nội tâm của bạn về góp ý (<= 20 từ) và "reply": câu bạn đáp lại QA (<= 25 từ).`, "content.rewrite");
+      const raw = await chat(SYSTEM, `${brief}\n\nPhòng QA bác bản trước vì: ${qa.issues.join("; ")}. Viết lại sửa đúng các lỗi đó. Thêm trường "think": suy nghĩ nội tâm của bạn về góp ý (<= 20 từ) và "reply": câu bạn (Linh, xưng em) đáp lại chị Lan bên kiểm duyệt (<= 25 từ).`, "content.rewrite");
       const fixed = extractJson<Script & { reply?: string; think?: string }>(raw);
       s = normaliseScript(fixed);
       drafts.push({ s, hooks: fixed.hooks, note: `sửa vòng ${round} theo QA: ${qa.issues.join("; ")}` });
-      await say("CONTENT", "QA", "REPLY", fixed.reply || "Đã sửa theo góp ý, nhờ chị soát lại.", undefined, fixed.think);
+      await say("CONTENT", "QA", "REPLY", `${fixed.reply || "em sửa theo góp ý rồi."} Câu mở đầu mới là "${s.hook}", chị soát lại giúp em.`, undefined, fixed.think);
       qa = await qaReview(brief, s);
     }
     const c = await db.content.create({
@@ -114,9 +117,7 @@ export async function writeScripts(limit = 10, productId?: string) {
     });
     for (const d of drafts) await saveScriptVersion(c.id, d.s, (d.hooks ?? []).map((h) => ({ ...h, score: scoreHook(h.text).total })), d.note);
     await say("QA", qa.pass ? "CEO" : "CONTENT", qa.pass ? "REPORT" : "CRITIQUE",
-      qa.pass ? `Kịch bản ${c.code} cho ${p.trendKeyword ?? p.name.replace(/\[[^\]]*\]/g, "").slice(0, 30)} đạt, chờ anh duyệt.` : `${qa.line} Bản này tôi đánh dấu chưa đạt, anh xem trước khi duyệt.`, c.id, qa.think);
-    const hs = scoreHook(s.hook);
-    await say("CONTENT", "QA", "REPORT", `Hook chọn: "${s.hook}". Điểm ${hs.total}, ${hs.verdict}, yếu nhất là ${ATTR_VI[hs.weakest]}.`, c.id, "Chấm các hook theo yt-script, giữ cái điểm cao nhất.");
+      qa.pass ? `kịch bản ${kw} của Linh, câu mở đầu "${s.hook}", đã đạt kiểm duyệt. Anh duyệt giúp em.` : `${qa.line} Bản này chị đánh dấu chưa đạt.`, c.id, qa.think);
     made.push(c);
   }
   await log("content.script", { made: made.length }, "CONTENT");

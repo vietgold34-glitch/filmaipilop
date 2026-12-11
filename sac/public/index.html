@@ -51,6 +51,9 @@
   .infra { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-top:16px; }
   .infra div { border:1px solid var(--line); border-radius:12px; padding:10px; font-size:12.5px; background:#ffffff08; cursor:pointer; } .infra div b { display:block; font-size:13px; }
   .infra .ok:before, .infra .bad:before, .infra .na:before { content:"●"; margin-right:5px; } .infra .ok:before { color:#22c55e; } .infra .bad:before { color:#ef4444; } .infra .na:before { color:#8fa2cc; }
+  .room.busy .rh .no, .room.talking .rh .no { animation:lamp 1s ease-in-out infinite; } @keyframes lamp { 50% { background:var(--c); color:#04122e; box-shadow:0 0 14px var(--c); } }
+  .room .rh .lead { font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
+  .handoff { position:fixed; z-index:50; width:16px; height:16px; border-radius:50%; background:var(--c); box-shadow:0 0 18px 6px var(--c); pointer-events:none; transition:left 1.1s cubic-bezier(.5,0,.3,1), top 1.1s cubic-bezier(.5,0,.3,1), opacity .3s 1.1s; }
   .navsec { color:#5f7299; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; padding:12px 12px 4px; }
   .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }
@@ -398,8 +401,10 @@ function agentHtml(e, c) {
     <div style="margin-top:4px">${toggleBtn(e).replace('class="btn','style="padding:3px 9px;font-size:11px" class="btn')}</div></div>`;
 }
 const sysCache = { at: 0, v: null };
+let SP = {};
 async function officeHtml() {
   const [deps, acts] = await Promise.all([api("/api/departments"), api("/api/activity")]);
+  if (!Object.keys(SP).length) SP = Object.keys(radioState.sp).length ? radioState.sp : (await api("/api/radio")).speakers || {};
   const last = {};
   for (const a of acts) { const code = a.department || deps.find(d=>d.employees.some(e=>e.id===a.employeeId))?.code; if (code && !last[code]) last[code] = a; }
   const busy = code => deps.find(d=>d.code===code)?.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
@@ -411,7 +416,7 @@ async function officeHtml() {
     const c = DEPT_COLOR[d.code] || "#2fa8ff", a = last[d.code];
     const online = d.employees.filter(e=>e.status==="ONLINE").length, isBusy = d.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
     const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
-    return `<div class="room ${isBusy?"busy":""} ${d.code==="CEO"?"ceo":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${no>0?`<span class="no">${String(no).padStart(2,"0")}</span>`:""}<span class="ic">${DEPT_ICON[d.code]||"🏢"}</span>${esc(d.code==="CEO"?"CEO AI · Điều phối":d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
+    return `<div class="room ${isBusy?"busy":""} ${d.code==="CEO"?"ceo":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${no>0?`<span class="no">${String(no).padStart(2,"0")}</span>`:""}<span class="ic">${DEPT_ICON[d.code]||"🏢"}</span>${esc(d.code==="CEO"?"CEO AI · Điều phối":d.name)}${SP[d.code]?`<span class="lead">· ${d.code==="CEO"?"Giám đốc":SP[d.code].female?"chị":"anh"} ${esc(SP[d.code].person)}</span>`:""}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
       <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
       <div class="rres" id="rr_${d.code}"></div>
       <div class="rf"><button class="btn ghost" style="float:right;padding:2px 8px;font-size:11.5px" onclick="event.stopPropagation();roomResults('${d.code}')">📋 Kết quả</button>${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
@@ -528,7 +533,7 @@ window.libOpen = async code => {
 const radioState = { sp: {}, last: null, q: [], busy: false };
 const KIND_VI = { REPORT:["Báo cáo",""], CRITIQUE:["Chỉ trích","warn"], REMIND:["Nhắc nhở","warn"], REPLY:["Đáp lại","off"], ALERT:["Cảnh báo","warn"] };
 const RCOL = { CEO:"#ee4d2d", PRODUCT:"#2fa8ff", CONTENT:"#a855f7", VIDEO:"#f59e0b", QA:"#ef4444", SOCIAL:"#22c55e", AFFILIATE:"#14b8a6", FINANCE:"#eab308", CONVERSION:"#ec4899", MARKET:"#8b5cf6" };
-const spName = c => radioState.sp[c]?.name || c;
+const spName = c => { const v = radioState.sp[c]; return v?.person ? `${c==="CEO"?"Giám đốc":v.female?"Chị":"Anh"} ${v.person}` : v?.name || c; };
 function radioRows(ms) {
   if (!ms.length) return `<div class="empty muted">Chưa có ai nói gì. Bộ đàm bắt đầu khi worker chạy (07:00 viết kịch bản + QA soát, 21:00 Phân tích nhận xét).</div>`;
   return ms.map(m => `<div id="rm-${m.id}" style="display:flex;gap:10px;align-items:flex-start">
@@ -545,6 +550,14 @@ function roomTalk(m) {
   if (!m) return;
   const r = document.getElementById("rm_" + m.from); if (!r) return;
   r.classList.add("talking"); if (m.to) document.getElementById("rm_" + m.to)?.classList.add("listening");
+  const to = m.to && document.getElementById("rm_" + m.to);
+  if (to && to !== r) { // hiệu ứng bàn giao: đốm sáng bay từ phòng nói sang phòng nghe
+    const a = r.getBoundingClientRect(), z = to.getBoundingClientRect(), f = document.createElement("div");
+    f.className = "handoff"; f.style.setProperty("--c", DEPT_COLOR[m.from] || "#2fa8ff");
+    f.style.left = a.left + a.width/2 + "px"; f.style.top = a.top + 30 + "px"; document.body.appendChild(f);
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = z.left + z.width/2 + "px"; f.style.top = z.top + 30 + "px"; f.style.opacity = 0; }));
+    setTimeout(() => f.remove(), 1600);
+  }
   const b = document.createElement("div"); b.className = "say";
   b.innerHTML = `${m.think ? `<i>💭 ${esc(m.think)}</i>` : ""}${m.to ? `<b>→ ${esc(spName(m.to))}:</b> ` : ""}${esc(m.text)}`;
   r.appendChild(b); r.scrollIntoView({ block: "nearest", behavior: "smooth" });

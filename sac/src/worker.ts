@@ -35,7 +35,7 @@ async function processJob(job: Job) {
       if (!String(e).includes("Vượt trần")) {
         const dept = emp ? (await db.department.findUnique({ where: { id: emp.departmentId } }))?.code : null;
         const to = job.name.startsWith("video.") ? "VIDEO" : dept ?? null;
-        await say("CEO", to, "REMIND", `Việc ${jobVi(job.name)} vừa lỗi: ${String((e as Error).message ?? e).slice(0, 120)}. Kiểm tra và báo lại tôi.`, job.name, `Job ${job.name} hỏng, phòng ${to ?? "?"} phụ trách, phải nhắc ngay.`).catch(() => {});
+        await say("CEO", to, "REMIND", `Việc ${jobVi(job.name)} vừa lỗi: ${String((e as Error).message ?? e).slice(0, 120)}. Kiểm tra và báo lại anh.`, job.name, `Job ${job.name} hỏng, phòng ${to ?? "?"} phụ trách, phải nhắc ngay.`).catch(() => {});
       }
       throw e;
     } finally {

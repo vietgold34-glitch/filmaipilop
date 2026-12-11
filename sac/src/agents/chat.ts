@@ -1,5 +1,5 @@
 import { db } from "../db.js";
-import { VI_ONLY } from "./radio.js";
+import { VI_ONLY, CALL_RULE, SPEAKERS } from "./radio.js";
 import { chat, extractJson } from "../llm.js";
 import { shopeeConfigured } from "../config.js";
 
@@ -73,25 +73,26 @@ export interface MeetingLine { employeeId: string; name: string; dept: string; t
 export async function meeting(topic?: string) {
   const deps = await db.department.findMany({ orderBy: { order: "asc" }, include: { employees: { orderBy: { rank: "asc" } } } });
   const leads = deps.filter((d) => d.employees.length).map((d) => ({ d, e: d.employees[0] }));
-  const roster = leads.map(({ d, e }) => `${e.name} | ${d.name} | việc: ${e.description}`).join("\n");
+  const pn = (d: { code: string }, e: { name: string }) => SPEAKERS[d.code]?.person ?? e.name;
+  const roster = leads.map(({ d, e }) => `${pn(d, e)} | ${d.name} | việc: ${e.description}`).join("\n");
   const offer = [...new Set(leads.flatMap(({ d }) => d.employees.flatMap((e) => e.jobTypes)).filter((j) => CHAT_JOBS.has(j)))];
   const system = [
     `Bạn viết lời thoại cho cuộc HỌP GIAO BAN giữa các trưởng phòng AI của công ty SAC (Shopee Affiliate). Lời thoại sẽ được đọc thành giọng nói.`,
     `Người tham dự (tên | phòng | việc):\n${roster}`,
     `Quy tắc: 8 đến 12 lượt nói, mỗi lượt 1-2 câu tiếng Việt tự nhiên (tối đa 40 từ), xưng hô đồng nghiệp ("anh", "chị", "em", gọi tên). AI CEO mở đầu và chốt.`,
     `Các phòng phải TRAO ĐỔI với nhau thật sự: hỏi, trả lời, giao việc cho phòng khác, nêu vướng mắc. Theo dây chuyền: tìm sản phẩm → kịch bản/video → link → đăng → đơn → doanh thu.`,
-    `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn, hoa hồng hay kết quả; chưa có thì nói chưa có và cần gì. Không markdown, không emoji. ${VI_ONLY}`,
+    `Chỉ dùng số liệu trong DỮ LIỆU CÔNG TY. Không bịa đơn, hoa hồng hay kết quả; chưa có thì nói chưa có và cần gì. Không markdown, không emoji. ${VI_ONLY} ${CALL_RULE}`,
     `Cuối cùng đề xuất tối đa 3 việc nên chạy, chọn trong: ${offer.join(", ") || "(không có)"}.`,
     `Trả về JSON: {"lines":[{"name":"<tên người nói đúng như danh sách>","think":"suy nghĩ nội tâm trước khi nói, <= 15 từ","text":"..."}],"actions":["job.name"]}`,
   ].join("\n");
   const user = `DỮ LIỆU CÔNG TY (thật):\n${await companyFacts()}\n\nChủ đề CEO muốn họp: ${topic?.trim() || "giao ban hằng ngày: hôm nay làm gì để ra đơn đầu tiên"}`;
   const raw = await chat(system, user, "agent.meeting");
   const j = extractJson<{ lines?: { name?: string; text?: string; think?: string }[]; actions?: string[] }>(raw);
-  const byName = new Map(leads.map(({ d, e }) => [e.name.toLowerCase(), { e, d }]));
+  const byName = new Map(leads.flatMap(({ d, e }) => [[e.name.toLowerCase(), { e, d }], [pn(d, e).toLowerCase(), { e, d }]] as const));
   const lines: MeetingLine[] = (j.lines ?? []).flatMap((l) => {
-    const hit = byName.get(String(l.name ?? "").toLowerCase().trim()) ?? leads.find(({ e }) => String(l.name ?? "").toLowerCase().includes(e.name.toLowerCase()));
+    const hit = byName.get(String(l.name ?? "").toLowerCase().trim()) ?? leads.find(({ d, e }) => String(l.name ?? "").toLowerCase().includes(pn(d, e).toLowerCase()));
     const text = String(l.text ?? "").replace(/[*#_`]/g, "").trim();
-    return hit && text ? [{ employeeId: hit.e.id, name: hit.e.name, dept: hit.d.code, text, think: String(l.think ?? "").slice(0, 160) }] : [];
+    return hit && text ? [{ employeeId: hit.e.id, name: pn(hit.d, hit.e), dept: hit.d.code, text, think: String(l.think ?? "").slice(0, 160) }] : [];
   }).slice(0, 14);
   if (!lines.length) throw new Error("AI chưa viết được cuộc họp, thử lại");
   const actions = [...new Set((j.actions ?? []).filter((a) => offer.includes(a)))].slice(0, 3);

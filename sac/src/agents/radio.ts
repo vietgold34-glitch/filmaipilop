@@ -11,18 +11,30 @@ import { ATTR_VI, scoreHook } from "../hookScore.js";
 export type Kind = "REPORT" | "CRITIQUE" | "REMIND" | "REPLY" | "ALERT";
 
 /** Mỗi phòng một giọng: Piper dùng lengthScale (>1 chậm hơn) và model riêng nếu có RADIO_VOICE_<MÃ>; trình duyệt dùng pitch/rate. */
-export const SPEAKERS: Record<string, { name: string; lengthScale: number; pitch: number; rate: number }> = {
-  CEO: { name: "Giám đốc", lengthScale: 1.1, pitch: 0.8, rate: 0.95 },
-  PRODUCT: { name: "Phân tích sản phẩm", lengthScale: 0.95, pitch: 1.1, rate: 1.1 },
-  MARKET: { name: "Thị trường", lengthScale: 1.02, pitch: 1.0, rate: 1.05 },
-  CONTENT: { name: "Nội dung", lengthScale: 1.0, pitch: 1.2, rate: 1.05 },
-  VIDEO: { name: "Sản xuất video", lengthScale: 0.9, pitch: 1.0, rate: 1.15 },
-  QA: { name: "Kiểm duyệt", lengthScale: 1.05, pitch: 0.9, rate: 1.0 },
-  SOCIAL: { name: "Phân phối", lengthScale: 0.92, pitch: 1.3, rate: 1.1 },
-  AFFILIATE: { name: "Đường dẫn và theo dõi", lengthScale: 1.0, pitch: 1.05, rate: 1.05 },
-  FINANCE: { name: "Phân tích", lengthScale: 1.08, pitch: 0.95, rate: 1.0 },
-  CONVERSION: { name: "Tối ưu chuyển đổi", lengthScale: 0.97, pitch: 1.15, rate: 1.08 },
+/** Mỗi phòng có một trưởng phòng cố định: tên, giới tính (để xưng hô anh/chị) và giọng. Nam giọng trầm, nữ giọng cao. */
+export const SPEAKERS: Record<string, { name: string; person: string; female: boolean; lengthScale: number; pitch: number; rate: number }> = {
+  CEO: { name: "Giám đốc", person: "Quân", female: false, lengthScale: 1.1, pitch: 0.7, rate: 0.95 },
+  PRODUCT: { name: "Phân tích sản phẩm", person: "Hùng", female: false, lengthScale: 0.95, pitch: 0.8, rate: 1.1 },
+  MARKET: { name: "Thị trường", person: "Mai", female: true, lengthScale: 1.02, pitch: 1.15, rate: 1.05 },
+  CONTENT: { name: "Nội dung", person: "Linh", female: true, lengthScale: 1.0, pitch: 1.3, rate: 1.05 },
+  VIDEO: { name: "Sản xuất video", person: "Tuấn", female: false, lengthScale: 0.9, pitch: 0.85, rate: 1.15 },
+  QA: { name: "Kiểm duyệt", person: "Lan", female: true, lengthScale: 1.05, pitch: 1.05, rate: 1.0 },
+  SOCIAL: { name: "Phân phối", person: "Vy", female: true, lengthScale: 0.92, pitch: 1.4, rate: 1.1 },
+  AFFILIATE: { name: "Đường dẫn và theo dõi", person: "Nam", female: false, lengthScale: 1.0, pitch: 0.9, rate: 1.05 },
+  FINANCE: { name: "Phân tích", person: "Hà", female: true, lengthScale: 1.08, pitch: 1.1, rate: 1.0 },
+  CONVERSION: { name: "Tối ưu chuyển đổi", person: "Khoa", female: false, lengthScale: 0.97, pitch: 0.95, rate: 1.08 },
 };
+/** Cách gọi người nghe: "anh Quân", "chị Lan". Giám đốc gọi nhân viên bằng tên. */
+export const callName = (from: string, to: string) => {
+  const t = SPEAKERS[to]; if (!t) return "";
+  return from === "CEO" ? t.person : `${t.female ? "chị" : "anh"} ${t.person}`;
+};
+/** Đại từ người nói tự xưng: giám đốc xưng anh, còn lại xưng em. */
+export const self = (from: string) => (from === "CEO" ? (SPEAKERS.CEO.female ? "chị" : "anh") : "em");
+const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** Danh sách nhân sự cho prompt LLM. */
+export const ROSTER = Object.entries(SPEAKERS).map(([c, v]) => `${c}: ${v.female ? "chị" : "anh"} ${v.person} (${v.name})`).join("; ");
+export const CALL_RULE = `Mỗi câu nói với một người phải mở đầu bằng gọi tên kèm "anh/chị" (vd "Chị Lan ơi, ..."), người nói xưng "em"; giám đốc gọi nhân viên bằng tên và xưng "anh". Nếu báo kết quả thì đọc lại ngắn gọn nội dung mình đã làm để người nghe nắm. Nhân sự: ${ROSTER}.`;
 export const CODES = Object.keys(SPEAKERS);
 
 const JOB_VI: Record<string, string> = {
@@ -122,17 +134,22 @@ export function speakable(text: string) {
 /** Bắt buộc: MỌI việc đều có lời trao đổi thành tiếng. Mở việc: phòng làm báo, CEO đáp. Xong việc: báo kết quả, phòng kế tiếp nhận bàn giao. Không gọi LLM (không tốn token). */
 export async function jobStart(job: string, dept?: string | null) {
   const d = deptOfJob(job, dept), v = JOB_VI[job] ?? job;
-  await say(d, "CEO", "REPORT", `Phòng ${SPEAKERS[d].name} bắt đầu ${v}.`, job, `Đến lượt mình: ${v}. Kiểm tra đầu vào trước khi chạy.`);
-  await say("CEO", d, "REPLY", `Rõ. Làm đúng luật, có vướng thì báo ngay.`, job, `Theo dõi ${v}, sẵn sàng dừng nếu lỗi hoặc tốn tiền.`);
+  if (d === "CEO") return say("CEO", null, "REPORT", `Anh bắt đầu ${v}.`, job, `Tự làm ${v}.`);
+  await say(d, "CEO", "REPORT", `em bắt đầu ${v} đây ạ.`, job, `Đến lượt mình: ${v}. Kiểm tra đầu vào trước khi chạy.`);
+  await say("CEO", d, "REPLY", `làm đúng luật nhé, có vướng thì báo anh ngay.`, job, `Theo dõi ${v}, sẵn sàng dừng nếu lỗi hoặc tốn tiền.`);
 }
 export async function jobDone(job: string, result: unknown, dept?: string | null) {
   const d = deptOfJob(job, dept), v = JOB_VI[job] ?? job, nx = NEXT[d] ?? "CEO", b = brief(result);
-  await say(d, nx, "REPORT", `Xong ${v}: ${b}. Chuyển phòng ${SPEAKERS[nx].name}.`, job, `Kết quả ${b}. Bàn giao để dây chuyền không đứng.`);
-  if (nx !== d) await say(nx, d, "REPLY", `Phòng ${SPEAKERS[nx].name} nhận rồi, sẽ soát lại trước khi làm tiếp.`, job, `Nhận ${b} từ ${SPEAKERS[d].name}, phải tự kiểm tra lại.`);
+  if (nx === d) return say(d, null, "REPORT", `Xong ${v}: ${b}.`, job);
+  const you = callName(d, nx).split(" ")[0];
+  await say(d, nx, "REPORT", `${self(d)} vừa xong ${v}, kết quả là ${b}. ${cap1(you)} nhận và xem giúp ${self(d)} nhé.`, job, `Kết quả ${b}. Bàn giao để dây chuyền không đứng.`);
+  await say(nx, d, "REPLY", `${self(nx)} nhận ${b} rồi, ${self(nx)} soát lại rồi làm tiếp ngay.`, job, `Nhận ${b} từ ${SPEAKERS[d].person}, phải tự kiểm tra lại.`);
 }
 
 export async function say(from: string, to: string | null, kind: Kind, text: string, refId?: string, think?: string) {
-  const t = text.replace(/\s+/g, " ").trim().slice(0, 400);
+  let t = text.replace(/\s+/g, " ").trim().slice(0, 400);
+  // Bắt buộc gọi tên người nghe (anh/chị + tên) nếu câu chưa gọi.
+  if (t && to && to !== from && SPEAKERS[to] && !t.slice(0, 30).includes(SPEAKERS[to].person)) t = `${cap1(callName(from, to))} ơi, ${t.charAt(0).toLowerCase() + t.slice(1)}`;
   if (!t) return null;
   const th = think?.replace(/\s+/g, " ").trim().slice(0, 200) || null;
   const m = await db.agentMessage.create({ data: { from, to, kind, text: t, refId, think: th } });
@@ -175,7 +192,7 @@ export function ruleIssues(text: string) {
 const QA_SYSTEM = `Bạn là trưởng phòng Tuân thủ (QA) của SAC, soát kịch bản video bán hàng Shopee Affiliate trước khi tốn tiền làm video.
 Chấm thêm theo skill yt-script: hook phải nói ngay sản phẩm giải quyết gì, mở câu hỏi chưa đóng, một ý, cụ thể, gọi đúng người xem; có câu bẻ lái sau hook (không chào hỏi, không xin follow); có cảnh trả thưởng giao đúng thứ hook hứa; kết bằng đúng MỘT lời kêu gọi. Không dùng công thức "tôi đã thử" hay bịa kết quả người khác.
 Luật: không viết như người đã dùng; không bịa công dụng/số liệu không có trong thông tin sản phẩm; không hứa y tế; không nói rẻ nhất; không hứa thời gian giao; hook <= 12 từ gây tò mò; có kêu gọi bấm giỏ hàng; không nhắc TikTok/YouTube trong Shopee Video.
-Bạn được quyền chỉ trích thẳng thắn nhưng lịch sự, nói với phòng Nội dung. ${VI_ONLY}
+Bạn là chị Lan, nói với em Linh phòng Nội dung: mở đầu "Linh ơi," hoặc gọi tên, xưng "chị". Được chỉ trích thẳng thắn nhưng lịch sự. ${VI_ONLY}
 Trả về DUY NHẤT JSON: {"think": string (suy nghĩ nội tâm trước khi nói: thấy gì trong dữ liệu, cân nhắc gì, quyết định gì; <= 20 từ), "pass": boolean, "issues": string[] (tối đa 3, ngắn), "line": string (câu bạn nói với phòng Nội dung, tiếng Việt tự nhiên để đọc thành giọng, <= 35 từ, không markdown)}`;
 
 export interface QaResult { pass: boolean; issues: string[]; line: string; think?: string }
@@ -189,7 +206,7 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
     const r = extractJson<QaResult>(await chat(QA_SYSTEM, `${brief}\n\nHook: ${c.hook}\nKịch bản: ${c.script}\nCaption: ${c.caption}`, "qa.review"));
     const issues = [...hard, ...(r.issues ?? [])].slice(0, 4);
     const pass = Boolean(r.pass) && !hard.length;
-    return { pass, issues, think: r.think || `Hook ${hs.total} điểm, ${hard.length} lỗi luật cứng.`, line: r.line || (pass ? "Kịch bản đạt, chuyển CEO duyệt." : `Chưa đạt: ${issues.join(", ")}. Sửa lại giúp tôi.`) };
+    return { pass, issues, think: r.think || `Hook ${hs.total} điểm, ${hard.length} lỗi luật cứng.`, line: r.line || (pass ? "Kịch bản đạt, chị chuyển giám đốc duyệt." : `Chưa đạt: ${issues.join(", ")}. Em sửa lại giúp chị.`) };
   } catch {
     // LLM lỗi: QA vẫn chấm theo luật cứng.
     return { pass: !hard.length, issues: hard, think: `LLM lỗi, tự soát luật cứng: ${hard.length} lỗi.`, line: hard.length ? `Kịch bản vi phạm: ${hard.join(", ")}. Viết lại ngay.` : "Kịch bản qua kiểm tra luật cơ bản." };
@@ -199,7 +216,7 @@ export async function qaReview(brief: string, c: { hook: string | null; script: 
 const EVENING_SYSTEM = `Bạn tạo đoạn bộ đàm cuối ngày giữa các phòng AI của SAC (Shopee Affiliate). Phòng Phân tích (FINANCE) đọc số liệu rồi nhắc nhở hoặc chỉ trích các phòng khác; các phòng đáp lại ngắn; CEO chốt.
 Mã phòng được dùng: ${"CEO, PRODUCT, MARKET, CONTENT, VIDEO, QA, SOCIAL, AFFILIATE, FINANCE, CONVERSION"}.
 Chỉ dùng số liệu trong DỮ LIỆU. Không có đơn thì nói thẳng là chưa có đơn, không bịa. Được phép chê thẳng (vd video không ra click, chi phí cao, chưa đăng đủ bài) nhưng phải có lý do từ dữ liệu và đề xuất cụ thể.
-Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown. ${VI_ONLY}
+Mỗi câu tiếng Việt tự nhiên để đọc thành giọng, <= 30 từ, không markdown. ${VI_ONLY} ${CALL_RULE}
 Trả về DUY NHẤT JSON: {"lines":[{"from":"FINANCE","to":"CONTENT","kind":"CRITIQUE|REMIND|REPLY|REPORT","think":"suy nghĩ nội tâm trước khi nói, <= 20 từ","text":"..."}]} gồm 4-7 câu, câu cuối do CEO nói.`;
 
 /** 21:00: Phân tích nhắc/chỉ trích các phòng dựa trên số liệu thật, CEO chốt. Một lần gọi LLM. */

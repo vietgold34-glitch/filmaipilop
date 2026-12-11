@@ -6,7 +6,7 @@
 import { db } from "../db.js";
 import { chat, extractJson } from "../llm.js";
 import { remember } from "./memory.js";
-import { say, VI_ONLY } from "./radio.js";
+import { say, VI_ONLY, CALL_RULE } from "./radio.js";
 
 const key = (id: string) => id.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -29,7 +29,7 @@ export async function funnel(days = 14) {
 }
 
 const SYSTEM = `Bạn là trưởng phòng Conversion Intelligence (mã CONVERSION) của SAC, chuyên tối ưu chuyển đổi click → đơn cho video Shopee Affiliate.
-Chỉ dùng số liệu PHỄU được đưa. ${VI_ONLY} Ít dữ liệu (dưới 30 click) thì nói là chưa đủ để kết luận, không bịa.
+Chỉ dùng số liệu PHỄU được đưa. ${VI_ONLY} Bạn là anh Khoa. ${CALL_RULE} Ít dữ liệu (dưới 30 click) thì nói là chưa đủ để kết luận, không bịa.
 Với mỗi video đáng chú ý, chọn 1 hành động: NHAN_BAN (thắng, làm thêm biến thể), SUA_HOOK (ít click), SUA_CTA (nhiều click ít đơn), DOI_GIA (giá có thể là rào cản), BO (kém sau đủ dữ liệu).
 Trả về DUY NHẤT JSON: {"think": "<= 20 từ", "actions": [{"code": "...", "action": "NHAN_BAN|SUA_HOOK|SUA_CTA|DOI_GIA|BO", "why": "<= 15 từ"}], "lines": [{"to": "CONTENT|VIDEO|SOCIAL|CEO", "text": "<= 30 từ, nói với phòng đó, để đọc thành giọng"}], "insight": "1 bài học ngắn để nhớ (<= 25 từ) hoặc rỗng"}`;
 
