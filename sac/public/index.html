@@ -42,6 +42,16 @@
   .flowbar .pipe { flex:1 0 34px; height:3px; margin:0 4px; position:relative; background:linear-gradient(90deg,#2fa8ff33,#ee4d2d33); border-radius:3px; overflow:hidden; }
   .flowbar .pipe i { position:absolute; top:-2px; left:-20%; width:18px; height:7px; border-radius:4px; background:var(--neon); box-shadow:0 0 10px var(--neon); animation:packet 2.6s linear infinite; }
   @keyframes packet { to { left:110%; } }
+  .room { box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent), 0 0 26px color-mix(in srgb,var(--c) 14%,transparent); }
+  .room .rh .no { font:800 12px/1 ui-monospace,monospace; color:var(--c); border:1px solid var(--c); border-radius:8px; padding:4px 6px; margin-right:2px; }
+  .room .rh .ic { font-size:18px; } .room .rh b:before { display:none; }
+  .room.ceo { grid-column:1/-1; } .room.ceo .floor { min-height:140px; }
+  .osHead { display:flex; align-items:center; gap:14px; margin:0 0 14px; } .osHead .lg { width:46px; height:46px; border-radius:14px; background:var(--orange); display:grid; place-items:center; font-weight:900; font-size:24px; box-shadow:0 0 26px #ee4d2d88; }
+  .osHead h2 { margin:0; font-size:22px; letter-spacing:.5px; } .osHead small { color:var(--muted); }
+  .infra { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-top:16px; }
+  .infra div { border:1px solid var(--line); border-radius:12px; padding:10px; font-size:12.5px; background:#ffffff08; cursor:pointer; } .infra div b { display:block; font-size:13px; }
+  .infra .ok:before, .infra .bad:before, .infra .na:before { content:"●"; margin-right:5px; } .infra .ok:before { color:#22c55e; } .infra .bad:before { color:#ef4444; } .infra .na:before { color:#8fa2cc; }
+  .navsec { color:#5f7299; font-size:10.5px; letter-spacing:1px; text-transform:uppercase; padding:12px 12px 4px; }
   .office { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .room { position:relative; border-radius:18px; border:1px solid var(--line); overflow:hidden; background:linear-gradient(180deg,#0f1c46cc,#0a1333ee); }
   .room .rh { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,var(--c)33,transparent); }
@@ -106,7 +116,7 @@
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><div class="logo">S</div><div><b>SAC</b><small>Smarter AI. Bigger Revenue.</small></div></div>
+    <div class="brand"><div class="logo">S</div><div><b>SAC 2.0</b><small>Shopee Affiliate AI OS</small></div></div>
     <nav id="nav"></nav>
   </aside>
   <main id="main"></main>
@@ -114,9 +124,9 @@
 <div id="toast"></div>
 <script>
 const PAGES = [
-  ["cmd","Command Center"],["ceo","CEO Office"],["chat","Phòng họp AI"],["radio","Bộ đàm nội bộ"],["dept","Departments"],["emp","AI Employees"],["prod","Product Database"],
-  ["camp","Affiliate Campaigns"],["studio","Content Studio"],["lib","Kho nội dung"],["social","Social Media"],["auto","Automation Center"],["sys","Monitoring"],["market","Market Intelligence"],
-  ["analytics","Analytics"],["finance","Finance"],["settings","Settings"]];
+  ["§","Điều hành"],["cmd","📊 Tổng quan"],["ceo","👔 Văn phòng CEO"],["dept","🏢 Phòng ban AI"],["chat","💬 Phòng họp AI"],["radio","📻 Bộ đàm nội bộ"],["emp","🤖 Nhân viên AI"],
+  ["§","Kinh doanh"],["prod","📦 Sản phẩm"],["market","📈 Thị trường"],["camp","🔗 Chiến dịch affiliate"],["studio","🎬 Xưởng nội dung"],["lib","🗂 Kho nội dung"],["social","📣 Mạng xã hội"],
+  ["§","Vận hành"],["analytics","📉 Phân tích"],["finance","💰 Tài chính"],["auto","⚙ Tự động hoá"],["sys","🩺 Giám sát hệ thống"],["settings","🔧 Cài đặt"]];
 const token = new URLSearchParams(location.search).get("token") || localStorage.sacToken || "";
 if (token) localStorage.sacToken = token;
 const api = async (path, opts={}) => {
@@ -230,7 +240,7 @@ const views = {
       <div class="card" id="radioList" style="display:flex;flex-direction:column;gap:8px">${radioRows(r.messages)}</div>`;
   },
   async dept() {
-    return head("Departments", "Văn phòng AI. Nhân viên chỉ chuyển động \"đang làm\" khi có job thật đang chạy; trang tự cập nhật mỗi 5 giây.") +
+    return head("Phòng ban AI", "CEO điều phối 10 phòng chuyên môn trên hạ tầng dùng chung. Nhân viên chỉ chuyển động khi có việc thật đang chạy; tự cập nhật mỗi 5 giây.") +
       `<div class="legend"><span style="--c:#22c55e">Đang làm việc</span><span style="--c:#2fa8ff">Sẵn sàng</span><span style="--c:#8fa2cc">Tạm dừng (ngủ)</span><span style="--c:#ef4444">Lỗi</span></div>
       <div class="card meet"><div class="row"><b>🎙 Họp giao ban</b><span class="muted" style="font-size:12px">Các trưởng phòng AI trao đổi bằng giọng nói, dựa trên số liệu thật</span></div>
         <div class="row" style="margin-top:8px"><input id="mTopic" placeholder="Chủ đề (để trống = giao ban hằng ngày)" style="flex:1">
@@ -355,6 +365,7 @@ const JOB_VI = { "product.discover":"Săn sản phẩm", "product.score":"Chấm
   "report.sync":"Đồng bộ đơn hàng", "finance.rollup":"Tổng hợp doanh thu", "pipeline.morning":"Điều phối ca sáng", "pipeline.evening":"Điều phối ca tối",
   "link.generate":"Tạo link affiliate", "character.create":"Tạo nhân vật", "job.done":"Xong việc", "job.failed":"Lỗi việc", "job.skipped_paused":"Bỏ qua (đang nghỉ)" };
 const jobVi = j => JOB_VI[j] || j;
+const DEPT_ICON = { CEO:"👔", PRODUCT:"🔎", MARKET:"📈", CONTENT:"✍️", QA:"🛡", VIDEO:"🎬", AFFILIATE:"🔗", SOCIAL:"📣", SALES:"🛒", FINANCE:"💰", CONVERSION:"🎯" };
 const FLOW = ["PRODUCT","MARKET","CONTENT","QA","VIDEO","AFFILIATE","SOCIAL","FINANCE","CONVERSION","CEO"];
 function agentSvg(e, c) {
   const shirt = e.rank===1 ? c : e.rank===2 ? "#64748b" : "#334155";
@@ -386,6 +397,7 @@ function agentHtml(e, c) {
     ${agentSvg(e, c)}<div class="nm">${esc(e.name)}</div><div class="tt">${esc(e.title)}</div>
     <div style="margin-top:4px">${toggleBtn(e).replace('class="btn','style="padding:3px 9px;font-size:11px" class="btn')}</div></div>`;
 }
+const sysCache = { at: 0, v: null };
 async function officeHtml() {
   const [deps, acts] = await Promise.all([api("/api/departments"), api("/api/activity")]);
   const last = {};
@@ -393,16 +405,26 @@ async function officeHtml() {
   const busy = code => deps.find(d=>d.code===code)?.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
   const flow = `<div class="card flowbar">${FLOW.map((code,i)=>{ const d = deps.find(x=>x.code===code); return (i?`<div class="pipe">${busy(FLOW[i-1])||busy(code)?"<i></i>":""}</div>`:"") +
     `<div class="st ${busy(code)?"live":""}" style="color:${DEPT_COLOR[code]}">${esc(d?.name||code)}</div>`; }).join("")}</div>`;
-  const rooms = deps.map(d => {
+  const order = c => c==="CEO" ? -1 : (FLOW.indexOf(c)+1 || 99);
+  const rooms = [...deps].sort((a,b)=>order(a.code)-order(b.code)).map(d => {
+    const no = order(d.code);
     const c = DEPT_COLOR[d.code] || "#2fa8ff", a = last[d.code];
     const online = d.employees.filter(e=>e.status==="ONLINE").length, isBusy = d.employees.some(e=>e.status==="ONLINE"&&e.currentTask);
     const detail = a ? (a.detail?.job ? jobVi(a.detail.job) + (a.action==="job.failed" ? " (lỗi)" : a.action==="job.done" ? " (xong)" : "") : jobVi(a.action)) : "";
-    return `<div class="room ${isBusy?"busy":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${esc(d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
+    return `<div class="room ${isBusy?"busy":""} ${d.code==="CEO"?"ceo":""}" id="rm_${d.code}" style="--c:${c}"><div class="rh"><b>${no>0?`<span class="no">${String(no).padStart(2,"0")}</span>`:""}<span class="ic">${DEPT_ICON[d.code]||"🏢"}</span>${esc(d.code==="CEO"?"CEO AI · Điều phối":d.name)}</b><span class="muted" style="font-size:12px">${online}/${d.employees.length} online</span></div>
       <div class="floor">${d.employees.map(e=>agentHtml(e,c)).join("") || '<div class="muted">Chưa có nhân viên</div>'}</div>
       <div class="rres" id="rr_${d.code}"></div>
       <div class="rf"><button class="btn ghost" style="float:right;padding:2px 8px;font-size:11.5px" onclick="event.stopPropagation();roomResults('${d.code}')">📋 Kết quả</button>${esc(d.description)}${a?`<br>🕒 ${new Date(a.createdAt).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} · ${esc(detail)}`:""}</div></div>`;
   }).join("");
-  return flow + `<div class="office">${rooms}</div>`;
+  const sys = (sysCache.at > Date.now() - 30000 && sysCache.v) || (sysCache.v = await api("/api/system").catch(() => null), sysCache.at = Date.now(), sysCache.v), h = sys?.health || {};
+  const q = sys?.queue && !sys.queue.error, gw = sys?.gateway ? Object.keys(sys.gateway).length : 0;
+  const cell = (name, st, note) => `<div class="${st}" onclick="go('sys')"><b>${name}</b><span class="muted">${note}</span></div>`;
+  const infra = `<div class="card" style="margin-top:16px"><b>🧱 Hạ tầng dùng chung</b><div class="infra">
+    ${cell("PostgreSQL", h.db?"ok":"bad", h.db?"Đang chạy":"Mất kết nối")}${cell("Redis / Queue", h.redis?"ok":"bad", q?"Hàng đợi ổn":"Kiểm tra")}
+    ${cell("LLM", h.llm?"ok":"bad", h.llm?"FreeLLMAPI ổn":"Không trả lời")}${cell("API Gateway", gw?"ok":"na", gw?gw+" nhà cung cấp":"Chưa gọi")}
+    ${cell("Bộ nhớ AI", sys?.memory?.length?"ok":"na", (sys?.memory?.length||0)+" ghi nhớ")}${cell("Ngân sách", sys?.budget?.cap&&sys.budget.total>=sys.budget.cap?"bad":"ok", vnd(sys?.budget?.total||0)+(sys?.budget?.cap?" / "+vnd(sys.budget.cap):""))}
+    ${cell("Sao lưu", sys?.backups?.length?"ok":"na", sys?.backups?.length?sys.backups.length+" bản":"Chưa có")}${cell("n8n", "na", "Luồng tự động")}</div></div>`;
+  return `<div class="osHead"><div class="lg">S</div><div><h2>SAC 2.0</h2><small>Shopee Affiliate AI OS · Dữ liệu thật, không giả lập</small></div></div>` + flow + `<div class="office">${rooms}</div>` + infra;
 }
 // Kết quả làm việc của phòng: mỗi nhân viên (việc xong/lỗi hôm nay, việc gần nhất) + sản phẩm của phòng.
 const openRes = new Set();
@@ -609,7 +631,7 @@ let current = location.hash.slice(1) || "cmd";
 async function go(p) {
   if (typeof stopMeeting === "function" && meetState.on && p !== "dept") stopMeeting();
   current = p; location.hash = p;
-  document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
+  document.getElementById("nav").innerHTML = PAGES.map(([k,n])=>k==="§"?`<div class="navsec">${n}</div>`:`<button class="${k===p?"on":""}" onclick="go('${k}')">${n}</button>`).join("");
   try { $main.innerHTML = await views[p](); if (p === "chat") renderChat(); } catch (e) { $main.innerHTML = head("Lỗi", esc(e.message)); }
 }
 // One action at a time: a double click must not add the product or write the script twice.
