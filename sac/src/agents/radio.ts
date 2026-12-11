@@ -48,7 +48,7 @@ export const deptOfJob = (job: string, dept?: string | null) =>
   job.startsWith("video.") ? "VIDEO" : job.startsWith("social.") ? "SOCIAL" : job.startsWith("product.") ? "PRODUCT" : job.startsWith("content.") ? "CONTENT"
     : job.startsWith("conversion.") ? "CONVERSION" : job.startsWith("market.") ? "MARKET" : job.startsWith("pipeline.evening") || job.startsWith("report.") || job.startsWith("finance.") || job === "radio.evening" ? "FINANCE" : job === "pipeline.morning" ? "PRODUCT" : dept && CODES.includes(dept) ? dept : "CEO";
 /** Tóm tắt kết quả job bằng tiếng Việt (không đọc tên trường tiếng Anh). */
-const KEY_VI: Record<string, string> = { orders: "đơn", made: "bản", rendered: "video", rows: "dòng", added: "sản phẩm mới", videos: "video", selected: "sản phẩm chọn", scripts: "kịch bản", discovered: "sản phẩm tìm thấy", trends: "xu hướng", keyword: "từ khóa", verdict: "kết luận", final: "điểm", backups: "bản sao lưu", radioLines: "câu nhận xét", queued: "việc xếp hàng" };
+const KEY_VI: Record<string, string> = { orders: "đơn", made: "bản", rendered: "video", rows: "dòng", added: "sản phẩm mới", videos: "video", selected: "sản phẩm chọn", scripts: "kịch bản", discovered: "sản phẩm tìm thấy", trends: "xu hướng", keyword: "từ khóa", verdict: "kết luận", backups: "bản sao lưu", radioLines: "câu nhận xét", queued: "việc xếp hàng" };
 const brief = (r: unknown) => {
   if (r == null) return "xong";
   if (Array.isArray(r)) return `${r.length} mục`;
@@ -66,6 +66,7 @@ export const VI_ONLY = `Chỉ viết tiếng Việt, KHÔNG chen từ tiếng An
 
 /** Phiên âm những từ tiếng Anh còn sót để giọng Việt đọc đúng. Chỉ dùng cho phần đọc, chữ hiển thị giữ nguyên. */
 const SAY_VI: [RegExp, string][] = [
+  [/(\d+)\s?s\b/g, "$1 giây"], [/(giảm|sụt|tăng)\s*[-+](\d)/g, "$1 $2"],
   [/Google Trends/gi, "gu gồ chen"], [/Product Intelligence/gi, "phòng phân tích sản phẩm"], [/Market Intelligence/gi, "phòng thị trường"], [/Conversion Intelligence/gi, "phòng tối ưu chuyển đổi"],
   [/\bQA\b/g, "kiểm duyệt"], [/\bCEO\b/g, "giám đốc"], [/\bCTA\b/g, "lời kêu gọi"], [/\bCVR\b/g, "tỉ lệ chuyển đổi"], [/\bDLQ\b/g, "hàng chờ lỗi"], [/\bAI\b/g, "ây ai"], [/\bAPI\b/g, "ây pi ai"],
   [/\bhooks?\b/gi, "câu mở đầu"], [/\bvideos?\b/gi, "vi đi ô"], [/\blinks?\b/gi, "đường dẫn"], [/\bjobs?\b/gi, "việc"], [/\btrends?\b/gi, "xu hướng"], [/\bkeywords?\b/gi, "từ khóa"],
@@ -79,15 +80,18 @@ export const noAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036
 /** Âm tiết tiếng Việt viết không dấu (ao, dinh, hinh, kich, ban...). */
 const VI_SYL = /^(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdghklmnprstvx])?(uye|uya|ieu|uoi|oai|oay|uay|ie|ye|uo|ua|oa|oe|uy|ai|ao|au|ay|eo|eu|ia|iu|oi|ui|uu|[aeiouy])(ng|nh|ch|[cmnpt]|[iouy])?$/;
 /** Các cụm >= 2 từ liền nhau viết không dấu, trông như tiếng Việt. */
+/** Từ tiếng Việt đúng khi không dấu (anh, em, tuy, xu, ngay...): cụm chỉ gồm các từ này thì không thêm dấu, tránh "báo anh ngay" thành "báo ảnh ngày". */
+const PLAIN_VI = new Set("anh em chi tuy xu ngay bao la va cho nay khi con nhu theo sau xin hay thi mai nam hai ba ban can tay hoa ma ve ra vao di len an tin moi tim xem nhan giup nhe vay roi cung gi ai sao lai nghe tai kia kinh doanh ca tim thu muc tieu chuan tuan tranh phan tich phong san xuat nam nu linh lan quan hung vy khoa tuan ha".split(" "));
 export function unaccentedRuns(text: string) {
   const runs: string[] = [];
   let cur: string[] = [];
-  for (const w of text.split(/[^A-Za-zÀ-ỹđĐ0-9]+/)) {
+  // Dấu câu cắt cụm: "báo anh ngay; gen nit bung" là hai cụm.
+  for (const w of text.replace(/[^A-Za-zÀ-ỹđĐ0-9\s]+/g, " | ").split(/\s+/)) {
     if (w && /^[a-z]+$/i.test(w) && VI_SYL.test(w.toLowerCase()) && !/^[A-Z]{2,}$/.test(w)) cur.push(w);
     else { if (cur.length >= 2) runs.push(cur.join(" ")); cur = []; }
   }
   if (cur.length >= 2) runs.push(cur.join(" "));
-  return [...new Set(runs)];
+  return [...new Set(runs)].filter((r) => !r.toLowerCase().split(" ").every((w) => PLAIN_VI.has(w)));
 }
 
 const triedAccent = new Set<string>();
@@ -122,7 +126,7 @@ export async function addAccents(text: string) {
         }
       } catch (e) { console.error("addAccents:", (e as Error).message); }
     }
-    if (fixed && fixed !== run) out = out.split(run).join(fixed);
+    if (fixed && fixed !== run) out = out.replace(new RegExp(`(?<![\\p{L}])${run.replace(/ /g, "\\s+")}(?![\\p{L}])`, "gu"), fixed);
   }
   return out;
 }
